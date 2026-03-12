@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 
+const STORAGE_KEY = 'logosai_history';
 const STREAM_FLUSH_INTERVAL_MS = 40;
 
 type StreamStage = 'detect' | 'correct' | 'interpret';
@@ -19,7 +20,6 @@ interface StreamChunkPayload {
 
 interface StreamDonePayload {
   result: string;
-  history_id: number;
 }
 
 interface StreamErrorPayload {
@@ -80,12 +80,25 @@ export interface UseAnalysisReturn {
   onLoadHistory: (item: HistoryItem) => void;
 }
 
+function loadHistory(): HistoryItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as HistoryItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(items: HistoryItem[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
 export function useAnalysis(): UseAnalysisReturn {
   // Member Variables
   const [text, setText] = useState<string>('');
   const [language, setLanguage] = useState<string>('en');
   const [result, setResult] = useState<string>('');
-  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>(loadHistory);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [streamStage, setStreamStage] = useState<string>('');
   const [error, setError] = useState<string>('');
@@ -93,15 +106,10 @@ export function useAnalysis(): UseAnalysisReturn {
   // Member Functions
   const fetchHistory = useCallback(async () => {
     try {
-      const response = await fetch('/api/history');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setHistory(data.history);
-        }
-      }
+      const items = loadHistory();
+      setHistory(items);
     } catch (e) {
-      console.error('Failed to fetch history:', e);
+      console.error('Failed to load history:', e);
     }
   }, []);
 
@@ -227,23 +235,30 @@ export function useAnalysis(): UseAnalysisReturn {
       }
 
       setResult(finalResult);
-      await fetchHistory();
+
+      const newItem: HistoryItem = {
+        id: Date.now(),
+        prompt: text,
+        result: finalResult,
+        target_language: language,
+        timestamp: new Date().toISOString(),
+      };
+      const updated = [newItem, ...loadHistory()];
+      saveHistory(updated);
+      setHistory(updated);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setIsLoading(false);
       setStreamStage('');
     }
-  }, [text, language, fetchHistory]);
+  }, [text, language]);
 
   const handleDeleteHistory = async (id: number) => {
     try {
-      const response = await fetch(`/api/history/${id}`, {
-        method: 'DELETE',
-      });
-      if (response.ok) {
-        fetchHistory();
-      }
+      const updated = loadHistory().filter((item) => item.id !== id);
+      saveHistory(updated);
+      setHistory(updated);
     } catch (e) {
       console.error('Failed to delete history:', e);
     }
