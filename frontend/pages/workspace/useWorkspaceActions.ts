@@ -79,9 +79,6 @@ export function useWorkspaceActions({
   const startNewDocument = () => {
     if (library.startNewDocument()) resetTransientDocumentState();
   };
-  const openHistoryAsDocument = (item: Parameters<typeof library.openHistoryAsDocument>[0]) => {
-    if (library.openHistoryAsDocument(item)) resetTransientDocumentState();
-  };
   const setActiveAnchorId = (anchorId: string) => {
     if (selection.setActiveAnchorId(anchorId)) artifacts.resetSelectedArtifact();
   };
@@ -153,8 +150,6 @@ export function useWorkspaceActions({
     renameDocument: library.renameDocument,
     deleteDocument,
     startNewDocument,
-    openHistoryAsDocument,
-    deleteHistoryItem: library.deleteHistoryItem,
     updateReaderPreference,
     updateAnalysisLanguage,
     clearDocument: startNewDocument,

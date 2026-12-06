@@ -1,5 +1,4 @@
 import type { AnalysisModel } from '@/types';
-import type { HistoryItem } from '@/types';
 import type { AnchorSkill, TextAnchor } from '@/features/anchors';
 import type { Artifact } from '@/features/artifacts';
 import type { ReadingConflict } from '@/features/reading/reading-session-merge';
@@ -67,7 +66,6 @@ export interface WorkspaceController {
   artifactCountByAnchorId: Record<string, number>;
   noteDraftContent: string;
   anchorMarkStatusById: Record<string, AnchorMarkStatus>;
-  history: HistoryItem[];
   workspaceError: string;
   importState: ImportState;
   readerPreferences: ReaderPreferences;
@@ -100,8 +98,6 @@ export interface WorkspaceController {
   renameDocument: (documentId: string, title: string) => void;
   deleteDocument: (documentId: string) => void;
   startNewDocument: () => void;
-  openHistoryAsDocument: (item: HistoryItem) => void;
-  deleteHistoryItem: (id: number) => void;
   updateReaderPreference: <Key extends keyof ReaderPreferences>(
     key: Key,
     value: ReaderPreferences[Key],

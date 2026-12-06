@@ -17,7 +17,7 @@ def test_gateway_secret_rejects_direct_api_requests(monkeypatch) -> None:
     monkeypatch.setenv("LOGOSAI_GATEWAY_SECRET", "worker-shared-secret")
     client = TestClient(app, headers={"X-Gemini-Key": "test-key"})
 
-    response = client.post("/api/analyze", json=valid_analysis_request())
+    response = client.post("/api/analyze/stream", json=valid_analysis_request())
 
     assert response.status_code == 401
     assert response.json()["detail"] == (
@@ -27,7 +27,6 @@ def test_gateway_secret_rejects_direct_api_requests(monkeypatch) -> None:
 
 def test_gateway_secret_accepts_worker_request(monkeypatch, fake_agent) -> None:
     monkeypatch.setenv("LOGOSAI_GATEWAY_SECRET", "worker-shared-secret")
-    fake_agent.llm_flash.ainvoke.return_value.content = "Analysis result."
     client = TestClient(
         app,
         headers={
@@ -37,7 +36,7 @@ def test_gateway_secret_accepts_worker_request(monkeypatch, fake_agent) -> None:
     )
 
     with patch("routers.routes._require_agent", return_value=fake_agent):
-        response = client.post("/api/analyze", json=valid_analysis_request())
+        response = client.post("/api/analyze/stream", json=valid_analysis_request())
 
     assert response.status_code == 200
-    assert response.json()["success"] is True
+    assert "event: done" in response.text

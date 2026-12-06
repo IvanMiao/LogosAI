@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Header } from '@/components/Header';
 import { SiteFooter } from '@/components/SiteFooter';
 
-interface LegacyAppFrameProps {
+interface AppPageFrameProps {
   children: ReactNode;
 }
 
-export function LegacyAppFrame({ children }: LegacyAppFrameProps) {
+export function AppPageFrame({ children }: AppPageFrameProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

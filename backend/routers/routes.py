@@ -7,8 +7,8 @@ from llm.agent import TextAnalysisLangchain
 from monitoring import capture_exception
 from monitoring.llm import track_llm_pipeline
 from routers.sse import to_sse_event
-from schemas.analyze import AnalysisRequest, AnalysisResponse
-from schemas.anchors import AnchorExplainRequest, AnchorRunRequest, AnchorSkill
+from schemas.analyze import AnalysisRequest
+from schemas.anchors import AnchorRunRequest
 from security.cloudflare_gateway import require_cloudflare_gateway
 
 api_router = APIRouter(
@@ -56,7 +56,7 @@ def _anchor_event_payload(
     }
 
 
-def _build_anchor_prompt(request: AnchorExplainRequest, skill: AnchorSkill) -> str:
+def _build_anchor_prompt(request: AnchorRunRequest) -> str:
     title = request.document.title or "Untitled document"
     task_by_skill = {
         "explain": (
@@ -73,7 +73,7 @@ def _build_anchor_prompt(request: AnchorExplainRequest, skill: AnchorSkill) -> s
     }
     return "\n\n".join(
         [
-            task_by_skill[skill],
+            task_by_skill[request.skill],
             f"Document title: {title}",
             f"Selected passage:\n{request.anchor.quote}",
             f"Full source document:\n{request.document.text}",
@@ -140,28 +140,6 @@ def _stream_agent_response(
     )
 
 
-@api_router.post("/analyze", response_model=AnalysisResponse)
-async def get_analyse_info(
-    request: AnalysisRequest,
-    x_gemini_key: str | None = Header(None),
-):
-    try:
-        agent = _require_agent(x_gemini_key, request.model)
-        with track_llm_pipeline("close_read", request.model):
-            result = await agent.analyze(
-                request.text, request.user_language, request.paragraphs
-            )
-        return AnalysisResponse(result=result, success=True)
-    except HTTPException:
-        raise
-    except Exception as e:
-        capture_exception(
-            e,
-            tags={"endpoint": "analyze", "model": request.model},
-        )
-        return AnalysisResponse(result="", success=False, error=str(e))
-
-
 @api_router.post("/analyze/stream")
 async def stream_analyse_info(
     request: AnalysisRequest,
@@ -178,43 +156,27 @@ async def stream_analyse_info(
     )
 
 
-def _stream_anchor_skill(
-    request: AnchorExplainRequest,
-    skill: AnchorSkill,
+@api_router.post("/anchors/run")
+async def stream_anchor_run(
+    request: AnchorRunRequest,
     x_gemini_key: str | None = Header(None),
 ):
     agent = _require_agent(x_gemini_key, request.model)
     request_id = f"request-{uuid4().hex}"
     trace_id = f"trace-{uuid4().hex}"
     anchor_id = request.anchor.id
-    prompt_text = _build_anchor_prompt(request, skill)
+    prompt_text = _build_anchor_prompt(request)
     event_context = _anchor_event_payload(request_id, trace_id, anchor_id, {})
     return _stream_agent_response(
         agent=agent,
         text=prompt_text,
         user_language=request.user_language,
-        pipeline_name=f"anchor.{skill}",
+        pipeline_name=f"anchor.{request.skill}",
         event_context=event_context,
         error_tags={
             "endpoint": "anchors.run",
             "model": request.model,
-            "skill": skill,
+            "skill": request.skill,
             "trace_id": trace_id,
         },
     )
-
-
-@api_router.post("/anchors/explain")
-async def stream_anchor_explain(
-    request: AnchorExplainRequest,
-    x_gemini_key: str | None = Header(None),
-):
-    return _stream_anchor_skill(request, "explain", x_gemini_key)
-
-
-@api_router.post("/anchors/run")
-async def stream_anchor_run(
-    request: AnchorRunRequest,
-    x_gemini_key: str | None = Header(None),
-):
-    return _stream_anchor_skill(request, request.skill, x_gemini_key)

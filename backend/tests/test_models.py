@@ -12,14 +12,14 @@ from tests.helpers import make_fake_agent
 
 @pytest.mark.parametrize(
     "endpoint",
-    ["/api/analyze", "/api/analyze/stream", "/api/anchors/explain", "/api/anchors/run"],
+    ["/api/analyze/stream", "/api/anchors/run"],
 )
 @pytest.mark.parametrize(
     "model_id", ["gemini-4-argon", "gemini-4-hydrogen", "gemini-4-neon"]
 )
 def test_gemini_4_reaches_agent_for_every_analysis_contract(endpoint, model_id):
     body = {"text": "Alpha beta gamma.", "model": model_id}
-    if endpoint.startswith("/api/anchors/"):
+    if endpoint == "/api/anchors/run":
         body = {
             "model": model_id,
             "document": {"id": "document-1", "text": "Alpha beta gamma."},
@@ -30,7 +30,7 @@ def test_gemini_4_reaches_agent_for_every_analysis_contract(endpoint, model_id):
                 "end_offset": 10,
                 "scope": "selection",
             },
-            **({"skill": "explain"} if endpoint.endswith("/run") else {}),
+            "skill": "explain",
         }
     agent = make_fake_agent()
     agent.model = model_id
@@ -41,15 +41,8 @@ def test_gemini_4_reaches_agent_for_every_analysis_contract(endpoint, model_id):
 
     assert response.status_code == 200
     factory.assert_called_once_with(gemini_key="test-key", model=model_id)
-    if endpoint == "/api/analyze":
-        assert response.json() == {
-            "result": "Hello world",
-            "success": True,
-            "error": None,
-        }
-    else:
-        assert "event: done" in response.text
-        assert '"result": "Hello world"' in response.text
+    assert "event: done" in response.text
+    assert '"result": "Hello world"' in response.text
 
 
 @pytest.mark.parametrize(
