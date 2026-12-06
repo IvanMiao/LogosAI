@@ -10,11 +10,7 @@ import {
 import { Brain, Info, LogOut, Menu, Settings } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 
-interface HeaderProps {
-  mounted: boolean;
-}
-
-export function Header({ mounted }: HeaderProps) {
+export function Header() {
   const navigate = useNavigate();
   const auth = useAuth();
 
@@ -24,7 +20,7 @@ export function Header({ mounted }: HeaderProps) {
   };
 
   return (
-    <header className={`mb-6 transition-[opacity,transform] duration-300 motion-reduce:transition-none sm:mb-8 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+    <header className="mb-6 sm:mb-8">
       <div className="border-2 border-border bg-card p-3 shadow-[4px_4px_0px_0px_var(--border)] sm:p-6">
         <div className="flex items-center justify-between">
           <button

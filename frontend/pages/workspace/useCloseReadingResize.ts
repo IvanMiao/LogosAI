@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useContext,
   useRef,
   useState,
@@ -66,22 +65,17 @@ function getRatioLabel(sourceWidth: number): string {
 
 export function useCloseReadingResize(storageScope: string): CloseReadingResizeController {
   const store = useContext(ReadingViewContext)?.store;
-  const [sourceWidth, setSourceWidth] = useState(
-    () => readSourceWidth(store, storageScope),
-  );
+  const [widthState, setWidthState] = useState(() => ({
+    scope: storageScope,
+    width: readSourceWidth(store, storageScope),
+  }));
+  const sourceWidth = widthState.scope === storageScope
+    ? widthState.width
+    : readSourceWidth(store, storageScope);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const separatorRef = useRef<HTMLDivElement | null>(null);
   const dragPointerIdRef = useRef<number | null>(null);
   const transientSourceWidthRef = useRef(sourceWidth);
-
-  useEffect(() => {
-    const storedWidth = readSourceWidth(store, storageScope);
-    transientSourceWidthRef.current = storedWidth;
-    setSourceWidth(storedWidth);
-    containerRef.current?.style.setProperty('--reader-source-width', `${storedWidth}%`);
-    separatorRef.current?.setAttribute('aria-valuenow', String(Math.round(storedWidth)));
-    separatorRef.current?.setAttribute('aria-valuetext', getRatioLabel(storedWidth));
-  }, [storageScope, store]);
 
   const applyTransientWidth = (nextWidth: number) => {
     const normalizedWidth = normalizeSourceWidth(nextWidth);
@@ -97,7 +91,7 @@ export function useCloseReadingResize(storageScope: string): CloseReadingResizeC
   const commitWidth = (nextWidth: number) => {
     const normalizedWidth = normalizeSourceWidth(nextWidth);
     transientSourceWidthRef.current = normalizedWidth;
-    setSourceWidth(normalizedWidth);
+    setWidthState({ scope: storageScope, width: normalizedWidth });
     if (store) store.write(storageScope, 'sourceWidth', normalizedWidth);
     else writeStoredCloseReadingSourceWidth(normalizedWidth, storageScope);
   };
@@ -106,6 +100,7 @@ export function useCloseReadingResize(storageScope: string): CloseReadingResizeC
     if (event.button !== 0) return;
     event.preventDefault();
     dragPointerIdRef.current = event.pointerId;
+    transientSourceWidthRef.current = sourceWidth;
     containerRef.current?.classList.add('select-none');
     event.currentTarget.dataset.dragging = 'true';
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -128,7 +123,7 @@ export function useCloseReadingResize(storageScope: string): CloseReadingResizeC
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const nextWidth = getKeyboardSourceWidth(event, transientSourceWidthRef.current);
+    const nextWidth = getKeyboardSourceWidth(event, sourceWidth);
     if (nextWidth === null) return;
     event.preventDefault();
     commitWidth(nextWidth);

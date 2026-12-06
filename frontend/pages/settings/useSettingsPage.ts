@@ -23,15 +23,12 @@ export interface UseSettingsPageReturn {
 export function useSettingsPage(): UseSettingsPageReturn {
   const userSettings = useUserSettings();
   const [apiKey, setApiKey] = useState('');
-  const [model, setModel] = useState<AnalysisModel>(userSettings.model);
+  const [selectedModel, setSelectedModel] = useState<AnalysisModel | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    setModel(userSettings.model);
-  }, [userSettings.model]);
+  const model = selectedModel ?? userSettings.model;
 
   useEffect(() => {
     if (!saveSuccess) return;
@@ -54,6 +51,7 @@ export function useSettingsPage(): UseSettingsPageReturn {
         ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
       });
       setApiKey('');
+      setSelectedModel(null);
       setSaveSuccess(true);
     } catch (saveError) {
       setError(saveError instanceof Error
@@ -84,7 +82,7 @@ export function useSettingsPage(): UseSettingsPageReturn {
     setApiKey,
     apiKeyHint: userSettings.apiKeyHint,
     model,
-    setModel,
+    setModel: setSelectedModel,
     hasApiKey: userSettings.hasApiKey,
     isLoading: userSettings.status === 'loading',
     isSaving,

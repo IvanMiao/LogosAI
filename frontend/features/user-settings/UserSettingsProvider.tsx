@@ -50,8 +50,24 @@ export function UserSettingsProvider({
   }, []);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let active = true;
+    void getUserSettings().then(
+      (loaded) => {
+        if (!active) return;
+        setSettings(loaded);
+        setStatus('ready');
+        setError('');
+      },
+      (loadError: unknown) => {
+        if (!active) return;
+        setStatus('error');
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load settings.');
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const save = useCallback(async (input: {
     model: AnalysisModel;
