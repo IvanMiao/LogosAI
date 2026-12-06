@@ -15,18 +15,15 @@ make up
 ```
 
 Open <http://localhost:5173>. Use `make logs` to follow service output and
-`make down` to stop the stack. The stack seeds a local test account with a sample
-reading; its credentials are in
+`make down` to stop the stack. Local test account credentials are in
 [`cloudflare/fixtures/local-test-account.json`](./cloudflare/fixtures/local-test-account.json).
 
-For hot reload and local secrets, see
-[Cloudflare Operations](./cloudflare/README.md#local-setup).
+For hot reload, secrets, and deployment, see [Operations](./docs/ops.md).
 
 ## Docs
 
-- [AGENTS.md](./AGENTS.md): engineering rules, verification commands, and where
-  each kind of documentation belongs.
-- [Project Reference](./docs/project.md): product boundaries, architecture, and
-  runtime contracts.
-- [Roadmap](./docs/roadmap.md): priorities, user evidence, and open design
-  questions.
+- [AGENTS.md](./AGENTS.md): engineering rules, architecture boundaries, and verification commands.
+- [Architecture](./docs/architecture.md): domain glossary, system topology, API/sync contracts, and UX invariants.
+- [Operations](./docs/ops.md): local Worker setup, secrets, OAuth callbacks, D1 migrations, and deployment.
+- [Roadmap](./docs/roadmap.md): current priorities, planned slices, and deferred scope.
+- [ADRs](./docs/adr/): lasting architecture decisions.
