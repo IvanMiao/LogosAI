@@ -4,7 +4,7 @@ import { LoaderCircle } from 'lucide-react';
 import { RequireAuth } from '@/features/auth';
 import { LandingPage } from '@/pages/landing';
 import { AppLayout } from './AppLayout';
-import { LegacyAppFrame } from './LegacyAppFrame';
+import { AppPageFrame } from './AppPageFrame';
 import { RouteAccessibility } from './RouteAccessibility';
 
 const AuthPage = lazy(async () => {
@@ -14,10 +14,6 @@ const AuthPage = lazy(async () => {
 const AuthenticatedWorkspacePage = lazy(async () => {
   const module = await import('@/pages/workspace');
   return { default: module.AuthenticatedWorkspacePage };
-});
-const AuthenticatedAnalysisPage = lazy(async () => {
-  const module = await import('@/pages/analysis');
-  return { default: module.AuthenticatedAnalysisPage };
 });
 const AuthenticatedSettingsPage = lazy(async () => {
   const module = await import('@/pages/settings');
@@ -65,27 +61,19 @@ export function App() {
               <Route path="readings/:documentId" element={<AuthenticatedWorkspacePage />} />
               <Route path="new" element={<AuthenticatedWorkspacePage />} />
               <Route
-                path="analysis"
-                element={(
-                  <LegacyAppFrame>
-                    <AuthenticatedAnalysisPage />
-                  </LegacyAppFrame>
-                )}
-              />
-              <Route
                 path="settings"
                 element={(
-                  <LegacyAppFrame>
+                  <AppPageFrame>
                     <AuthenticatedSettingsPage />
-                  </LegacyAppFrame>
+                  </AppPageFrame>
                 )}
               />
               <Route
                 path="about"
                 element={(
-                  <LegacyAppFrame>
+                  <AppPageFrame>
                     <AboutPage />
-                  </LegacyAppFrame>
+                  </AppPageFrame>
                 )}
               />
             </Route>

@@ -10,12 +10,6 @@ class AnalysisRequest(BaseModel):
     paragraphs: list[str] | None = None
 
 
-class AnalysisResponse(BaseModel):
-    result: str
-    success: bool
-    error: str | None = None
-
-
 class TextDirectives(BaseModel):
     language: str
     genre: str

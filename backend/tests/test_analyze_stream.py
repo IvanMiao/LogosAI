@@ -89,20 +89,6 @@ async def test_stream_emits_detect_interpret_done():
 
 
 @pytest.mark.asyncio
-async def test_sync_and_stream_share_correction_pipeline():
-    agent = make_fake_agent(
-        needs_correction=True,
-        corrected_text="corrected source",
-        chunks=["shared result"],
-    )
-
-    result = await agent.analyze("source with typo", "EN")
-
-    assert result == "shared result"
-    agent.llm_lite.ainvoke.assert_awaited_once()
-
-
-@pytest.mark.asyncio
 async def test_stream_with_correction():
     agent = make_fake_agent(
         needs_correction=True,
@@ -195,21 +181,4 @@ class TestStreamEndpoint:
         events = parse_sse_events(resp.text)
         error = next(e for e in events if e["event"] == "error")
         assert "LLM exploded" in error["data"]["message"]
-        capture_exception.assert_called_once()
-
-    def test_sync_error_is_reported_without_changing_response(self, client, fake_agent):
-        fake_agent.llm_flash.ainvoke.side_effect = RuntimeError("Analysis exploded")
-
-        with patch("routers.routes.capture_exception") as capture_exception:
-            resp = client.post(
-                "/api/analyze",
-                json={"text": "test", "user_language": "EN"},
-            )
-
-        assert resp.status_code == 200
-        assert resp.json() == {
-            "result": "",
-            "success": False,
-            "error": "Analysis exploded",
-        }
         capture_exception.assert_called_once()

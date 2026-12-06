@@ -5,9 +5,7 @@ import { findUserSettings } from '../account/account-repository';
 import { decryptUserSecret } from '../security/secret-encryption';
 
 const FORWARDED_AI_PATHS = new Set([
-  '/api/analyze',
   '/api/analyze/stream',
-  '/api/anchors/explain',
   '/api/anchors/run',
 ]);
 
