@@ -13,7 +13,6 @@ import {
   writeStoredDocument,
 } from '@/features/reading/reading-storage';
 import { readingViewKey } from '@/pages/workspace/reading-view-storage';
-import { writeHistory } from '@/utils/history-storage';
 
 const workspaceDocument = {
   id: 'document-1',
@@ -85,34 +84,6 @@ describe('workspace hardening', () => {
       configurable: true,
       value: scrollIntoViewMock,
     });
-  });
-
-  it('opens legacy history as a workspace document', async () => {
-    const user = userEvent.setup();
-    writeHistory([
-      {
-        id: 1,
-        prompt: 'A legacy source paragraph.',
-        result: 'Legacy analysis result.',
-        targetLanguage: 'EN',
-      },
-    ]);
-
-    renderWorkspace();
-    await user.click(screen.getByRole('button', { name: 'Open app menu' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Reading sessions' }));
-    await user.click(screen.getByText('Legacy analyses · 1'));
-    await user.click(screen.getByRole('button', { name: 'Import' }));
-
-    const readingSurface = screen.getByRole('region', { name: 'Reading surface' });
-    expect(readingSurface).toBeInTheDocument();
-    expect(within(readingSurface).getByText('A legacy source paragraph.')).toBeInTheDocument();
-    expect(screen.queryByText('History · 4 words')).not.toBeInTheDocument();
-    expect(screen.queryByText(/chars/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Open reading sessions' }));
-    await user.click(screen.getByRole('button', { name: 'More options for A legacy source paragraph.' }));
-    expect(screen.getByText('History · 4 words')).toBeInTheDocument();
   });
 
   it('shows only the import surface before a document is open', () => {

@@ -92,7 +92,7 @@ describe('Worker Sentry monitoring', () => {
   it('removes sensitive transaction fields before they are sent', () => {
     const event = scrubWorkerEvent({
       type: 'transaction',
-      transaction: '/api/analyze',
+      transaction: '/api/analyze/stream',
       contexts: { trace: { trace_id: 'trace-id', span_id: 'span-id' } },
       extra: { document: 'private source' },
     });

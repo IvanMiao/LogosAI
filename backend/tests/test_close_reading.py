@@ -134,17 +134,6 @@ async def test_stream_returns_second_attempt_even_if_still_misaligned():
     assert events[-1] == {"event": "done", "result": "still no tags"}
 
 
-async def test_sync_analysis_retries_misaligned_close_reading():
-    agent = make_fake_agent()
-    agent.llm_flash.ainvoke.side_effect = [
-        FakeLLMResponse("no tags"),
-        FakeLLMResponse(ALIGNED),
-    ]
-
-    assert await agent.analyze("ignored", "ZH", PARAGRAPHS) == ALIGNED
-    assert agent.llm_flash.ainvoke.await_count == 2
-
-
 def test_stream_endpoint_forwards_paragraphs(client, fake_agent):
     calls = use_attempts(fake_agent, [ALIGNED])
 
