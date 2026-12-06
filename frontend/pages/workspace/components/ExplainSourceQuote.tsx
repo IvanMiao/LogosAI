@@ -21,11 +21,12 @@ function useQuoteExpansion(quote: string) {
       const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
       setCanExpand(element.scrollHeight > lineHeight * 3 + 1);
     };
-    measure();
+    const frameId = window.requestAnimationFrame(measure);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(element);
     document.fonts?.addEventListener('loadingdone', measure);
     return () => {
+      window.cancelAnimationFrame(frameId);
       observer?.disconnect();
       document.fonts?.removeEventListener('loadingdone', measure);
     };

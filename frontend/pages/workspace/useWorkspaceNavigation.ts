@@ -3,6 +3,24 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { documentIdFromPath, readingPath } from './reading-navigation';
 import type { WorkspaceController } from './workspace-types';
 
+interface RouteSyncState {
+  pathname: string;
+  pending: boolean;
+  activeId: string | null;
+  known: boolean;
+}
+
+interface RouteSyncInput {
+  workspace: WorkspaceController;
+  navigate: ReturnType<typeof useNavigate>;
+  pathname: string;
+  isReadingRoute: boolean;
+  targetId: string | null;
+  activeId: string | null;
+  known: boolean;
+  loading: boolean;
+}
+
 export function useWorkspaceNavigation(workspace: WorkspaceController, cloudEnabled: boolean) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -11,30 +29,19 @@ export function useWorkspaceNavigation(workspace: WorkspaceController, cloudEnab
   const targetId = documentIdFromPath(location.pathname);
   const loading = cloudEnabled && workspace.viewModel.cloudSyncTone === 'loading';
   const known = workspace.documents.some(({ id }) => id === targetId);
-  const sync = useRef({ pathname: '', pending: true, activeId, known: false });
+  const sync = useRef<RouteSyncState>({ pathname: '', pending: true, activeId, known: false });
 
   useEffect(() => {
-    if (loading) {
-      sync.current.pending = true;
-      return;
-    }
-    const state = sync.current;
-    if (state.pathname !== location.pathname || state.known !== known) {
-      state.known = known;
-      state.pathname = location.pathname;
-      state.pending = true;
-    }
-    if (state.pending) {
-      if (!applyRequestedDocument(workspace, targetId, known, location.pathname)) return;
-      state.pending = false;
-      state.activeId = activeId;
-      if (!isReadingRoute && activeId) navigate(readingPath(activeId), { replace: true });
-      return;
-    }
-    if (state.activeId !== activeId) {
-      state.activeId = activeId;
-      navigate(activeId ? readingPath(activeId) : '/app/new');
-    }
+    reconcileWorkspaceRoute(sync.current, {
+      workspace,
+      navigate,
+      pathname: location.pathname,
+      isReadingRoute,
+      targetId,
+      activeId,
+      known,
+      loading,
+    });
   }, [activeId, isReadingRoute, known, loading, location.pathname, navigate, targetId, workspace]);
 
   return {
@@ -43,6 +50,33 @@ export function useWorkspaceNavigation(workspace: WorkspaceController, cloudEnab
     openDocument: (id: string) => navigate(readingPath(id)),
     startNewDocument: () => navigate('/app/new'),
   };
+}
+
+function reconcileWorkspaceRoute(state: RouteSyncState, input: RouteSyncInput): void {
+  if (input.loading) {
+    state.pending = true;
+    return;
+  }
+  if (state.pathname !== input.pathname || state.known !== input.known) {
+    state.known = input.known;
+    state.pathname = input.pathname;
+    state.pending = true;
+  }
+  if (state.pending) {
+    if (!applyRequestedDocument(input.workspace, input.targetId, input.known, input.pathname)) {
+      return;
+    }
+    state.pending = false;
+    state.activeId = input.activeId;
+    if (!input.isReadingRoute && input.activeId) {
+      input.navigate(readingPath(input.activeId), { replace: true });
+    }
+    return;
+  }
+  if (state.activeId !== input.activeId) {
+    state.activeId = input.activeId;
+    input.navigate(input.activeId ? readingPath(input.activeId) : '/app/new');
+  }
 }
 
 function applyRequestedDocument(

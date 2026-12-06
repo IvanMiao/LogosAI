@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
@@ -14,23 +14,20 @@ function getIsDesktopViewport(): boolean {
   return window.innerWidth >= 1024;
 }
 
+function subscribeDesktopViewport(onStoreChange: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => undefined;
+  }
+
+  const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mediaQuery.addEventListener('change', onStoreChange);
+  return () => mediaQuery.removeEventListener('change', onStoreChange);
+}
+
 export function useWorkspaceViewport(): boolean {
-  const [isDesktopViewport, setIsDesktopViewport] = useState(getIsDesktopViewport);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-
-    const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
-    const handleChange = (event: MediaQueryListEvent) => {
-      setIsDesktopViewport(event.matches);
-    };
-
-    setIsDesktopViewport(mediaQuery.matches);
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  return isDesktopViewport;
+  return useSyncExternalStore(
+    subscribeDesktopViewport,
+    getIsDesktopViewport,
+    () => false,
+  );
 }

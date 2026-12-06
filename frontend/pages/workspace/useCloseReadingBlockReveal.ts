@@ -13,22 +13,22 @@ export function useCloseReadingBlockReveal(
   onHandled: () => void,
   isStreaming: boolean,
 ): number | null {
+  const [prevReveal, setPrevReveal] = useState<ParagraphReveal | null>(null);
   const [revealed, setRevealed] = useState<ParagraphReveal | null>(null);
+  if (reveal !== prevReveal) {
+    setPrevReveal(reveal);
+    if (reveal) setRevealed(reveal);
+  }
+
   const isStreamingRef = useRef(isStreaming);
   useEffect(() => {
     isStreamingRef.current = isStreaming;
   }, [isStreaming]);
 
   useEffect(() => {
-    if (!reveal) return;
-    // Take the request into local state and clear it upstream, so a later
-    // remount of the pane does not replay an old jump.
-    setRevealed(reveal);
-    onHandled();
-  }, [onHandled, reveal]);
-
-  useEffect(() => {
     if (!revealed) return undefined;
+    // Clear upstream so a later remount of the pane does not replay an old jump.
+    onHandled();
 
     const pane = paneRef.current;
     pane?.dispatchEvent(new Event('reading-reveal'));
@@ -53,7 +53,7 @@ export function useCloseReadingBlockReveal(
       window.clearTimeout(scrollTimer);
       window.clearTimeout(highlightTimer);
     };
-  }, [paneRef, revealed]);
+  }, [onHandled, paneRef, revealed]);
 
   return revealed?.paragraphNumber ?? null;
 }

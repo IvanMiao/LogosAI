@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -31,12 +30,11 @@ export function ApiKeySettingsForm({
   const apiKeyInputRef = useRef<HTMLInputElement | null>(null);
   const hasApiKeyError = settings.error === MISSING_API_KEY_ERROR;
 
-  useEffect(() => {
-    if (hasApiKeyError) apiKeyInputRef.current?.focus();
-  }, [hasApiKeyError]);
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!settings.hasApiKey && !settings.apiKey.trim()) {
+      apiKeyInputRef.current?.focus();
+    }
     void settings.saveSettings();
   };
 

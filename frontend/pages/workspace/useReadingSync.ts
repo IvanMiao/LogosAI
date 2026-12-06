@@ -58,13 +58,15 @@ export function useReadingSync({
   const syncRef = useRef<ReadingSync | null>(null);
   const stateRef = useRef(state);
   const replaceRef = useRef(replaceLocalState);
-  stateRef.current = state;
-  replaceRef.current = replaceLocalState;
+
+  useEffect(() => {
+    stateRef.current = state;
+    replaceRef.current = replaceLocalState;
+  }, [replaceLocalState, state]);
 
   useEffect(() => {
     if (!enabled) {
-      setSnapshot((current) => ({ ...current, status: 'saved' }));
-      return;
+      return undefined;
     }
     const sync = createReadingSync({
       cloud: cloudWorkspace,
@@ -91,5 +93,8 @@ export function useReadingSync({
     choice: ConflictResolution,
   ) => syncRef.current?.resolveConflict(conflict, choice) ?? null, []);
 
-  return { ...snapshot, retry, resolveConflict };
+  const activeSnapshot = enabled
+    ? snapshot
+    : { ...snapshot, status: 'saved' as const };
+  return { ...activeSnapshot, retry, resolveConflict };
 }
