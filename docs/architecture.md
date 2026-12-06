@@ -1,0 +1,62 @@
+# LogosAI Architecture & Contracts
+
+LogosAI is a source-grounded AI reading workspace. Source text is the primary
+object; AI outputs attach to explicit source positions; AI never overwrites user notes.
+
+## Domain Glossary
+
+| Term | Meaning |
+| --- | --- |
+| Document | Imported source text with identity, title, and source type (`paste` / `file`). |
+| Reading session | Durable aggregate root owning one Document, its Anchors, Notes, and Artifacts. |
+| Anchor | Internal source coordinate (`document` / `paragraph` / `selection`, quote, normalized hash, UTF-16 start/end offsets); never shown as UI jargon. |
+| Artifact | Note or AI output (`note`, `explanation`, `translation`, `vocabulary`, `close_read`) linked to an Anchor. |
+| Skill | Anchor-scoped AI action (`explain`, `translate`, `vocab`); each run creates a new Artifact. |
+| Close Reading | Whole-document analysis split into `[[OVERVIEW]]`, per-paragraph `[[Pn]]`, and `[[SYNTHESIS]]` blocks. |
+| History | Explicit per-session query view of saved Artifacts and Notes. |
+| Revision | Server-side session version checked via `If-Match` on `PUT` / `DELETE`. |
+| Baseline / Journal | Client-local confirmed content hashes and dirty/delete queue powering 3-way merge and reload recovery. |
+
+## Topology
+
+```text
+Browser (React 19 + Vite + TypeScript SPA)
+  └─ same-origin cookies & /api/*
+Cloudflare Worker (Hono — logosai.ymiao.dev)
+  ├─ Worker Assets ────────────► React SPA
+  ├─ Better Auth ──────────────► D1 auth tables
+  ├─ /api/account, /workspace, /reading-sessions ─► D1 app tables
+  └─ allowlisted AI proxy ─────► FastAPI on Fly.io ─► Gemini
+```
+
+See [ADR 0001](adr/0001-cloud-auth-and-reading-sessions.md) for the initial cloud boundary decision.
+
+## AI API & Streaming Contracts
+
+Worker forwards only two AI endpoints to FastAPI (stripping `cookie`, `authorization`, `host`, `origin`, and injecting `X-Gemini-Key` + `X-LogosAI-Gateway`):
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/anchors/run` | Anchor skills (`explain`, `translate`, `vocab`) via SSE. |
+| `POST /api/analyze/stream` | Whole-document Close Reading via SSE (pass `paragraphs` for aligned blocks). |
+
+- **Models:** `gemini-2.5-flash` (default), `gemini-2.5-pro`, `gemini-4-argon` (32k max output), `gemini-4-hydrogen` (64k), `gemini-4-neon` (64k). Gemini 4 uses default sampling/thinking with a 20-minute timeout.
+- **Pipeline:** `detect` (Flash Lite) -> optional `correct` (skipped when `paragraphs` are supplied so verbatim quotes stay aligned) -> `interpret` (selected model). Close Reading normalizes tag variants and retries once (`stage: retry`, client discards partial text) if paragraph markers are missing or out of order.
+- **SSE rules:** Both streams emit `stage`, optional `thinking` (thought summary delta; excluded from `done.result`, cleared on retry, stored locally only), `chunk`, `done`, and `error`. `/api/anchors/run` tags every event with `request_id`, `trace_id`, and `anchor_id`; client rejects missing `done`, premature EOF, or identity drift, preserving partial text as `failed` with Retry.
+
+## Data, Sync & Privacy Invariants
+
+- **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. FastAPI never persists keys and requires `X-LogosAI-Gateway` when `LOGOSAI_GATEWAY_SECRET` is set.
+- **Storage & telemetry:** Source texts and notes rely on Cloudflare platform encryption at rest (not E2E). Sentry strips source text, notes, prompts, credentials, cookies, query strings, and user identity by default (`SENTRY_CAPTURE_LLM_CONTENT` opts in with length caps).
+- **Optimistic concurrency & conflict recovery:** `PUT` and `DELETE` on `/api/reading-sessions/:id` require `If-Match: "<revision>"` (`"0"` for new sessions; `428` if missing, `409` on mismatch via D1 triggers in migration `0003`). On `409`, the client fetches once and 3-way merges against the local baseline: independent edits merge automatically; overlapping edits pause sync for that session and surface in-place conflict review without auto-creating `(conflict copy)` duplicates.
+- **Reload recovery:** Any locally persisted `running` artifact loads as `stopped` and offers Retry; active anchor validation prevents cross-session snapshot corruption.
+
+## Routes & Core UX Invariants
+
+Executable behavioral spec lives in [`frontend/tests/workspace/workspace-journey.test.tsx`](../frontend/tests/workspace/workspace-journey.test.tsx) (plus sibling tests in `frontend/tests/workspace/`). Keep these invariants intact:
+
+- **Routes:** `/app` restores the most recent session; `/app/readings/:documentId` opens a session (`?artifact=` opens a saved artifact, `?view=history` opens History); `/app/new` opens import; `/app/settings` and `/app/about` use `AppPageFrame`. URLs locate state only and never grant cross-account access.
+- **Layout model:** Destination is `reader` or `history`; reader layout is `source` / `split` / `analysis` (desktop defaults to `split`, narrow screens to `source`). Sessions navigation lives on the left (drawer or pinned desktop sidebar).
+- **Source grounding:** UTF-16 offsets verify original position first, then unique quote match; ambiguous matches never silently rebind. Unlocatable saved quotes remain readable with Show-in-source disabled.
+- **Non-destructive actions:** Opening History or saved artifacts never triggers AI; changing analysis language affects only subsequent requests (including Retry); Retry creates a new output without overwriting earlier artifacts; thinking summaries default to collapsed and stay local.
+- **Device-local view state:** Layout, split ratio, active detail, and paragraph-anchored scroll positions persist per user and document in localStorage (never synced to D1).
