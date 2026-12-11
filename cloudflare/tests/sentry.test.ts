@@ -12,7 +12,6 @@ function createBindings(
   return {
     LOGOSAI_DB: {} as D1Database,
     ASSETS: {} as Fetcher,
-    FASTAPI_ORIGIN: 'https://api.example.test',
     BETTER_AUTH_URL: 'https://logosai.example.test',
     BETTER_AUTH_SECRET: 'auth-secret',
     CREDENTIALS_ENCRYPTION_KEY: 'credential-secret',
@@ -68,7 +67,7 @@ describe('Worker Sentry monitoring', () => {
         cookies: { session: 'secret' },
         data: { text: 'private source' },
         query_string: 'document=private',
-        headers: { 'X-Gemini-Key': 'gemini-secret' },
+        headers: { 'X-Goog-Api-Key': 'gemini-secret' },
       },
       extra: {
         prompt: 'private prompt',
@@ -81,7 +80,7 @@ describe('Worker Sentry monitoring', () => {
     expect(event.request?.data).toBeUndefined();
     expect(event.request?.query_string).toBeUndefined();
     expect(event.request?.headers).toMatchObject({
-      'X-Gemini-Key': '[Filtered]',
+      'X-Goog-Api-Key': '[Filtered]',
     });
     expect(event.extra).toMatchObject({
       prompt: '[Filtered]',

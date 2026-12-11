@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import type { CloudflareApp } from '../env';
-import { ApiError } from '../http/api-error';
+import { ApiError } from './api-error';
 
 function hasFileExtension(pathname: string): boolean {
   const finalSegment = pathname.split('/').at(-1) ?? '';

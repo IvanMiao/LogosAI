@@ -17,6 +17,7 @@ const SENSITIVE_FIELD_NAMES = new Set([
   'set-cookie',
   'text',
   'x-gemini-key',
+  'x-goog-api-key',
 ]);
 
 function normalizeFieldName(fieldName: string): string {
