@@ -32,8 +32,12 @@ unconfigured providers automatically.
 ## Deploy
 
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
-`main`. After CI passes on the pushed commit, the production job deploys Fly,
-then Worker and assets, then checks the public site and gateway. Only main
+`main`. After CI passes on the pushed commit, the production job checks first-parent
+changes since the last successful main push run. Changes to backend/, fly.toml
+or .dockerignore deploy Fly. Changes to frontend/ or cloudflare/ deploy the
+Worker and assets together. Other paths alone skip both. Without a baseline
+both deploy. Fly runs first when both change. A 403 on a Worker smoke probe
+requires external verification because the runner may be blocked. Only main
 may use the production environment. Keep CLOUDFLARE_ACCOUNT_ID,
 CLOUDFLARE_API_TOKEN (omit D1 Write) and the app-scoped FLY_API_TOKEN there.
 Rotate the Fly token before its one-year expiry.

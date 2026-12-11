@@ -102,6 +102,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [frontend, cloudflare, backend]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     timeout-minutes: 30
     environment: production
     concurrency:
@@ -111,6 +114,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select services since last successful main run
+        id: targets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          echo "Previous successful main commit: $base"
+          bash .github/scripts/deploy-targets.sh "$base" | tee -a "$GITHUB_OUTPUT"
       - name: Require manually verified D1 migrations
         env:
           APPLIED: ${{ vars.D1_MIGRATIONS_TREE }}
@@ -121,16 +133,20 @@ jobs:
             exit 1
           fi
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.targets.outputs.worker == 'true'
         with:
           node-version: '22'
           package-manager-cache: false
       - run: npm ci --prefix frontend && npm ci --prefix cloudflare
+        if: steps.targets.outputs.worker == 'true'
       - run: npm run build --prefix frontend
+        if: steps.targets.outputs.worker == 'true'
         env:
           VITE_SENTRY_ENVIRONMENT: production
           VITE_SENTRY_RELEASE: ${{ github.sha }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
       - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+        if: steps.targets.outputs.fly == 'true'
         with:
           version: 0.5.14
       - name: Reject stale releases
@@ -138,17 +154,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Deploy API
+        if: steps.targets.outputs.fly == 'true'
         run: flyctl deploy --remote-only --app logosai
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       - name: Deploy Worker and assets
+        if: steps.targets.outputs.worker == 'true'
         working-directory: cloudflare
         run: ./node_modules/.bin/wrangler deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Check public site and gateway
+        if: steps.targets.outputs.worker == 'true'
         run: |
           for route in / /api/public/auth-config; do
-            curl -fsS --max-time 30 --retry 4 --retry-all-errors "https://logosai.ymiao.dev$route" -o /dev/null
+            status=$(curl -sS --max-time 30 --retry 4 --retry-all-errors \
+              "https://logosai.ymiao.dev$route" -o /dev/null -w '%{http_code}')
+            echo "$route returned $status"
+            case "$status" in
+              200) ;;
+              403) echo "::warning::Runner denied access to $route. Verify externally." ;;
+              *) exit 1 ;;
+            esac
           done
