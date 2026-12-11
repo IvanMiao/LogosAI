@@ -4,13 +4,13 @@ import { inspect } from './check-health.mjs';
 
 const site = new URL('https://logosai.ymiao.dev/');
 const worker = new URL('/api/health', site);
-const fly = new URL('https://logosai.fly.dev/health');
+const other = new URL('https://other.invalid/health');
 
 test('only marked Cloudflare 403 responses can be unverified', async () => {
   const headers = { 'CF-Mitigated': 'challenge' };
   const challenge = new Response(null, { status: 403, headers });
   assert.equal(await inspect(worker, challenge), 'unverified');
-  await assert.rejects(inspect(fly, challenge), /403/);
+  await assert.rejects(inspect(other, challenge), /403/);
   await assert.rejects(inspect(site, new Response(null, { status: 403 })), /403/);
   for (const status of [302, 404, 500, 502, 503]) {
     await assert.rejects(inspect(worker, new Response(null, { status, headers })), /HTTP/);
@@ -21,7 +21,7 @@ test('requires a healthy JSON response or the application shell', async () => {
   const html = body => new Response(body, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   assert.equal(await inspect(site, html('<div id="root"></div>')), 'healthy');
   await assert.rejects(inspect(site, html('Access denied')));
-  for (const target of [worker, fly]) {
+  for (const target of [worker, other]) {
     assert.equal(await inspect(target, Response.json({ status: 'ok' })), 'healthy');
     await assert.rejects(inspect(target, Response.json({ status: 'error' })));
     await assert.rejects(inspect(target, html('Not found')));

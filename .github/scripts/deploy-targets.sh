@@ -16,7 +16,5 @@ changed() {
 if [[ -n "$base" ]]; then
   git merge-base --is-ancestor "$base" HEAD
 fi
-fly=$(changed backend fly.toml .dockerignore)
 worker=$(changed frontend cloudflare packages/shared)
-echo "fly=$fly"
 echo "worker=$worker"
