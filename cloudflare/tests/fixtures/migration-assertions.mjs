@@ -40,7 +40,7 @@ export async function assertDatabaseConstraints(database) {
   ) VALUES ('invalid-revision', 'reader-a', 'Title', 'Text', 'paste', '2026-01-01', '2026-01-01', 2, 100)`,
   /READING_REVISION_CONFLICT/);
   await database.query("UPDATE reading_session SET revision = revision + 1 WHERE id = 'reading-a'");
-  await database.expectFailure("UPDATE user_settings SET model = 'invalid' WHERE user_id = 'reader-a'",
+  await database.expectFailure("UPDATE user_settings SET model = '' WHERE user_id = 'reader-a'",
     /CHECK constraint failed/);
   await database.expectFailure("UPDATE user_settings SET api_key_iv = NULL WHERE user_id = 'reader-a'",
     /CHECK constraint failed/);
