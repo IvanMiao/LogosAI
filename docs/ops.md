@@ -31,6 +31,32 @@ unconfigured providers automatically.
 
 ## Deploy
 
+Open feature PRs against `dev`. Release with a merge commit from `dev` into
+`main`. After CI passes on the pushed commit, the production job deploys Fly,
+then Worker and assets, then checks the public site and gateway. Only main
+may use the production environment. Keep CLOUDFLARE_ACCOUNT_ID,
+CLOUDFLARE_API_TOKEN (omit D1 Write) and the app-scoped FLY_API_TOKEN there.
+Rotate the Fly token before its one-year expiry.
+
+CI never applies remote migrations. A changed migration tree blocks both
+deployments across subsequent pushes. Review the SQL and recovery plan,
+verify local migration tests, and use a clean checkout of the exact latest
+main SHA. Apply backward-compatible migrations manually with local admin
+credentials. Verify the schema and pending list before recording approval.
+
+```bash
+(cd cloudflare && npm run db:migrate:remote)
+(cd cloudflare && npx wrangler d1 migrations list logosai-users --remote)
+# Only after verification
+gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:cloudflare/migrations)"
+```
+
+Re-run failed jobs on the latest main CI run. For partial deployments check
+both providers. Revert faulty code through dev and release again, retaining
+applied migrations. Repair schema issues with a reviewed forward migration.
+
+### Manual deployment
+
 Apply committed D1 migrations before a schema-dependent Worker deploy (`npm run deploy`
 builds `../frontend` and uploads `dist/` as Worker Assets):
 

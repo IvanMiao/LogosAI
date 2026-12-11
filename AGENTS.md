@@ -17,6 +17,9 @@ For D1 schema changes, also run `(cd cloudflare && npm run test:db:migrations)`.
 
 ## Non-Negotiables & Delivery
 
+- Branch from dev and target dev with PRs. Release only via a dev to main merge commit.
+- Never run remote D1 migrations in CI. Follow docs/ops.md for manual approval.
+
 - Keep changes small, reviewable, reversible, and explicit over clever.
 - Make atomic commits (one logical change per commit). Never add `Co-Authored-By`.
 - Do not introduce new dependencies unless they solve a concrete problem.
