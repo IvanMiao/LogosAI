@@ -3,7 +3,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const targets = {
-  fly: ['https://logosai.fly.dev/health'],
   worker: ['https://logosai.ymiao.dev/', 'https://logosai.ymiao.dev/api/health'],
 };
 
