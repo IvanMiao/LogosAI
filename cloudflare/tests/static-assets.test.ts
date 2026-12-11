@@ -6,7 +6,6 @@ function createBindings(assets: Fetcher): CloudflareBindings {
   return {
     LOGOSAI_DB: {} as D1Database,
     ASSETS: assets,
-    FASTAPI_ORIGIN: 'https://api.example.test',
     BETTER_AUTH_URL: 'https://logosai.example.test',
     BETTER_AUTH_SECRET: 'test-auth-secret',
     CREDENTIALS_ENCRYPTION_KEY: 'test-encryption-key',
