@@ -36,8 +36,10 @@ Open feature PRs against `dev`. Release with a merge commit from `dev` into
 changes since the last successful main push run. Changes to backend/, fly.toml
 or .dockerignore deploy Fly. Changes to frontend/ or cloudflare/ deploy the
 Worker and assets together. Other paths alone skip both. Without a baseline
-both deploy. Fly runs first when both change. A 403 on a Worker smoke probe
-requires external verification because the runner may be blocked. Only main
+both deploy. Fly runs first when both change. Check Fly /health before deploying
+the Worker. After Worker deployment verify the homepage and /api/health.
+Only a site 403 with cf-mitigated set to challenge is marked unverified.
+Recheck those URLs externally. Other failures stop the job without rollback. Only main
 may use the production environment. Keep CLOUDFLARE_ACCOUNT_ID,
 CLOUDFLARE_API_TOKEN (omit D1 Write) and the app-scoped FLY_API_TOKEN there.
 Rotate the Fly token before its one-year expiry.

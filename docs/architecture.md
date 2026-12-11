@@ -33,6 +33,9 @@ See [ADR 0001](adr/0001-cloud-auth-and-reading-sessions.md) for the initial clou
 
 ## AI API & Streaming Contracts
 
+Public liveness probes `GET /api/health` (Worker) and `GET /health` (FastAPI)
+return `{"status":"ok"}` without testing D1 or calling a model.
+
 Worker forwards only two AI endpoints to FastAPI (stripping `cookie`, `authorization`, `host`, `origin`, and injecting `X-Gemini-Key` + `X-LogosAI-Gateway`):
 
 | Endpoint | Purpose |
@@ -46,7 +49,7 @@ Worker forwards only two AI endpoints to FastAPI (stripping `cookie`, `authoriza
 
 ## Data, Sync & Privacy Invariants
 
-- **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. FastAPI never persists keys and requires `X-LogosAI-Gateway` when `LOGOSAI_GATEWAY_SECRET` is set.
+- **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. FastAPI never persists keys and its AI routes require `X-LogosAI-Gateway` when `LOGOSAI_GATEWAY_SECRET` is set.
 - **Storage & telemetry:** Source texts and notes rely on Cloudflare platform encryption at rest (not E2E). Sentry strips source text, notes, prompts, credentials, cookies, query strings, and user identity by default (`SENTRY_CAPTURE_LLM_CONTENT` opts in with length caps).
 - **Optimistic concurrency & conflict recovery:** `PUT` and `DELETE` on `/api/reading-sessions/:id` require `If-Match: "<revision>"` (`"0"` for new sessions; `428` if missing, `409` on mismatch via D1 triggers in migration `0003`). On `409`, the client fetches once and 3-way merges against the local baseline: independent edits merge automatically; overlapping edits pause sync for that session and surface in-place conflict review without auto-creating `(conflict copy)` duplicates.
 - **Reload recovery:** Any locally persisted `running` artifact loads as `stopped` and offers Retry; active anchor validation prevents cross-session snapshot corruption.
