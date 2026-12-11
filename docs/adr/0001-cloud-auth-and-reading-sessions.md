@@ -1,6 +1,6 @@
 # ADR 0001: Cloudflare auth and durable reading sessions
 
-- 状态：Accepted
+- 状态：Accepted. [ADR 0002](0002-worker-ai.md) supersedes the Fly.io AI boundary.
 - 日期：2026-08-09
 - 决策者：Product owner + engineering
 - 文档核对：2026-09-19；保留原决策，标明后续并发保护演进

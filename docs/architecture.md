@@ -26,31 +26,40 @@ Cloudflare Worker (Hono — logosai.ymiao.dev)
   ├─ Worker Assets ────────────► React SPA
   ├─ Better Auth ──────────────► D1 auth tables
   ├─ /api/account, /workspace, /reading-sessions ─► D1 app tables
-  └─ allowlisted AI proxy ─────► FastAPI on Fly.io ─► Gemini
+  └─ authenticated AI routes ──► TypeScript pipeline ─► Gemini REST API
 ```
 
-See [ADR 0001](adr/0001-cloud-auth-and-reading-sessions.md) for the initial cloud boundary decision.
+The frontend and Worker import model definitions, SSE types and marker parsing
+from `packages/shared/src/`. [ADR 0001](adr/0001-cloud-auth-and-reading-sessions.md)
+records the original auth and storage boundary. [ADR 0002](adr/0002-worker-ai.md)
+covers the AI migration and future Python compute options.
 
 ## AI API & Streaming Contracts
 
-Public liveness probes `GET /api/health` (Worker) and `GET /health` (FastAPI)
-return `{"status":"ok"}` without testing D1 or calling a model.
-
-Worker forwards only two AI endpoints to FastAPI (stripping `cookie`, `authorization`, `host`, `origin`, and injecting `X-Gemini-Key` + `X-LogosAI-Gateway`):
+The public Worker liveness probe `GET /api/health` returns `{"status":"ok"}`
+without querying D1 or a model. Both AI routes require Better Auth, validate
+input with Zod, and load the signed-in user's encrypted key. The Worker creates
+fresh outbound headers with `x-goog-api-key` and rejects redirects. Only the
+Worker speaks the [Gemini API](https://ai.google.dev/api/generate-content).
 
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/anchors/run` | Anchor skills (`explain`, `translate`, `vocab`) via SSE. |
 | `POST /api/analyze/stream` | Whole-document Close Reading via SSE (pass `paragraphs` for aligned blocks). |
 
-- **Models:** `gemini-2.5-flash` (default), `gemini-2.5-pro`, `gemini-4-argon` (32k max output), `gemini-4-hydrogen` (64k), `gemini-4-neon` (64k). Gemini 4 uses default sampling/thinking with a 20-minute timeout.
+- **Models** — [The shared registry](../packages/shared/src/models.ts) controls the settings menu, Worker validation and generation parameters. Migration `0007` keeps a nonempty ID in D1. A retired stored ID reads as the default. Unknown request IDs get HTTP 422. Each provider call has a 20-minute timeout.
 - **Pipeline:** `detect` (Flash Lite) -> optional `correct` (skipped when `paragraphs` are supplied so verbatim quotes stay aligned) -> `interpret` (selected model). Close Reading normalizes tag variants and retries once (`stage: retry`, client discards partial text) if paragraph markers are missing or out of order.
 - **SSE rules:** Both streams emit `stage`, optional `thinking` (thought summary delta; excluded from `done.result`, cleared on retry, stored locally only), `chunk`, `done`, and `error`. `/api/anchors/run` tags every event with `request_id`, `trace_id`, and `anchor_id`; client rejects missing `done`, premature EOF, or identity drift, preserving partial text as `failed` with Retry.
 
+The client can cancel the upstream fetch. An incomplete provider stream, blocked
+generation or output limit produces a sanitized SSE error. A completed stream
+with no visible text gets one non-streaming fallback. After a structural retry,
+the second close reading is returned even if the markers remain imperfect.
+
 ## Data, Sync & Privacy Invariants
 
-- **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. FastAPI never persists keys and its AI routes require `X-LogosAI-Gateway` when `LOGOSAI_GATEWAY_SECRET` is set.
-- **Storage & telemetry:** Source texts and notes rely on Cloudflare platform encryption at rest (not E2E). Sentry strips source text, notes, prompts, credentials, cookies, query strings, and user identity by default (`SENTRY_CAPTURE_LLM_CONTENT` opts in with length caps).
+- **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. The Worker decrypts the key for the current request only.
+- **Storage & telemetry:** Source texts and notes rely on Cloudflare platform encryption at rest (not E2E). Sentry strips source text, notes, prompts, credentials, cookies, query strings, and user identity. Worker AI spans record stage, model and first-token timing. Prompt and response capture is disabled.
 - **Optimistic concurrency & conflict recovery:** `PUT` and `DELETE` on `/api/reading-sessions/:id` require `If-Match: "<revision>"` (`"0"` for new sessions; `428` if missing, `409` on mismatch via D1 triggers in migration `0003`). On `409`, the client fetches once and 3-way merges against the local baseline: independent edits merge automatically; overlapping edits pause sync for that session and surface in-place conflict review without auto-creating `(conflict copy)` duplicates.
 - **Reload recovery:** Any locally persisted `running` artifact loads as `stopped` and offers Retry; active anchor validation prevents cross-session snapshot corruption.
 
