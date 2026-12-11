@@ -33,9 +33,7 @@ export function createApp(): Hono<CloudflareApp> {
   app.route('/api/workspace', workspaceRoutes);
   app.route('/api/reading-sessions', readingRoutes);
 
-  app.all('/api/analyze', requireAuthenticatedUser, proxyAiRequest);
   app.all('/api/analyze/stream', requireAuthenticatedUser, proxyAiRequest);
-  app.all('/api/anchors/explain', requireAuthenticatedUser, proxyAiRequest);
   app.all('/api/anchors/run', requireAuthenticatedUser, proxyAiRequest);
 
   app.notFound((context) => {

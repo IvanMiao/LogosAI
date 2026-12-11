@@ -1,6 +1,6 @@
 /**
- * Executable specification for docs/ux/workspace-journey-contract.md.
- * Keep the test and UX contract synchronized in the same change.
+ * Executable specification for workspace journey invariants (docs/architecture.md).
+ * Keep this test and docs/architecture.md synchronized when behavior changes.
  */
 import '@testing-library/jest-dom/vitest';
 import { act } from 'react';

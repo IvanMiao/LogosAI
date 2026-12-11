@@ -13,7 +13,7 @@ import type { WorkspaceController, WorkspacePageProps } from './workspace-types'
 export function useWorkspace(props: WorkspacePageProps): WorkspaceController {
   const { userId, hasApiKey, model } = props;
   const store = useReadingWorkspace(userId);
-  const library = useReadingLibrary(userId, store);
+  const library = useReadingLibrary(store);
   const selection = useReadingSelection({ store, activeDocument: library.activeDocument });
   const artifacts = useArtifactCollection({
     store,
@@ -76,7 +76,6 @@ export function useWorkspace(props: WorkspacePageProps): WorkspaceController {
     artifactCountByAnchorId: artifacts.artifactCountByAnchorId,
     noteDraftContent: artifacts.noteDraftContent,
     anchorMarkStatusById: artifacts.anchorMarkStatusById,
-    history: library.history,
     workspaceError: actions.workspaceError,
     importState: library.importState,
     readerPreferences: store.state.readerPreferences,
@@ -106,8 +105,6 @@ export function useWorkspace(props: WorkspacePageProps): WorkspaceController {
     renameDocument: actions.renameDocument,
     deleteDocument: actions.deleteDocument,
     startNewDocument: actions.startNewDocument,
-    openHistoryAsDocument: actions.openHistoryAsDocument,
-    deleteHistoryItem: library.deleteHistoryItem,
     updateReaderPreference: actions.updateReaderPreference,
     updateAnalysisLanguage: actions.updateAnalysisLanguage,
     clearDocument: actions.clearDocument,

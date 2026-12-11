@@ -30,7 +30,7 @@ def parse_sse_events(raw: str) -> list[dict]:
     return events
 
 
-def anchor_request(model: str = "gemini-2.5-flash") -> dict:
+def anchor_run_request(skill: str = "explain", model: str = "gemini-2.5-flash") -> dict:
     return {
         "document": {
             "id": "document-1",
@@ -44,21 +44,15 @@ def anchor_request(model: str = "gemini-2.5-flash") -> dict:
             "end_offset": 10,
             "scope": "selection",
         },
+        "skill": skill,
         "user_language": "EN",
         "model": model,
     }
 
 
-def anchor_run_request(skill: str = "translate") -> dict:
-    return {
-        **anchor_request(),
-        "skill": skill,
-    }
-
-
-class TestAnchorExplainEndpoint:
-    def test_anchor_explain_returns_sse_events(self, client):
-        resp = client.post("/api/anchors/explain", json=anchor_request())
+class TestAnchorRunEndpoint:
+    def test_anchor_run_returns_sse_events(self, client):
+        resp = client.post("/api/anchors/run", json=anchor_run_request())
 
         assert resp.status_code == 200
         assert resp.headers["content-type"].startswith("text/event-stream")
@@ -68,7 +62,7 @@ class TestAnchorExplainEndpoint:
         assert event_types == ["stage", "stage", "chunk", "chunk", "done"]
 
     def test_each_sse_event_contains_ids(self, client):
-        resp = client.post("/api/anchors/explain", json=anchor_request())
+        resp = client.post("/api/anchors/run", json=anchor_run_request())
         events = parse_sse_events(resp.text)
 
         for event in events:
@@ -81,7 +75,7 @@ class TestAnchorExplainEndpoint:
         fake_agent = make_fake_agent(needs_correction=True, chunks=["fixed"])
         with patch("routers.routes._require_agent", return_value=fake_agent):
             client = TestClient(app, headers={"X-Gemini-Key": "test-key"})
-            resp = client.post("/api/anchors/explain", json=anchor_request())
+            resp = client.post("/api/anchors/run", json=anchor_run_request())
 
         events = parse_sse_events(resp.text)
         stages = [
@@ -91,15 +85,15 @@ class TestAnchorExplainEndpoint:
 
     def test_missing_key_returns_401(self):
         bare_client = TestClient(app)
-        resp = bare_client.post("/api/anchors/explain", json=anchor_request())
+        resp = bare_client.post("/api/anchors/run", json=anchor_run_request())
 
         assert resp.status_code == 401
 
     def test_unsupported_model_returns_422(self):
         bare_client = TestClient(app, headers={"X-Gemini-Key": "test-key"})
         resp = bare_client.post(
-            "/api/anchors/explain",
-            json=anchor_request(model="unsupported"),
+            "/api/anchors/run",
+            json=anchor_run_request(model="unsupported"),
         )
 
         assert resp.status_code == 422
@@ -111,7 +105,7 @@ class TestAnchorExplainEndpoint:
 
         fake_agent.analyze_stream = failing_stream
         with patch("routers.routes.capture_exception") as capture_exception:
-            resp = client.post("/api/anchors/explain", json=anchor_request())
+            resp = client.post("/api/anchors/run", json=anchor_run_request())
 
         events = parse_sse_events(resp.text)
         error = next(event for event in events if event["event"] == "error")
@@ -123,7 +117,7 @@ class TestAnchorExplainEndpoint:
         capture_exception.assert_called_once()
 
     def test_done_result_equals_joined_chunks(self, client):
-        resp = client.post("/api/anchors/explain", json=anchor_request())
+        resp = client.post("/api/anchors/run", json=anchor_run_request())
         events = parse_sse_events(resp.text)
         chunks = [
             event["data"]["delta"] for event in events if event["event"] == "chunk"
@@ -133,7 +127,7 @@ class TestAnchorExplainEndpoint:
         assert done["data"]["result"] == "".join(chunks)
 
     def test_anchor_run_completes_without_optional_telemetry(self, client):
-        resp = client.post("/api/anchors/explain", json=anchor_request())
+        resp = client.post("/api/anchors/run", json=anchor_run_request())
         events = parse_sse_events(resp.text)
 
         assert resp.status_code == 200

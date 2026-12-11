@@ -140,50 +140,10 @@ class TextAnalysisLangchain:
         if corrected_text:
             state["text"] = corrected_text
 
-    async def _interpret(self, messages: list[BaseMessage]) -> str:
-        with track_llm_stage(
-            "interpret",
-            self.model,
-            messages,
-        ) as telemetry:
-            response = await self.llm_flash.ainvoke(messages)
-            result = self._content_to_text(response.content).strip()
-            telemetry.record_response(result)
-        return self._require_result(result)
-
     @staticmethod
     def _require_result(result: str) -> str:
         if not result:
             raise ValueError("Analysis failed - no interpretation generated")
-        return result
-
-    async def _prepare_state(
-        self, text: str, user_language: str, paragraphs: list[str] | None
-    ) -> AnalysisState:
-        state = create_initial_state(text, user_language)
-        await self._detect(state)
-        # Paragraph-aligned readings quote the source verbatim, so the text the
-        # reader sees must not be rewritten.
-        if state["needs_correction"] and not paragraphs:
-            await self._correct(state)
-        return state
-
-    async def analyze(
-        self, text: str, user_language: str, paragraphs: list[str] | None = None
-    ) -> str:
-        state = await self._prepare_state(text, user_language, paragraphs)
-        messages = self._interpretation_messages(state, paragraphs)
-        result = await self._interpret(messages)
-        if not paragraphs:
-            return result
-
-        result = normalize_markers(result)
-        for _ in range(MAX_ATTEMPTS - 1):
-            problem = find_marker_problem(result, len(paragraphs))
-            if not problem:
-                break
-            retry = [*messages, HumanMessage(retry_instruction(problem))]
-            result = normalize_markers(await self._interpret(retry))
         return result
 
     async def _stream_interpretation(
