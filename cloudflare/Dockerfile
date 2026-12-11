@@ -5,6 +5,7 @@ WORKDIR /workspace/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
+COPY packages/shared/ /workspace/packages/shared/
 COPY frontend/ ./
 RUN npm run build
 
@@ -16,6 +17,7 @@ WORKDIR /workspace/cloudflare
 COPY cloudflare/package.json cloudflare/package-lock.json ./
 RUN npm ci
 
+COPY packages/shared/ /workspace/packages/shared/
 COPY cloudflare/ ./
 COPY --from=frontend-build /workspace/frontend/dist /workspace/frontend/dist
 
