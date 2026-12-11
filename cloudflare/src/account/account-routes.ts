@@ -1,3 +1,4 @@
+import { defaultModel, modelIds } from '../../../packages/shared/src/models';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { CloudflareApp } from '../env';
@@ -15,7 +16,7 @@ import type { UserSettings } from './account-types';
 
 const SettingsInputSchema = z
   .object({
-    model: z.enum(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-4-argon', 'gemini-4-hydrogen', 'gemini-4-neon']),
+    model: z.enum(modelIds),
     apiKey: z.string().trim().min(10).max(512).optional(),
   })
   .strict();
@@ -25,7 +26,7 @@ function toPublicSettings(
 ): UserSettings {
   if (!settings) {
     return {
-      model: 'gemini-2.5-flash',
+      model: defaultModel,
       hasApiKey: false,
       apiKeyHint: null,
       updatedAt: null,
