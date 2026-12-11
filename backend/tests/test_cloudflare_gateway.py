@@ -40,3 +40,11 @@ def test_gateway_secret_accepts_worker_request(monkeypatch, fake_agent) -> None:
 
     assert response.status_code == 200
     assert "event: done" in response.text
+
+
+def test_health_is_public_with_gateway_enabled(monkeypatch) -> None:
+    monkeypatch.setenv("LOGOSAI_GATEWAY_SECRET", "worker-shared-secret")
+    response = TestClient(app).get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}

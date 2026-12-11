@@ -12,6 +12,10 @@ import { workspaceRoutes } from './workspace/workspace-routes';
 export function createApp(): Hono<CloudflareApp> {
   const app = new Hono<CloudflareApp>();
 
+  app.get('/api/health', (context) => context.json({ status: 'ok' }, 200, {
+    'Cache-Control': 'no-store',
+  }));
+
   app.get('/api/public/auth-config', (context) => context.json({
     emailPassword: true,
     google: Boolean(
