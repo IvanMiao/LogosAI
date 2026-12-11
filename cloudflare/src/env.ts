@@ -1,7 +1,6 @@
 export interface CloudflareBindings {
   LOGOSAI_DB: D1Database;
   ASSETS: Fetcher;
-  FASTAPI_ORIGIN: string;
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   CREDENTIALS_ENCRYPTION_KEY: string;
@@ -10,7 +9,6 @@ export interface CloudflareBindings {
   SENTRY_ENVIRONMENT?: string;
   SENTRY_RELEASE?: string;
   SENTRY_TRACES_SAMPLE_RATE?: string;
-  GATEWAY_SHARED_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GITHUB_CLIENT_ID?: string;

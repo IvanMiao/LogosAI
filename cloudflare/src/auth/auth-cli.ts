@@ -18,7 +18,6 @@ const schemaDatabase = {
 } as unknown as D1Database;
 
 export const auth = createAuthForDatabase(schemaDatabase, {
-  FASTAPI_ORIGIN: 'https://logosai.example',
   BETTER_AUTH_URL: 'https://logosai.example',
   BETTER_AUTH_SECRET: 'schema-generation-only-secret-value',
   CREDENTIALS_ENCRYPTION_KEY: 'schema-generation-only',

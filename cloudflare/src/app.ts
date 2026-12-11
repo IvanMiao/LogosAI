@@ -3,8 +3,8 @@ import { accountRoutes } from './account/account-routes';
 import { createAuth } from './auth/auth';
 import { requireAuthenticatedUser } from './auth/require-auth';
 import type { CloudflareApp } from './env';
-import { proxyAiRequest } from './gateway/ai-gateway';
-import { serveStaticAssets } from './gateway/static-assets';
+import { analyzeDocument, runAnchor } from './ai/ai-routes';
+import { serveStaticAssets } from './http/static-assets';
 import { handleApiError } from './http/error-response';
 import { readingRoutes } from './reading/reading-routes';
 import { workspaceRoutes } from './workspace/workspace-routes';
@@ -37,8 +37,8 @@ export function createApp(): Hono<CloudflareApp> {
   app.route('/api/workspace', workspaceRoutes);
   app.route('/api/reading-sessions', readingRoutes);
 
-  app.all('/api/analyze/stream', requireAuthenticatedUser, proxyAiRequest);
-  app.all('/api/anchors/run', requireAuthenticatedUser, proxyAiRequest);
+  app.post('/api/analyze/stream', requireAuthenticatedUser, analyzeDocument);
+  app.post('/api/anchors/run', requireAuthenticatedUser, runAnchor);
 
   app.notFound((context) => {
     if (context.req.path.startsWith('/api/')) {

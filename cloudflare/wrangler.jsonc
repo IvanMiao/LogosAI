@@ -15,7 +15,6 @@
     }
   },
   "vars": {
-    "FASTAPI_ORIGIN": "https://legacy.example.com",
     "BETTER_AUTH_URL": "https://app.example.com",
     "TRUSTED_ORIGINS": "https://app.example.com"
   },
