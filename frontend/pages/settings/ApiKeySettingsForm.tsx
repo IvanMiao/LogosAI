@@ -1,3 +1,4 @@
+import { models, modelIds } from '../../../packages/shared/src/models';
 import {
   useRef,
   useState,
@@ -67,11 +68,9 @@ export function ApiKeySettingsForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-            <SelectItem value="gemini-2.5-pro">Gemini 2.5 Pro</SelectItem>
-            <SelectItem value="gemini-4-argon">Gemini 4 Argon</SelectItem>
-            <SelectItem value="gemini-4-hydrogen">Gemini 4 Hydrogen</SelectItem>
-            <SelectItem value="gemini-4-neon">Gemini 4 Neon</SelectItem>
+            {modelIds.map((id) => (
+              <SelectItem key={id} value={id}>{models[id].label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

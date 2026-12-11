@@ -1,3 +1,5 @@
+import registryMigration from '../migrations/0007_model_registry.sql?raw';
+import { defaultModel, modelIds } from '../../packages/shared/src/models';
 import schema from '../migrations/0001_auth_and_reading.sql?raw';
 import migration from '../migrations/0004_gemini_4_model.sql?raw';
 import hydrogenMigration from '../migrations/0005_gemini_4_hydrogen_model.sql?raw';
@@ -41,6 +43,7 @@ beforeAll(async () => {
   await executeSql(migration);
   await executeSql(hydrogenMigration);
   await executeSql(neonMigration);
+  await executeSql(registryMigration);
   migratedSettings = await database.prepare('SELECT * FROM user_settings').first();
 }, 30_000);
 afterAll(() => runtime.dispose());
@@ -60,7 +63,7 @@ describe('account model persistence', () => {
     });
   });
 
-  it.each(['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-4-argon', 'gemini-4-hydrogen', 'gemini-4-neon'])(
+  it.each(modelIds)(
     'saves and reloads %s without replacing the encrypted key', async (model) => {
       const response = await request('PUT', { model });
       expect(response.status).toBe(200);
@@ -72,12 +75,12 @@ describe('account model persistence', () => {
     },
   );
 
-  it('rejects unrecognized model names in the API and database', async () => {
+  it('validates models at the API boundary and falls back for retired IDs', async () => {
     const response = await request('PUT', { model: 'gemini-4' });
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: 'INVALID_SETTINGS' });
-    await expect(database.prepare('UPDATE user_settings SET model = ?').bind('gemini-4').run())
-      .rejects.toThrow(/CHECK constraint/);
+    await database.prepare('UPDATE user_settings SET model = ?').bind('retired').run();
+    expect(await (await request()).json()).toMatchObject({ settings: { model: defaultModel } });
   });
 
   it('retains the credential consistency and user foreign key constraints', async () => {

@@ -1,3 +1,4 @@
+import type { AiPayloads, AnchorIdentity } from '../../packages/shared/src/ai-events';
 import type { AnalysisStreamStage, AnalysisModel } from '@/types';
 import type { AnchorSkill, TextAnchor } from '@/features/anchors';
 import type { WorkspaceDocument } from '@/features/reading';
@@ -32,15 +33,9 @@ export interface AnchorExplainCallbacks {
   onMetadata: (metadata: AnchorStreamMetadata) => void;
 }
 
-interface AnchorSsePayload {
-  request_id: string;
-  trace_id: string;
-  anchor_id: string;
-  stage?: AnalysisStreamStage;
-  delta?: string;
-  result?: string;
-  message?: string;
-}
+type AnchorSsePayload = AnchorIdentity & Partial<
+  AiPayloads['stage'] & AiPayloads['chunk'] & AiPayloads['done'] & AiPayloads['error']
+>;
 
 export interface AnchorExplainResult extends AnchorStreamMetadata {
   result: string;

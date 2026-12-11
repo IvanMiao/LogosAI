@@ -1,3 +1,5 @@
+import { MARKER_LINE } from '../../../packages/shared/src/markers';
+
 export type CloseReadingBlockKind = 'overview' | 'paragraph' | 'synthesis' | 'untagged';
 
 export interface CloseReadingBlock {
@@ -6,11 +8,6 @@ export interface CloseReadingBlock {
   paragraphNumber?: number;
   content: string;
 }
-
-// Mirrors backend/llm/close_reading.py: a tag at the start of a line, also when
-// wrapped in backticks or asterisks, missing a closing bracket, or followed by
-// commentary. Streaming text reaches the reader before the server normalizes it.
-const MARKER_LINE = /^[ \t]*[`*]{0,2}\[\[(OVERVIEW|SYNTHESIS|P\d+)\]{1,2}[`*]{0,2}[ \t]*(.*)$/gm;
 
 // A tag still arriving at the end of a stream, such as `[[P5` before its closing brackets.
 const PARTIAL_MARKER_AT_END = /(^|\n)[ \t]*[`*]{0,2}\[\[?[A-Z]*\d*\]?$/;

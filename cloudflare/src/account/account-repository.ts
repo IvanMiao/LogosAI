@@ -1,8 +1,9 @@
+import { defaultModel, isAnalysisModel } from '../../../packages/shared/src/models';
 import type { AnalysisModel, StoredUserSettings } from './account-types';
 
 interface UserSettingsRow {
   user_id: string;
-  model: AnalysisModel;
+  model: string;
   encrypted_api_key: string | null;
   api_key_iv: string | null;
   api_key_hint: string | null;
@@ -12,7 +13,7 @@ interface UserSettingsRow {
 function mapSettingsRow(row: UserSettingsRow): StoredUserSettings {
   return {
     userId: row.user_id,
-    model: row.model,
+    model: isAnalysisModel(row.model) ? row.model : defaultModel,
     encryptedApiKey: row.encrypted_api_key,
     apiKeyIv: row.api_key_iv,
     apiKeyHint: row.api_key_hint,
