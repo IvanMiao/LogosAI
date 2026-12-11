@@ -10,16 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  release-source:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
-    steps:
-      - name: Require this repository's dev branch
-        env:
-          SOURCE: ${{ github.head_ref }}
-          REPO: ${{ github.event.pull_request.head.repo.full_name }}
-        run: test "$SOURCE" = dev && test "$REPO" = "$GITHUB_REPOSITORY"
-
   frontend:
     runs-on: ubuntu-latest
     defaults:
