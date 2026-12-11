@@ -50,6 +50,7 @@ jobs:
           cache: npm
           cache-dependency-path: cloudflare/package-lock.json
       - run: npm ci
+      - run: node --test ../.github/scripts/check-health.test.mjs
       - run: npm run typecheck
       - run: npm test
       - name: Detect migration-relevant changes
@@ -158,6 +159,9 @@ jobs:
         run: flyctl deploy --remote-only --app logosai
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      - name: Check FastAPI
+        if: steps.targets.outputs.fly == 'true'
+        run: node .github/scripts/check-health.mjs fly
       - name: Deploy Worker and assets
         if: steps.targets.outputs.worker == 'true'
         working-directory: cloudflare
@@ -167,14 +171,4 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Check public site and gateway
         if: steps.targets.outputs.worker == 'true'
-        run: |
-          for route in / /api/public/auth-config; do
-            status=$(curl -sS --max-time 30 --retry 4 --retry-all-errors \
-              "https://logosai.ymiao.dev$route" -o /dev/null -w '%{http_code}')
-            echo "$route returned $status"
-            case "$status" in
-              200) ;;
-              403) echo "::warning::Runner denied access to $route. Verify externally." ;;
-              *) exit 1 ;;
-            esac
-          done
+        run: node .github/scripts/check-health.mjs worker
