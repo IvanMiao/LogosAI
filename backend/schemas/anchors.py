@@ -20,12 +20,9 @@ class TextAnchorPayload(BaseModel):
     scope: AnchorScope = "selection"
 
 
-class AnchorExplainRequest(BaseModel):
+class AnchorRunRequest(BaseModel):
     document: DocumentPayload
     anchor: TextAnchorPayload
+    skill: AnchorSkill
     user_language: str = "EN"
     model: str = "gemini-2.5-flash"
-
-
-class AnchorRunRequest(AnchorExplainRequest):
-    skill: AnchorSkill

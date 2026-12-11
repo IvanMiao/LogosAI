@@ -129,7 +129,6 @@ function WorkspacePageContent({
           onQueryChange={setSessionsQuery}
           sessionStatsByDocumentId={workspace.sessionStatsByDocumentId}
           activeDocumentId={activeDocumentId}
-          history={workspace.history}
           canPin={isDesktopViewport}
           onOpenChange={setIsLibraryOpen}
           onCloseAutoFocus={(event) => {
@@ -145,8 +144,6 @@ function WorkspacePageContent({
           onRenameDocument={workspace.renameDocument}
           onDeleteDocument={workspace.deleteDocument}
           onStartNewDocument={navigation.startNewDocument}
-          onOpenLegacyDocument={workspace.openHistoryAsDocument}
-          onDeleteHistoryItem={workspace.deleteHistoryItem}
         />
       }
     >

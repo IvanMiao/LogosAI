@@ -6,7 +6,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/login': 'Sign in | LogosAI',
   '/register': 'Create account | LogosAI',
   '/app': 'LogosAI',
-  '/app/analysis': 'INPUT_ZONE | LogosAI',
   '/app/settings': 'Settings | LogosAI',
   '/app/about': 'SYSTEM_MANIFEST | LogosAI',
 };

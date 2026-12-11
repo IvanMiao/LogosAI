@@ -72,8 +72,8 @@ types at the cloud boundary. The browser merges cloud data with a user-scoped
 cache and debounces aggregate writes. A local sync journal records dirty IDs
 and deletion tombstones before the debounce window; failed sync is visible and
 retryable. This journal preserves local intent across reloads, not cross-device
-conflict resolution. Reading view snapshots remain device-local; see the
-[journey contract](../ux/workspace-journey-contract.md).
+conflict resolution. Reading view snapshots remain device-local; see
+[Architecture & Contracts](../architecture.md#routes--core-ux-invariants).
 
 ## Consequences
 
@@ -96,7 +96,7 @@ Costs and limits:
   added conditional writes and conflict copies. The browser now merges independent
   content edits against a saved baseline and asks for a decision on overlapping
   edits; D1 writes still replace the aggregate conditionally. The current protocol
-  and recorded acceptance are maintained in [Project Reference](../project.md#云写入版本前提).
+  is maintained in [Architecture & Contracts](../architecture.md#data-sync--privacy-invariants).
 - Source text and notes rely on Cloudflare's platform encryption at rest; only
   the Gemini credential has additional application-level encryption. This is
   not end-to-end encryption.
@@ -118,7 +118,7 @@ Costs and limits:
 ## Operational checks
 
 Deployment prerequisites and commands are maintained in
-[Cloudflare Operations](../../cloudflare/README.md); verification commands are in
+[Operations](../ops.md); verification commands are in
 [AGENTS.md](../../AGENTS.md#verification). Production readiness also requires a
 recorded smoke test of registration/login, enabled OAuth providers, key settings,
 session reload, and sign-out against the deployed origin. This ADR records the

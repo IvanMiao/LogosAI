@@ -8,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { HistoryItem } from '@/types';
 import type { ReadingSessionStats, WorkspaceDocument } from '@/features/reading';
 import { SessionListItem } from './SessionListItem';
 import {
@@ -24,7 +23,6 @@ interface DocumentLibraryDrawerProps {
   onQueryChange: (query: string) => void;
   sessionStatsByDocumentId: Record<string, ReadingSessionStats>;
   activeDocumentId: string | null;
-  history: HistoryItem[];
   canPin?: boolean;
   onOpenChange: (open: boolean) => void;
   onPin?: () => void;
@@ -33,41 +31,6 @@ interface DocumentLibraryDrawerProps {
   onRenameDocument: (documentId: string, title: string) => void;
   onDeleteDocument: (documentId: string) => void;
   onStartNewDocument: () => void;
-  onOpenLegacyDocument: (item: HistoryItem) => void;
-  onDeleteHistoryItem: (id: number) => void;
-}
-
-function LegacyHistory({
-  history,
-  onOpen,
-  onDelete,
-}: {
-  history: HistoryItem[];
-  onOpen: (item: HistoryItem) => void;
-  onDelete: (id: number) => void;
-}): ReactElement | null {
-  if (history.length === 0) return null;
-
-  return (
-    <details className="border-t-2 border-border pt-4">
-      <summary className="cursor-pointer text-sm font-black">
-        Legacy analyses · {history.length}
-      </summary>
-      <div className="mt-3 space-y-3">
-        {history.map((item) => (
-          <article key={item.id} className="border-2 border-border bg-card p-3">
-            <p className="line-clamp-2 font-sans text-xs leading-5">{item.prompt}</p>
-            <div className="mt-2 flex gap-2">
-              <Button type="button" size="sm" onClick={() => onOpen(item)}>Import</Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => onDelete(item.id)}>
-                Delete
-              </Button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </details>
-  );
 }
 
 export function DocumentLibraryDrawer({
@@ -77,7 +40,6 @@ export function DocumentLibraryDrawer({
   onQueryChange,
   sessionStatsByDocumentId,
   activeDocumentId,
-  history,
   canPin = false,
   onOpenChange,
   onPin,
@@ -86,8 +48,6 @@ export function DocumentLibraryDrawer({
   onRenameDocument,
   onDeleteDocument,
   onStartNewDocument,
-  onOpenLegacyDocument,
-  onDeleteHistoryItem,
 }: DocumentLibraryDrawerProps): ReactElement {
   const [documentToDelete, setDocumentToDelete] = useState<WorkspaceDocument | null>(null);
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -120,11 +80,6 @@ export function DocumentLibraryDrawer({
   const confirmDelete = () => {
     if (documentToDelete) onDeleteDocument(documentToDelete.id);
     setDocumentToDelete(null);
-  };
-
-  const importLegacyDocument = (item: HistoryItem) => {
-    onOpenLegacyDocument(item);
-    onOpenChange(false);
   };
 
   return (
@@ -196,13 +151,6 @@ export function DocumentLibraryDrawer({
                   : 'No sessions match this search.'}
               </p>
             )}
-          </div>
-          <div className="mt-6">
-            <LegacyHistory
-              history={history}
-              onOpen={importLegacyDocument}
-              onDelete={onDeleteHistoryItem}
-            />
           </div>
         </DialogContent>
       </Dialog>
