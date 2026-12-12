@@ -10,10 +10,10 @@ export interface Generation {
   config: Record<string, unknown>;
 }
 
-const part = z.object({ text: z.string().optional(), thought: z.boolean().optional() });
+const partSchema = z.object({ text: z.string().optional(), thought: z.boolean().optional() });
 const envelope = z.object({
   candidates: z.array(z.object({
-    content: z.object({ parts: z.array(part).optional() }).optional(),
+    content: z.object({ parts: z.array(partSchema).optional() }).optional(),
     finishReason: z.string().optional(),
   })).optional(),
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
@@ -28,12 +28,15 @@ function decode(value: unknown) {
   if (response.error || response.promptFeedback?.blockReason) {
     throw new GenerationError('Gemini could not process this request.');
   }
-  if (candidate?.finishReason && candidate.finishReason !== 'STOP') {
-    throw new GenerationError(candidate.finishReason === 'MAX_TOKENS'
-      ? 'Gemini reached the output limit. Try a shorter passage.'
-      : 'Gemini stopped before completing the response.');
-  }
-  return { parts: candidate?.content?.parts ?? [], finished: candidate?.finishReason === 'STOP' };
+  return { parts: candidate?.content?.parts ?? [], finished: isFinished(candidate?.finishReason) };
+}
+
+function isFinished(reason?: string): boolean {
+  if (!reason) return false;
+  if (reason === 'STOP') return true;
+  throw new GenerationError(reason === 'MAX_TOKENS'
+    ? 'Gemini reached the output limit. Try a shorter passage.'
+    : 'Gemini stopped before completing the response.');
 }
 
 function requestError(status: number): GenerationError {
