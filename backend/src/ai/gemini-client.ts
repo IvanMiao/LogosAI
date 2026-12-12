@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { consumeSseBuffer } from '@logosai/shared/sse';
+import { GoogleGenAI, type GenerateContentConfig, type GenerateContentParameters } from '@google/genai/web';
 import type { AnalysisModel, detectionModel } from '@logosai/shared/models';
 
 export interface Generation {
@@ -7,7 +7,8 @@ export interface Generation {
   system: string;
   text: string;
   retry?: string;
-  config: Record<string, unknown>;
+  config: Pick<GenerateContentConfig,
+    'temperature' | 'maxOutputTokens' | 'thinkingConfig' | 'responseMimeType' | 'responseSchema'>;
 }
 
 const partSchema = z.object({ text: z.string().optional(), thought: z.boolean().optional() });
@@ -48,62 +49,47 @@ function requestError(status: number): GenerationError {
   return new GenerationError('Gemini is unavailable. Try again later.');
 }
 
-async function* readFrames(body: ReadableStream<Uint8Array>) {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      buffer += decoder.decode(value, { stream: !done }).replaceAll('\r', '');
-      const frames: string[] = [];
-      buffer = consumeSseBuffer(buffer, (frame) => frames.push(frame.data));
-      for (const data of frames) yield decode(JSON.parse(data));
-      if (done) break;
-    }
-    if (buffer.trim()) throw new GenerationError('Incomplete Gemini response. Try again.');
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
+function parameters(input: Generation): GenerateContentParameters {
+  const parts = [{ text: input.text }];
+  if (input.retry) parts.push({ text: '\n\n' + input.retry });
+  return {
+    model: input.model,
+    contents: [{ role: 'user', parts }],
+    config: { ...input.config, systemInstruction: input.system },
+  };
 }
 
 export function createGeminiClient(apiKey: string, signal: AbortSignal) {
-  async function send(input: Generation, streaming: boolean) {
-    const operation = streaming ? 'streamGenerateContent?alt=sse' : 'generateContent';
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + input.model + ':' + operation;
-    const parts = [{ text: input.text }];
-    if (input.retry) parts.push({ text: '\n\n' + input.retry });
-    signal.throwIfAborted();
-    const response = await fetch(url, {
-      method: 'POST',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(1_200_000)]),
-      redirect: 'manual',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: input.system }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: input.config,
-      }),
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw requestError(response.status);
-    }
-    return response;
-  }
+  const ai = new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: {
+      async fetch(url, options) {
+        signal.throwIfAborted();
+        const response = await fetch(url, {
+          ...options,
+          signal: AbortSignal.any([signal, AbortSignal.timeout(1_200_000)]),
+          redirect: 'manual',
+        });
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw requestError(response.status);
+        }
+        return response;
+      },
+    },
+  });
 
   return {
     async generate(input: Generation) {
-      const response = await send(input, false);
-      const { parts } = decode(await response.json());
+      const { parts } = decode(await ai.models.generateContent(parameters(input)));
       return parts.filter((p) => !p.thought).map((p) => p.text).join('').trim();
     },
     async *stream(input: Generation) {
-      const { body } = await send(input, true);
-      if (!body) throw new GenerationError('Missing Gemini response stream.');
+      const stream = await ai.models.generateContentStream(parameters(input));
       let finished = false;
-      for await (const frame of readFrames(body)) {
+      for await (const response of stream) {
+        const frame = decode(response);
         for (const part of frame.parts) {
           if (part.text) yield { event: part.thought ? 'thinking' as const : 'chunk' as const, delta: part.text };
         }

@@ -124,7 +124,11 @@ describe('Worker AI boundary', () => {
       for (const [url, options] of provider.mock.calls) {
         expect(String(url)).toMatch(/^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\//);
         expect(String(url)).not.toContain(apiKey);
-        expect(options?.headers).toEqual({ 'Content-Type': 'application/json', 'x-goog-api-key': apiKey });
+        const headers = new Headers(options?.headers);
+        expect(headers.get('content-type')).toBe('application/json');
+        expect(headers.get('x-goog-api-key')).toBe(apiKey);
+        expect(headers.has('cookie')).toBe(false);
+        expect(headers.has('authorization')).toBe(false);
         expect(options?.redirect).toBe('manual');
       }
     },
@@ -188,6 +192,25 @@ describe('Worker AI boundary', () => {
     expect(provider).toHaveBeenCalledTimes(1);
   });
 
+  it('aborts an open provider stream when generation stops early', async () => {
+    detect();
+    provider.mockResolvedValueOnce(new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(frame('partial', 'MAX_TOKENS')));
+      },
+    })));
+    expect((await events(analysis)).at(-1)?.data.message).toMatch(/output limit/);
+    expect(provider.mock.calls[1][1]?.signal?.aborted).toBe(true);
+  });
+
+  it('rejects blocked prompts before starting interpretation', async () => {
+    provider.mockResolvedValueOnce(Response.json({ promptFeedback: { blockReason: 'SAFETY' } }));
+    expect((await events(analysis)).at(-1)).toMatchObject({
+      event: 'error', data: { message: 'Gemini could not process this request.' },
+    });
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
+
   it('fails when the non-streaming fallback is empty too', async () => {
     detect();
     stream(frame('', 'STOP'));
@@ -201,6 +224,7 @@ describe('Worker AI boundary', () => {
     const output = await events(anchor);
     expect(output.at(-1)?.data.message).toMatch(/quota/);
     expect(JSON.stringify(output)).not.toContain(apiKey);
+    expect(provider).toHaveBeenCalledTimes(1);
   });
 
   it('cancels the upstream fetch when the reader stops', async () => {

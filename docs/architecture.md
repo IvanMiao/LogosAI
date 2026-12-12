@@ -26,7 +26,7 @@ Cloudflare Worker (Hono — logosai.ymiao.dev)
   ├─ Worker Assets ────────────► React SPA
   ├─ Better Auth ──────────────► D1 auth tables
   ├─ /api/account, /workspace, /reading-sessions ─► D1 app tables
-  └─ authenticated AI routes ──► TypeScript pipeline ─► Gemini REST API
+  └─ authenticated AI routes ──► TypeScript pipeline ─► @google/genai ─► Gemini API
 ```
 
 The frontend and Worker import model definitions, SSE types and marker parsing
@@ -38,8 +38,10 @@ covers the AI migration and future Python compute options.
 
 The public Worker liveness probe `GET /api/health` returns `{"status":"ok"}`
 without querying D1 or a model. Both AI routes require Better Auth, validate
-input with Zod, and load the signed-in user's encrypted key. The Worker creates
-fresh outbound headers with `x-goog-api-key` and rejects redirects. Only the
+input with Zod, and load the signed-in user's encrypted key. Each request gets
+its own Google Gen AI SDK client. The SDK creates fresh outbound headers with
+`x-goog-api-key` and parses the provider stream. The Worker configures the SDK's
+fetch to reject redirects and enforce cancellation and timeouts. Only the
 Worker speaks the [Gemini API](https://ai.google.dev/api/generate-content).
 
 | Endpoint | Purpose |

@@ -51,6 +51,9 @@ async function streamAnalysis(context: AiContext, input: Analysis, identity?: An
       const message = errorMessage(error);
       Sentry.captureException(new Error(message), { tags: { model: input.model } });
       await emit({ event: 'error', message });
+    } finally {
+      // The SDK can release its reader before the upstream body has ended.
+      controller.abort();
     }
   });
   response.headers.set('Cache-Control', 'no-cache, no-transform');
