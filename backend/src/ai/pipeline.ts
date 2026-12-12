@@ -1,3 +1,4 @@
+import { Type } from '@google/genai/web';
 import * as Sentry from '@sentry/cloudflare';
 import { z } from 'zod';
 import type { AiEvent } from '@logosai/shared/ai-events';
@@ -17,9 +18,9 @@ async function detect(client: GeminiClient, text: string) {
       temperature: 0,
       responseMimeType: 'application/json',
       responseSchema: {
-        type: 'OBJECT',
+        type: Type.OBJECT,
         properties: {
-          language: { type: 'STRING' }, genre: { type: 'STRING' }, correction_needed: { type: 'BOOLEAN' },
+          language: { type: Type.STRING }, genre: { type: Type.STRING }, correction_needed: { type: Type.BOOLEAN },
         },
         required: ['language', 'genre', 'correction_needed'],
       },
