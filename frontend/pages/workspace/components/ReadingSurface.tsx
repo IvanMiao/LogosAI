@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
+import { useRef, type ReactElement } from 'react';
+import { useSourceAnchorReveal, useSourceParagraphReveal } from '../useSourceReveal';
 import { useReadingScroll } from '../useReadingScroll';
 import { Brain } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { SelectionToolbar } from './SelectionToolbar';
 import {
   getSelectionOffsets,
   type AnchorSkill,
@@ -50,12 +51,6 @@ interface AnchorMarkProps {
   anchor: TextAnchor;
   status: AnchorMarkStatus;
   onSelectAnchor: (anchorId: string) => void;
-}
-
-interface SelectionToolbarProps {
-  placement: SelectionToolbarPlacement | null;
-  onRunSkill: (skill: AnchorSkill) => void;
-  onStartNote: () => void;
 }
 
 function getAnchorMarkClassName(status: AnchorMarkStatus): string {
@@ -112,19 +107,6 @@ function renderParagraphText(
   );
 }
 
-function scrollSourceIntoView(
-  source: HTMLElement | null | undefined,
-  block: ScrollLogicalPosition,
-): void {
-  const prefersReducedMotion = window.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  ).matches ?? false;
-  source?.scrollIntoView?.({
-    behavior: prefersReducedMotion ? 'auto' : 'smooth',
-    block,
-  });
-}
-
 function AnchorMark({
   anchor,
   status,
@@ -146,41 +128,82 @@ function AnchorMark({
   );
 }
 
-function SelectionToolbar({
-  placement,
-  onRunSkill,
-  onStartNote,
-}: SelectionToolbarProps): ReactElement | null {
-  if (!placement) {
-    return null;
+interface ParagraphActionsProps extends Pick<
+  ReadingSurfaceProps, 'onShowParagraphReading' | 'anchorMarkStatusById' | 'onSelectAnchor'
+> {
+  paragraphNumber: number;
+  paragraphAnchors: TextAnchor[];
+  onExplainParagraph: () => Promise<void>;
+}
+
+function ParagraphActions({
+  paragraphNumber, paragraphAnchors, anchorMarkStatusById,
+  onExplainParagraph, onShowParagraphReading, onSelectAnchor,
+}: ParagraphActionsProps) {
+  return (
+    <div className="flex flex-col items-center gap-2 pt-1">
+      {onShowParagraphReading ? (
+        <button
+          type="button"
+          aria-label={`Show Close Reading of paragraph ${paragraphNumber}`}
+          title="Show in Close Reading"
+          onClick={() => onShowParagraphReading(paragraphNumber)}
+          // The number is drawn by CSS so that it never becomes part of a
+          // text selection spanning several paragraphs.
+          data-paragraph-label={paragraphNumber}
+          className="min-h-6 w-full select-none before:content-[attr(data-paragraph-label)] font-mono text-[10px] font-black leading-none text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      ) : null}
+      <button
+        type="button"
+        aria-label="Explain paragraph"
+        title="Explain paragraph"
+        onClick={() => {
+          void onExplainParagraph();
+        }}
+        className="hidden h-6 w-6 items-center justify-center border-2 border-border bg-background opacity-0 shadow-[2px_2px_0px_0px_var(--border)] transition-opacity hover:bg-primary focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
+      >
+        <Brain className="h-3 w-3" />
+      </button>
+      {paragraphAnchors.map((anchor) => (
+        <AnchorMark
+          key={anchor.id}
+          anchor={anchor}
+          status={anchorMarkStatusById[anchor.id] ?? 'saved'}
+          onSelectAnchor={onSelectAnchor}
+        />
+      ))}
+    </div>
+  );
+}
+
+function showTextSelection(
+  article: HTMLElement | null,
+  onShowSelectionActions: ReadingSurfaceProps['onShowSelectionActions'],
+): void {
+  const selection = window.getSelection();
+  const selectedText = selection?.toString() ?? '';
+  if (!selection || selection.rangeCount === 0 || !selectedText.trim()) {
+    return;
   }
 
-  return (
-    <>
-      <div
-        data-selection-actions="true"
-        className="fixed z-40 hidden -translate-y-full gap-1 border-2 border-border bg-card p-1 shadow-[4px_4px_0px_0px_var(--border)] sm:flex"
-        style={{ top: placement.top, left: placement.left }}
-        role="toolbar"
-        aria-label="Selection actions"
-      >
-        <Button type="button" size="sm" onClick={() => onRunSkill('explain')}>Explain</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => onRunSkill('translate')}>Translate</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => onRunSkill('vocab')}>Vocab</Button>
-        <Button type="button" size="sm" variant="secondary" onClick={onStartNote}>Note</Button>
-      </div>
-      <div
-        data-selection-actions="true"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t-2 border-border bg-card p-2 shadow-[0_-4px_0px_0px_var(--border)] sm:hidden"
-        role="toolbar"
-        aria-label="Selection actions"
-      >
-        <Button type="button" size="sm" onClick={() => onRunSkill('explain')}>Explain</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => onRunSkill('translate')}>Translate</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => onRunSkill('vocab')}>Vocab</Button>
-        <Button type="button" size="sm" variant="secondary" onClick={onStartNote}>Note</Button>
-      </div>
-    </>
+  const range = selection.getRangeAt(0);
+  if (!article?.contains(range.commonAncestorContainer)) {
+    return;
+  }
+
+  const offsets = getSelectionOffsets(range);
+  if (!offsets) {
+    return;
+  }
+
+  const rect = range.getBoundingClientRect();
+  onShowSelectionActions(
+    { selectedText, ...offsets },
+    {
+      top: Math.max(56, rect.top - 8),
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - 260)),
+    },
   );
 }
 
@@ -191,7 +214,7 @@ export function ReadingSurface({
   sourceRevealRequest = 0,
   paragraphReveal = null,
   onParagraphRevealHandled,
-  closeReadingParagraphNumbers = [],
+  closeReadingParagraphNumbers,
   onShowParagraphReading,
   activeAnchor,
   anchors,
@@ -221,58 +244,7 @@ export function ReadingSurface({
   const paragraphs = splitDocumentParagraphsWithOffsets(activeDocument.text);
   const fontClassName = getReaderFontClassName(preferences.fontFamily);
 
-  useEffect(() => {
-    if (!selectionToolbarPlacement) {
-      return undefined;
-    }
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest('[data-selection-actions="true"]')) {
-        return;
-      }
-      onDismissSelectionToolbar();
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onDismissSelectionToolbar();
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onDismissSelectionToolbar, selectionToolbarPlacement]);
-
-  const handleSelection = () => {
-    const selection = window.getSelection();
-    const selectedText = selection?.toString() ?? '';
-    if (!selection || selection.rangeCount === 0 || !selectedText.trim()) {
-      return;
-    }
-
-    const range = selection.getRangeAt(0);
-    if (!articleRef.current?.contains(range.commonAncestorContainer)) {
-      return;
-    }
-
-    const offsets = getSelectionOffsets(range);
-    if (!offsets) {
-      return;
-    }
-
-    const rect = range.getBoundingClientRect();
-    onShowSelectionActions(
-      { selectedText, ...offsets },
-      {
-        top: Math.max(56, rect.top - 8),
-        left: Math.max(12, Math.min(rect.left, window.innerWidth - 260)),
-      },
-    );
-  };
+  const handleSelection = () => showTextSelection(articleRef.current, onShowSelectionActions);
 
   return (
     <section
@@ -314,39 +286,14 @@ export function ReadingSurface({
                 isRevealedSource ? 'border-l-secondary bg-secondary/10' : '',
               )}
             >
-              <div className="flex flex-col items-center gap-2 pt-1">
-                {onShowParagraphReading && closeReadingParagraphNumbers.includes(index + 1) ? (
-                  <button
-                    type="button"
-                    aria-label={`Show Close Reading of paragraph ${index + 1}`}
-                    title="Show in Close Reading"
-                    onClick={() => onShowParagraphReading(index + 1)}
-                    // The number is drawn by CSS so that it never becomes part of a
-                    // text selection spanning several paragraphs.
-                    data-paragraph-label={index + 1}
-                    className="min-h-6 w-full select-none before:content-[attr(data-paragraph-label)] font-mono text-[10px] font-black leading-none text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                ) : null}
-                <button
-                  type="button"
-                  aria-label="Explain paragraph"
-                  title="Explain paragraph"
-                  onClick={() => {
-                    void onExplainParagraph(paragraph);
-                  }}
-                  className="hidden h-6 w-6 items-center justify-center border-2 border-border bg-background opacity-0 shadow-[2px_2px_0px_0px_var(--border)] transition-opacity hover:bg-primary focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
-                >
-                  <Brain className="h-3 w-3" />
-                </button>
-                {paragraphAnchors.map((anchor) => (
-                  <AnchorMark
-                    key={anchor.id}
-                    anchor={anchor}
-                    status={anchorMarkStatusById[anchor.id] ?? 'saved'}
-                    onSelectAnchor={onSelectAnchor}
-                  />
-                ))}
-              </div>
+              <ParagraphActions
+                paragraphNumber={index + 1}
+                onShowParagraphReading={closeReadingParagraphNumbers?.includes(index + 1) ? onShowParagraphReading : undefined}
+                onExplainParagraph={() => onExplainParagraph(paragraph)}
+                paragraphAnchors={paragraphAnchors}
+                anchorMarkStatusById={anchorMarkStatusById}
+                onSelectAnchor={onSelectAnchor}
+              />
               <p
                 data-reading-block
                 data-paragraph-start={paragraph.startOffset}
@@ -360,77 +307,10 @@ export function ReadingSurface({
       </article>
       <SelectionToolbar
         placement={selectionToolbarPlacement}
+        onDismiss={onDismissSelectionToolbar}
         onRunSkill={onRunSkill}
         onStartNote={onStartNote}
       />
     </section>
   );
-}
-
-function useSourceAnchorReveal(
-  paneRef: RefObject<HTMLElement | null>,
-  articleRef: RefObject<HTMLElement | null>,
-  activeAnchor: TextAnchor | null,
-  sourceRevealRequest: number,
-): string | null {
-  const [prevRequest, setPrevRequest] = useState(sourceRevealRequest);
-  const [revealedAnchorId, setRevealedAnchorId] = useState<string | null>(null);
-  if (sourceRevealRequest !== prevRequest) {
-    setPrevRequest(sourceRevealRequest);
-    setRevealedAnchorId(sourceRevealRequest > 0 && activeAnchor ? activeAnchor.id : null);
-  }
-
-  useEffect(() => {
-    if (!revealedAnchorId) return undefined;
-    paneRef.current?.dispatchEvent(new Event('reading-reveal'));
-    const scrollTimer = window.setTimeout(() => {
-      scrollSourceIntoView(articleRef.current?.querySelector<HTMLElement>(
-        '[data-active-range="true"], [data-active-source="true"]',
-      ), 'center');
-    }, 0);
-    const highlightTimer = window.setTimeout(() => {
-      setRevealedAnchorId((current) => (current === revealedAnchorId ? null : current));
-    }, 1800);
-    return () => {
-      window.clearTimeout(scrollTimer);
-      window.clearTimeout(highlightTimer);
-    };
-  }, [articleRef, paneRef, revealedAnchorId, sourceRevealRequest]);
-
-  return revealedAnchorId;
-}
-
-function useSourceParagraphReveal(
-  paneRef: RefObject<HTMLElement | null>,
-  articleRef: RefObject<HTMLElement | null>,
-  paragraphReveal: ParagraphReveal | null,
-  onParagraphRevealHandled?: () => void,
-): ParagraphReveal | null {
-  const [prevReveal, setPrevReveal] = useState<ParagraphReveal | null>(null);
-  const [revealedParagraph, setRevealedParagraph] = useState<ParagraphReveal | null>(null);
-  if (paragraphReveal !== prevReveal) {
-    setPrevReveal(paragraphReveal);
-    if (paragraphReveal) setRevealedParagraph(paragraphReveal);
-  }
-
-  useEffect(() => {
-    if (!revealedParagraph) return undefined;
-    onParagraphRevealHandled?.();
-    paneRef.current?.dispatchEvent(new Event('reading-reveal'));
-    const { paragraphNumber } = revealedParagraph;
-    const scrollTimer = window.setTimeout(() => {
-      scrollSourceIntoView(articleRef.current?.querySelector<HTMLElement>(
-        `[data-paragraph-number="${paragraphNumber}"]`,
-      ), 'start');
-    }, 0);
-    const highlightTimer = window.setTimeout(() => {
-      setRevealedParagraph((current) => (current === revealedParagraph ? null : current));
-    }, 1800);
-    return () => {
-      window.clearTimeout(scrollTimer);
-      window.clearTimeout(highlightTimer);
-    };
-  }, [articleRef, onParagraphRevealHandled, paneRef, revealedParagraph]);
-
-  return revealedParagraph;
 }

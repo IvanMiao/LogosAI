@@ -43,6 +43,7 @@ export default defineConfig({
     globals: true,
   },
   server: {
+    fs: { allow: [__dirname, path.resolve(__dirname, '../packages/shared'), path.resolve(__dirname, '../node_modules')] },
     proxy: {
       '/api': {
         target: process.env.VITE_CLOUD_PROXY_TARGET ?? 'http://127.0.0.1:8787',
