@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { MissingReadingAnchorError } from '@/features/reading/reading-session-copy';
 import type { ReadingConflict } from '@/features/reading/reading-session-merge';
 import type { ConflictResolution } from '@/features/reading/reading-sync';
 
@@ -33,6 +34,16 @@ export function WorkspaceSyncRecovery({ conflicts, onResolve }: Props) {
 }
 
 function ReadingRecovery({ conflict, onResolve }: { conflict: ReadingConflict; onResolve: Props['onResolve'] }) {
+  const [copyFailed, setCopyFailed] = useState(false);
+  function resolve(choice: ConflictResolution) {
+    try {
+      onResolve(conflict, choice);
+    } catch (error) {
+      if (!(error instanceof MissingReadingAnchorError)) throw error;
+      setCopyFailed(true);
+    }
+  }
+
   return (
     <section className="min-w-0 space-y-4 border-t border-border pt-4" aria-label={conflict.title}>
       <h3 className="break-words text-lg font-semibold">{conflict.title}</h3>
@@ -45,16 +56,21 @@ function ReadingRecovery({ conflict, onResolve }: { conflict: ReadingConflict; o
           </div>
         </div>
       ))}
+      {copyFailed && (
+        <p role="alert">
+          A linked passage is missing. Your local reading is unchanged. Copy any notes you need before choosing another version.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
-        {canKeepBoth(conflict) && <Button variant="outline" onClick={() => onResolve(conflict, 'both')}>Keep both versions</Button>}
-        <Button variant="outline" onClick={() => onResolve(conflict, 'local')}>
+        {canKeepBoth(conflict) && <Button variant="outline" onClick={() => resolve('both')}>Keep both versions</Button>}
+        <Button variant="outline" onClick={() => resolve('local')}>
           {localActionLabel(conflict)}
         </Button>
-        <Button variant="outline" onClick={() => onResolve(conflict, 'remote')}>
+        <Button variant="outline" onClick={() => resolve('remote')}>
           {conflict.remoteDeleted ? 'Accept cloud deletion' : 'Use cloud changes'}
         </Button>
         {!conflict.localDeleted && !conflict.remoteDeleted && (
-          <Button variant="ghost" onClick={() => onResolve(conflict, 'copy')}>Save local version as a new reading</Button>
+          <Button variant="ghost" onClick={() => resolve('copy')}>Save local version as a new reading</Button>
         )}
       </div>
     </section>
