@@ -12,7 +12,7 @@ function createWorkerErrorResponse(message: string): Response {
   });
 }
 
-describe('AI API gateway errors', () => {
+describe('AI API errors', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });

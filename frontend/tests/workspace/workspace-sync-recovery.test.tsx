@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WorkspaceSyncRecovery } from '@/pages/workspace/components/WorkspaceSyncRecovery';
+import { MissingReadingAnchorError } from '@/features/reading/reading-session-copy';
 import type { ReadingConflict } from '@/features/reading/reading-session-merge';
 
 const conflict: ReadingConflict = { sessionId: 'reading', title: 'Reading with notes', localDeleted: false, remoteDeleted: false,
@@ -27,6 +28,15 @@ it('makes remote deletion recovery explicit and allows deferring a decision', ()
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(onResolve).not.toHaveBeenCalled();
+});
+
+it('keeps the review open when a recovery copy is missing its source passage', () => {
+  const onResolve = vi.fn(() => { throw new MissingReadingAnchorError(); });
+  render(<WorkspaceSyncRecovery conflicts={[conflict]} onResolve={onResolve} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Review sync changes' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save local version as a new reading' }));
+  expect(screen.getByRole('alert').textContent).toContain('Your local reading is unchanged');
+  expect(screen.getByRole('dialog').textContent).toContain('Local note');
 });
 
 it('does not interrupt reading when there are no conflicts', () => {

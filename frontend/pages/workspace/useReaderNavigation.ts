@@ -65,13 +65,14 @@ export function useReaderNavigation({ reading, actions, view, isDesktop }: Reade
 
 function applyArtifact(
   input: ReaderNavigationInput, artifactId: string, hasPosition: boolean,
-  state: { origin?: ExplainOrigin; revealSource?: boolean } | null,
+  state: unknown,
 ): void {
   const { reading, actions, view, isDesktop } = input;
   const artifact = reading.sessionArtifacts.find((entry) => entry.artifact.id === artifactId)?.artifact;
   if (!artifact) return;
   const resume = hasPosition && isSelectedArtifact(input, artifactId, artifact.type);
-  const layout = resume ? view.readerLayout : isDesktop ? 'split' : 'analysis';
+  const defaultLayout = isDesktop ? 'split' : 'analysis';
+  const layout = resume ? view.readerLayout : defaultLayout;
   actions.openSessionArtifact(artifactId);
   if (artifact.type === 'close_read') {
     view.closeExplain();
@@ -91,8 +92,11 @@ function isSelectedArtifact(input: ReaderNavigationInput, id: string, type: stri
 
 function openArtifactExplanation(
   view: ReaderNavigationInput['view'], layout: ReaderLayout, resume: boolean,
-  state: { origin?: ExplainOrigin; revealSource?: boolean } | null,
+  state: unknown,
 ): void {
-  view.openExplain(state?.origin === 'analysis' ? 'analysis' : 'source', layout);
-  if (!resume && state?.revealSource !== false) view.revealSource();
+  const options = state && typeof state === 'object' ? state : {};
+  const fromAnalysis = 'origin' in options && options.origin === 'analysis';
+  const revealSource = !('revealSource' in options) || options.revealSource !== false;
+  view.openExplain(fromAnalysis ? 'analysis' : 'source', layout);
+  if (!resume && revealSource) view.revealSource();
 }

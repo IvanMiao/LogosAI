@@ -53,10 +53,12 @@ export function WorkspacePage(props: WorkspacePageComponentProps): ReactElement 
   );
 }
 
+const defaultSignOut = () => Promise.resolve();
+
 function WorkspacePageContent({
   userName = 'Reader',
   userEmail = '',
-  onSignOut = async () => undefined,
+  onSignOut = defaultSignOut,
   ...workspaceProps
 }: WorkspacePageComponentProps): ReactElement {
   const workspace = useWorkspace(workspaceProps);
@@ -178,38 +180,41 @@ interface WorkspaceBodyProps {
 function WorkspaceBody({
   workspace, navigation, appChrome, isDesktopViewport, isSessionsNavigationPinned, onOpenLibrary,
 }: WorkspaceBodyProps): ReactElement {
-  return <>
-      {navigation.loading ? (
-        <p role="status" className="p-6">Opening reading…</p>
-      ) : navigation.unavailable ? (
-        <div className="p-6" role="status">
-          <p>This reading is unavailable on this device. It may have been deleted or belong to another account.</p>
-          <button type="button" className="mt-4 underline" onClick={() => onOpenLibrary()}>Open reading sessions</button>
-          <button type="button" className="ms-4 underline" onClick={workspace.retryCloudSync}>Retry cloud sync</button>
-        </div>
-      ) : workspace.activeDocument ? (
-        <div className="min-h-0 flex-1">
-          <WorkspaceReading
-            key={workspace.activeDocument.id}
-            workspace={workspace}
-            activeDocument={workspace.activeDocument}
-            appChrome={appChrome}
-            isDesktopViewport={isDesktopViewport}
-            isSessionsNavigationPinned={isSessionsNavigationPinned}
-            onOpenLibrary={onOpenLibrary}
-          />
-        </div>
-      ) : (
-        <>
-          <ImportPanel
-            importState={workspace.importState}
-            onPasteTextChange={workspace.setPasteText}
-            onSessionTitleChange={workspace.setSessionTitle}
-            onImportPastedText={workspace.importPastedText}
-            onImportTextFile={workspace.importTextFile}
-          />
-          <SiteFooter source="workspace" />
-        </>
-      )}
-  </>;
+  if (navigation.loading) return <p role="status" className="p-6">Opening reading…</p>;
+  if (navigation.unavailable) {
+    return (
+      <div className="p-6" role="status">
+        <p>This reading is unavailable on this device. It may have been deleted or belong to another account.</p>
+        <button type="button" className="mt-4 underline" onClick={() => onOpenLibrary()}>Open reading sessions</button>
+        <button type="button" className="ms-4 underline" onClick={workspace.retryCloudSync}>Retry cloud sync</button>
+      </div>
+    );
+  }
+  if (workspace.activeDocument) {
+    return (
+      <div className="min-h-0 flex-1">
+        <WorkspaceReading
+          key={workspace.activeDocument.id}
+          workspace={workspace}
+          activeDocument={workspace.activeDocument}
+          appChrome={appChrome}
+          isDesktopViewport={isDesktopViewport}
+          isSessionsNavigationPinned={isSessionsNavigationPinned}
+          onOpenLibrary={onOpenLibrary}
+        />
+      </div>
+    );
+  }
+  return (
+    <>
+      <ImportPanel
+        importState={workspace.importState}
+        onPasteTextChange={workspace.setPasteText}
+        onSessionTitleChange={workspace.setSessionTitle}
+        onImportPastedText={workspace.importPastedText}
+        onImportTextFile={workspace.importTextFile}
+      />
+      <SiteFooter source="workspace" />
+    </>
+  );
 }

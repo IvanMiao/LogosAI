@@ -1,15 +1,17 @@
 # LogosAI Operations
 
-The Cloudflare Worker (`cloudflare/`) is the canonical origin (`https://logosai.ymiao.dev`),
-serving the React SPA via Worker Assets, owning Better Auth + D1, and proxying AI
-requests to FastAPI on Fly.io (`fly.toml`).
+The Cloudflare Worker (`backend/`) is the canonical origin (`https://logosai.ymiao.dev`),
+serving the React SPA via Worker Assets, owning Better Auth + D1, and streaming
+Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
 
 ## Local Worker Setup
 
 ```bash
-cd cloudflare
 npm ci
-cp .dev.vars.example .dev.vars
+npm run build
+cd backend
+cp -n .dev.vars.example .dev.vars
+# Set the secrets below before starting Wrangler.
 npm run db:migrate:local
 npm run dev
 ```
@@ -17,48 +19,49 @@ npm run dev
 Populate `.dev.vars` (gitignored) before running:
 - `BETTER_AUTH_SECRET`: >= 32 random bytes
 - `CREDENTIALS_ENCRYPTION_KEY`: exactly 32 random bytes, base64 encoded
-- `GATEWAY_SHARED_SECRET`: must match local FastAPI `LOGOSAI_GATEWAY_SECRET`
+
+Run `npm run dev -w frontend` from the repository root in another terminal
+for hot reload. Go to `http://localhost:5173`, sign up, and save a Gemini key
+in Settings. The app ignores root `.env` keys. Retain the encryption key when
+reusing an existing local D1 database.
 
 Leave Google/GitHub OAuth vars empty locally; `/api/public/auth-config` hides
 unconfigured providers automatically.
 
 ## Production Resources
 
-- Worker: `logosai-cloud` (`workers_dev: false` in `cloudflare/wrangler.jsonc`)
+- Worker: `logosai-cloud` (`workers_dev: false` in `backend/wrangler.jsonc`)
 - Canonical URL: `https://logosai.ymiao.dev`
 - D1 database: `logosai-users` (`b5d33fc3-5c6c-4646-a27f-5fe826eab5fd`, jurisdiction EU / EEUR)
-- Fly.io AI service: `logosai` (region `cdg`, `backend/Dockerfile`)
 
 ## Deploy
 
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
-`main`. After CI passes on the pushed commit, the production job checks first-parent
-changes since the last successful main push run. Changes to backend/, fly.toml
-or .dockerignore deploy Fly. Changes to frontend/ or cloudflare/ deploy the
-Worker and assets together. Other paths alone skip both. Without a baseline
-both deploy. Fly runs first when both change. Check Fly /health before deploying
-the Worker. After Worker deployment verify the homepage and /api/health.
-Only a site 403 with cf-mitigated set to challenge is marked unverified.
-Recheck those URLs externally. Other failures stop the job without rollback. Only main
-may use the production environment. Keep CLOUDFLARE_ACCOUNT_ID,
-CLOUDFLARE_API_TOKEN (omit D1 Write) and the app-scoped FLY_API_TOKEN there.
-Rotate the Fly token before its one-year expiry.
+`main`. Both branches require the `frontend` and `backend` checks. The `backend`
+job includes Worker tests and conditional local D1 checks. PRs into `main`
+also require `release-source`. After CI passes on the pushed commit, the production job checks first-parent
+changes since the last successful main push run. Changes to `frontend/`,
+`backend/`, `packages/shared/`, the root manifests or base tsconfig deploy the Worker and assets together.
+A missing baseline triggers a deploy. CI verifies the homepage and
+`/api/health`. A Cloudflare 403 challenge is marked unverified and needs
+an external check. Other failures stop the job without rollback.
+Only main may use the production environment. Store `CLOUDFLARE_ACCOUNT_ID`
+and `CLOUDFLARE_API_TOKEN` (omit D1 Write) there.
 
-CI never applies remote migrations. A changed migration tree blocks both
-deployments across subsequent pushes. Review the SQL and recovery plan,
+CI never applies remote migrations. A changed migration tree blocks
+deployment across subsequent pushes. Review the SQL and recovery plan,
 verify local migration tests, and use a clean checkout of the exact latest
 main SHA. Apply backward-compatible migrations manually with local admin
 credentials. Verify the schema and pending list before recording approval.
 
 ```bash
-(cd cloudflare && npm run db:migrate:remote)
-(cd cloudflare && npx wrangler d1 migrations list logosai-users --remote)
+(cd backend && npm run db:migrate:remote)
+(cd backend && npx wrangler d1 migrations list logosai-users --remote)
 # Only after verification
-gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:cloudflare/migrations)"
+gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:backend/migrations)"
 ```
 
-Re-run failed jobs on the latest main CI run. For partial deployments check
-both providers. Revert faulty code through dev and release again, retaining
+Re-run failed jobs on the latest main CI run. Revert faulty code through dev and release again, retaining
 applied migrations. Repair schema issues with a reviewed forward migration.
 
 ### Manual deployment
@@ -67,14 +70,34 @@ Apply committed D1 migrations before a schema-dependent Worker deploy (`npm run 
 builds `../frontend` and uploads `dist/` as Worker Assets):
 
 ```bash
-cd cloudflare
+cd backend
 npm run check
 npm run test:db:migrations
 npm run db:migrate:remote
 npm run deploy
 ```
 
-Deploy FastAPI on Fly.io via `flyctl deploy` from repo root.
+### Worker AI cutover
+
+- Run `npm run check` in `backend/`. The workerd test uses disposable D1,
+  a fake user key and an intercepted provider. It does not evaluate model quality.
+- Before release, test the candidate with a valid test-account key and synthetic
+  text. Verify selection Explain, Translate and Vocabulary, plus a two-paragraph
+  Close Reading. Check thought separation, chunks before completion, matching
+  IDs, aligned blocks, cancellation, quota errors and retry. Exercise a long
+  thinking run on the intended Workers plan. Compare first-token time, CPU,
+  stream completion and reading quality with the previous release.
+- Verify model access for both new and existing Google projects. Google documents
+  [redirected model IDs and access limits on Flash Lite](https://ai.google.dev/gemini-api/docs/deprecations).
+  Check the detector as well as the model selected in Settings.
+- For `0007`, verify the user settings row count and key presence before and
+  after migration without dumping credentials. Existing IDs and ciphertext
+  remain unchanged. Keep the existing encryption key.
+- Keep the previous Worker version, Fly service and matching gateway secrets
+  available for rollback. Revert the AI cutover through dev and release from
+  dev to main if streams fail. Retain migration `0007` and the existing model
+  IDs during rollback. After validation and the rollback window, retire the
+  Fly service separately and revoke its deploy token and both gateway secrets.
 
 ## Secrets
 
@@ -83,15 +106,11 @@ Set Worker secrets through Wrangler (never commit values to `wrangler.jsonc`):
 ```bash
 openssl rand -base64 48 | npx wrangler secret put BETTER_AUTH_SECRET
 openssl rand -base64 32 | npx wrangler secret put CREDENTIALS_ENCRYPTION_KEY
-npx wrangler secret put GATEWAY_SHARED_SECRET
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npx wrangler secret put GITHUB_CLIENT_ID
 npx wrangler secret put GITHUB_CLIENT_SECRET
 ```
-
-`GATEWAY_SHARED_SECRET` (Worker) and `LOGOSAI_GATEWAY_SECRET` (Fly.io) must match
-so direct requests to Fly fail before touching any Gemini key.
 
 Optional Sentry monitoring secrets: `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (default
 `production`), `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (`0`–`1`, default `0.1`
@@ -105,7 +124,7 @@ Use `https://logosai.ymiao.dev` as homepage URL and these exact callback URLs:
 
 ## D1 Migration Verification
 
-Run `npm run test:db:migrations` inside `cloudflare/` (uses local disposable D1
+Run `npm run test:db:migrations` inside `backend/` (uses local disposable D1
 databases, no credentials required) to verify fresh install, upgrades from `0001`,
 `0003`, and `origin/main` (override with `-- --base-ref <commit>`), repeat-apply,
 and rollback. Local checks do not replace a staging/remote check before production.

@@ -12,34 +12,20 @@ permissions:
 jobs:
   frontend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        id: node
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        id: frontend-dependencies
-        with:
-          path: frontend/node_modules
-          key: frontend-node-modules-${{ runner.os }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('frontend/package-lock.json') }}
       - run: npm ci
-        if: steps.frontend-dependencies.outputs.cache-hit != 'true'
       - run: npm run lint
-      - run: npx tsc --noEmit
-      - run: npx vitest run
+      - run: npm run typecheck -w packages/shared -w frontend
+      - run: npm test -w frontend
       - run: npm run build
 
-  cloudflare:
+  backend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: cloudflare
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -48,11 +34,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: cloudflare/package-lock.json
       - run: npm ci
-      - run: node --test ../.github/scripts/check-health.test.mjs
-      - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:tooling
+      - run: npm run typecheck -w backend && npm test -w backend
       - name: Detect migration-relevant changes
         id: migration-changes
         working-directory: .
@@ -65,10 +49,10 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "base-ref=origin/main" >> "$GITHUB_OUTPUT"
           elif git diff --quiet "$base" HEAD -- \
-            'cloudflare/migrations/**' \
-            'cloudflare/scripts/check-d1-migrations.mjs' \
-            'cloudflare/tests/fixtures/migration-*' \
-            'cloudflare/package.json' 'cloudflare/package-lock.json' \
+            'backend/migrations/**' \
+            'backend/scripts/check-d1-migrations.mjs' \
+            'backend/tests/fixtures/migration-*' \
+            'backend/package.json' 'package.json' 'package-lock.json' \
             '.github/workflows/ci.yml'; then
             echo "Skipping D1 migration checks: no migration-relevant files changed."
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -79,29 +63,14 @@ jobs:
           fi
       - name: Check D1 migration history and upgrades
         if: steps.migration-changes.outputs.run == 'true'
-        run: npm run test:db:migrations
+        run: npm run test:db:migrations -w backend
         timeout-minutes: 10
         env:
           MIGRATION_BASE_REF: ${{ steps.migration-changes.outputs.base-ref }}
 
-  backend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
-        with:
-          python-version: '3.13'
-      - run: uv sync --dev
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pytest tests/ -v
-
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [frontend, cloudflare, backend]
+    needs: [frontend, backend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -116,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Select services since last successful main run
+      - name: Check for Worker or asset changes since last successful main run
         id: targets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,7 +97,7 @@ jobs:
         env:
           APPLIED: ${{ vars.D1_MIGRATIONS_TREE }}
         run: |
-          tree=$(git rev-parse HEAD:cloudflare/migrations)
+          tree=$(git rev-parse HEAD:backend/migrations)
           if [[ "$tree" != "$APPLIED" ]]; then
             echo "::error::Verify production migrations and update D1_MIGRATIONS_TREE per docs/ops.md."
             exit 1
@@ -138,37 +107,25 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - run: npm ci --prefix frontend && npm ci --prefix cloudflare
+      - run: npm ci
         if: steps.targets.outputs.worker == 'true'
-      - run: npm run build --prefix frontend
+      - run: npm run build
         if: steps.targets.outputs.worker == 'true'
         env:
           VITE_SENTRY_ENVIRONMENT: production
           VITE_SENTRY_RELEASE: ${{ github.sha }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
-      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
-        if: steps.targets.outputs.fly == 'true'
-        with:
-          version: 0.5.14
       - name: Reject stale releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-      - name: Deploy API
-        if: steps.targets.outputs.fly == 'true'
-        run: flyctl deploy --remote-only --app logosai
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      - name: Check FastAPI
-        if: steps.targets.outputs.fly == 'true'
-        run: node .github/scripts/check-health.mjs fly
       - name: Deploy Worker and assets
         if: steps.targets.outputs.worker == 'true'
-        working-directory: cloudflare
-        run: ./node_modules/.bin/wrangler deploy
+        working-directory: backend
+        run: ../node_modules/.bin/wrangler deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Check public site and gateway
+      - name: Check public site and Worker
         if: steps.targets.outputs.worker == 'true'
         run: node .github/scripts/check-health.mjs worker

@@ -90,9 +90,12 @@ function mergeSessions(
     recordDeletionConflict(id, remoteById.get(id), journal, conflicts);
     merged.delete(id);
   }
+  const context = { dirtyIds, journal, conflicts };
   for (const session of local) {
-    if (deletedIds.has(session.document.id)) continue;
-    mergeLocalSession(merged, session, remoteById.get(session.document.id), dirtyIds, journal, conflicts);
+    const id = session.document.id;
+    if (deletedIds.has(id)) continue;
+    const resolved = mergeLocalSession(session, remoteById.get(id), context);
+    if (resolved) merged.set(id, resolved);
   }
   return [...merged.values()];
 }
@@ -114,26 +117,21 @@ function recordDeletionConflict(
   });
 }
 
+interface SessionMergeContext {
+  dirtyIds: Set<string>;
+  journal: WorkspaceSyncJournal | undefined;
+  conflicts: ReadingConflict[];
+}
+
 function mergeLocalSession(
-  merged: Map<string, ReadingSessionSnapshot>,
   local: ReadingSessionSnapshot,
   remote: StoredReadingSession | undefined,
-  dirtyIds: Set<string>,
-  journal: WorkspaceSyncJournal | undefined,
-  conflicts: ReadingConflict[],
-): void {
+  { dirtyIds, journal, conflicts }: SessionMergeContext,
+): ReadingSessionSnapshot | undefined {
   const id = local.document.id;
-  if (!dirtyIds.has(id)) {
-    const clean = mergeCleanSession(local, remote, journal);
-    if (clean) merged.set(id, clean);
-    return;
-  }
-  if (hasRevisionConflict(id, remote, journal)) {
-    const resolved = reconcileLocalSession(local, remote, journal?.baselines?.[id], conflicts);
-    if (resolved) merged.set(id, resolved);
-    return;
-  }
-  merged.set(id, local);
+  if (!dirtyIds.has(id)) return mergeCleanSession(local, remote, journal);
+  if (!hasRevisionConflict(id, remote, journal)) return local;
+  return reconcileLocalSession(local, remote, journal?.baselines?.[id], conflicts);
 }
 
 function mergeCleanSession(

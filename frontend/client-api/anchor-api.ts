@@ -1,3 +1,4 @@
+import type { AiPayloads, AnchorIdentity } from '@logosai/shared/ai-events';
 import type { AnalysisStreamStage, AnalysisModel } from '@/types';
 import type { AnchorSkill, TextAnchor } from '@/features/anchors';
 import type { WorkspaceDocument } from '@/features/reading';
@@ -32,15 +33,9 @@ export interface AnchorExplainCallbacks {
   onMetadata: (metadata: AnchorStreamMetadata) => void;
 }
 
-interface AnchorSsePayload {
-  request_id: string;
-  trace_id: string;
-  anchor_id: string;
-  stage?: AnalysisStreamStage;
-  delta?: string;
-  result?: string;
-  message?: string;
-}
+type AnchorSsePayload = AnchorIdentity & Partial<
+  AiPayloads['stage'] & AiPayloads['chunk'] & AiPayloads['done'] & AiPayloads['error']
+>;
 
 export interface AnchorExplainResult extends AnchorStreamMetadata {
   result: string;
@@ -149,7 +144,7 @@ function handleAnchorEvent(
   if (!state.metadata) callbacks.onMetadata(metadata);
   state.metadata = metadata;
 
-  dispatchAnchorPayload(event.event, payload, metadata, state, callbacks);
+  state.result = dispatchAnchorPayload(event.event, payload, metadata, callbacks);
 }
 
 function dispatchAnchorStage(
@@ -165,9 +160,8 @@ function dispatchAnchorPayload(
   eventName: string,
   payload: AnchorSsePayload,
   metadata: AnchorStreamMetadata,
-  state: AnchorStreamState,
   callbacks: AnchorExplainCallbacks,
-): void {
+): string | null {
   switch (eventName) {
     case 'stage':
       dispatchAnchorStage(payload.stage, metadata, callbacks);
@@ -182,9 +176,9 @@ function dispatchAnchorPayload(
       if (typeof payload.result !== 'string' || !payload.result.trim()) {
         throw new Error('Anchored stream completed without a result');
       }
-      state.result = payload.result;
-      break;
+      return payload.result;
   }
+  return null;
 }
 
 async function readAnchorStream(

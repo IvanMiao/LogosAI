@@ -1,3 +1,4 @@
+import { defaultModel } from '@logosai/shared/models';
 import {
   useCallback,
   useEffect,
@@ -20,7 +21,7 @@ import type {
 import { UserSettingsContext } from './user-settings-context';
 
 const DEFAULT_SETTINGS: UserSettingsState = {
-  model: 'gemini-2.5-flash',
+  model: defaultModel,
   hasApiKey: false,
   apiKeyHint: null,
   updatedAt: null,

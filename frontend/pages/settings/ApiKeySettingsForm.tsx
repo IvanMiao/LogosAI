@@ -1,3 +1,4 @@
+import { models, modelIds } from '@logosai/shared/models';
 import {
   useRef,
   useState,
@@ -21,6 +22,11 @@ const MODEL_TRIGGER_ID = 'settings-model';
 
 interface ApiKeySettingsFormProps {
   settings: UseSettingsPageReturn;
+}
+
+function saveLabel(settings: UseSettingsPageReturn): string {
+  if (settings.isLoading) return 'Loading settings…';
+  return settings.isSaving ? 'Saving settings…' : 'Save settings';
 }
 
 export function ApiKeySettingsForm({
@@ -67,11 +73,9 @@ export function ApiKeySettingsForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="gemini-2.5-flash">Gemini 2.5 Flash</SelectItem>
-            <SelectItem value="gemini-2.5-pro">Gemini 2.5 Pro</SelectItem>
-            <SelectItem value="gemini-4-argon">Gemini 4 Argon</SelectItem>
-            <SelectItem value="gemini-4-hydrogen">Gemini 4 Hydrogen</SelectItem>
-            <SelectItem value="gemini-4-neon">Gemini 4 Neon</SelectItem>
+            {modelIds.map((id) => (
+              <SelectItem key={id} value={id}>{models[id].label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -102,9 +106,7 @@ export function ApiKeySettingsForm({
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button className="min-h-11" type="submit" disabled={settings.isLoading || settings.isSaving}>
             <Save className="h-4 w-4" aria-hidden="true" />
-            {settings.isLoading
-              ? 'Loading settings…'
-              : settings.isSaving ? 'Saving settings…' : 'Save settings'}
+            {saveLabel(settings)}
           </Button>
           {settings.hasApiKey ? (
             <Button className="min-h-11" type="button" variant="destructive" onClick={() => setClearConfirmOpen(true)}>

@@ -60,8 +60,10 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
+type RunningTasks = Record<string, AbortController>;
+
 function clearRunningController(
-  tasks: Record<string, AbortController>,
+  tasks: RunningTasks,
   controller: AbortController,
 ): void {
   for (const [requestId, runningController] of Object.entries(tasks)) {
@@ -71,112 +73,78 @@ function clearRunningController(
   }
 }
 
+function createTaskContext(
+  artifactId: string,
+  controller: AbortController,
+  tasks: RunningTasks,
+  update: ArtifactStorageUpdater,
+): ArtifactTaskContext {
+  function patch(changes: (item: Artifact) => Partial<Artifact>) {
+    update((current) => updateArtifact(current, artifactId, (item) => ({
+      ...item,
+      ...changes(item),
+      updatedAt: new Date().toISOString(),
+    })));
+  }
+
+  return {
+    signal: controller.signal,
+    onThinking: (delta) => patch((item) => ({ thinking: (item.thinking ?? '') + delta })),
+    onChunk: (chunk) => update((current) => appendArtifactContent(current, artifactId, chunk)),
+    onMetadata: ({ requestId, traceId }) => {
+      tasks[requestId] = controller;
+      patch(() => ({ requestId, traceId }));
+    },
+    onRestart: () => patch(() => ({ content: '', thinking: '' })),
+    onStage: (stage) => patch(() => ({ stage })),
+  };
+}
+
+async function executeTask(
+  { documentId, anchorId, title, type = 'close_read', requestIdPrefix = 'request', execute }: RunArtifactTaskInput,
+  tasks: RunningTasks,
+  update: ArtifactStorageUpdater,
+): Promise<void> {
+  const requestId = createClientId(requestIdPrefix);
+  const artifact = createStreamingArtifact({ documentId, anchorId, title, requestId, type });
+  const controller = new AbortController();
+  tasks[requestId] = controller;
+
+  try {
+    update((current) => prependArtifact(current, artifact));
+    const result = await execute(createTaskContext(artifact.id, controller, tasks, update));
+    update((current) => updateArtifact(current, artifact.id, (item) => ({
+      ...item,
+      content: result.content,
+      requestId: result.requestId ?? item.requestId,
+      traceId: result.traceId ?? item.traceId,
+      status: 'complete',
+      stage: undefined,
+      updatedAt: new Date().toISOString(),
+    })));
+  } catch (error) {
+    const aborted = isAbortError(error);
+    const message = error instanceof Error ? error.message : String(error);
+    update((current) => updateArtifact(current, artifact.id, (item) => ({
+      ...item,
+      status: aborted ? 'stopped' : 'failed',
+      stage: undefined,
+      errorMessage: aborted ? undefined : message,
+      updatedAt: new Date().toISOString(),
+    })));
+  } finally {
+    clearRunningController(tasks, controller);
+  }
+}
+
 export function useArtifactTasks({
   artifactStorage,
   updateArtifacts,
 }: UseArtifactTasksInput): ArtifactTasks {
-  const runningTasksRef = useRef<Record<string, AbortController>>({});
-
-  const runArtifactTask = useCallback(async ({
-    documentId,
-    anchorId,
-    title,
-    type = 'close_read',
-    requestIdPrefix = 'request',
-    execute,
-  }: RunArtifactTaskInput): Promise<void> => {
-    const initialRequestId = createClientId(requestIdPrefix);
-    const artifact = createStreamingArtifact({
-      documentId,
-      anchorId,
-      title,
-      requestId: initialRequestId,
-      type,
-    });
-    const abortController = new AbortController();
-    runningTasksRef.current[initialRequestId] = abortController;
-    updateArtifacts((current) => prependArtifact(current, artifact));
-
-    try {
-      const result = await execute({
-        signal: abortController.signal,
-        onThinking: (delta) => {
-          updateArtifacts((current) => updateArtifact(current, artifact.id, (item) => ({
-            ...item,
-            thinking: (item.thinking ?? '') + delta,
-            updatedAt: new Date().toISOString(),
-          })));
-        },
-        onChunk: (chunk) => {
-          updateArtifacts((current) => appendArtifactContent(
-            current,
-            artifact.id,
-            chunk,
-          ));
-        },
-        onMetadata: (metadata) => {
-          runningTasksRef.current[metadata.requestId] = abortController;
-          updateArtifacts((current) => updateArtifact(
-            current,
-            artifact.id,
-            (item) => ({
-              ...item,
-              requestId: metadata.requestId,
-              traceId: metadata.traceId,
-              updatedAt: new Date().toISOString(),
-            }),
-          ));
-        },
-        onRestart: () => {
-          updateArtifacts((current) => updateArtifact(
-            current,
-            artifact.id,
-            (item) => ({ ...item, content: '', thinking: '', updatedAt: new Date().toISOString() }),
-          ));
-        },
-        onStage: (stage) => {
-          updateArtifacts((current) => updateArtifact(
-            current,
-            artifact.id,
-            (item) => ({
-              ...item,
-              stage,
-              updatedAt: new Date().toISOString(),
-            }),
-          ));
-        },
-      });
-      updateArtifacts((current) => updateArtifact(
-        current,
-        artifact.id,
-        (item) => ({
-          ...item,
-          content: result.content,
-          requestId: result.requestId ?? item.requestId,
-          traceId: result.traceId ?? item.traceId,
-          status: 'complete',
-          stage: undefined,
-          updatedAt: new Date().toISOString(),
-        }),
-      ));
-    } catch (error) {
-      updateArtifacts((current) => updateArtifact(
-        current,
-        artifact.id,
-        (item) => ({
-          ...item,
-          status: isAbortError(error) ? 'stopped' : 'failed',
-          stage: undefined,
-          errorMessage: isAbortError(error)
-            ? undefined
-            : error instanceof Error ? error.message : String(error),
-          updatedAt: new Date().toISOString(),
-        }),
-      ));
-    } finally {
-      clearRunningController(runningTasksRef.current, abortController);
-    }
-  }, [updateArtifacts]);
+  const runningTasksRef = useRef<RunningTasks>({});
+  const runArtifactTask = useCallback((input: RunArtifactTaskInput) => (
+    executeTask(input, runningTasksRef.current, updateArtifacts)
+  ), [updateArtifacts]);
 
   const stopArtifact = useCallback((artifact: Artifact) => {
     if (artifact.requestId) {
