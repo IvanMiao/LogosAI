@@ -1,4 +1,4 @@
-import type { AiPayloads, AnchorIdentity } from '../../packages/shared/src/ai-events';
+import type { AiPayloads, AnchorIdentity } from '@logosai/shared/ai-events';
 import type { AnalysisStreamStage, AnalysisModel } from '@/types';
 import type { AnchorSkill, TextAnchor } from '@/features/anchors';
 import type { WorkspaceDocument } from '@/features/reading';

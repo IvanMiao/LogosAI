@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/cloudflare';
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import type { AiEvent, AnchorIdentity } from '../../../packages/shared/src/ai-events';
+import type { AiEvent, AnchorIdentity } from '@logosai/shared/ai-events';
 import { findUserSettings } from '../account/account-repository';
 import type { CloudflareApp } from '../env';
 import { ApiError } from '../http/api-error';

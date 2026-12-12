@@ -1,2 +1,2 @@
-export type { AnalysisModel } from '../../packages/shared/src/models';
-export type { AnalysisStreamStage } from '../../packages/shared/src/ai-events';
+export type { AnalysisModel } from '@logosai/shared/models';
+export type { AnalysisStreamStage } from '@logosai/shared/ai-events';

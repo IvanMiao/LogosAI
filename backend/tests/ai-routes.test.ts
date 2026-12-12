@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { consumeSseBuffer } from '../../packages/shared/src/sse';
+import { consumeSseBuffer } from '@logosai/shared/sse';
 import { createApp } from '../src/app';
 import { findUserSettings } from '../src/account/account-repository';
 import type { CloudflareBindings } from '../src/env';

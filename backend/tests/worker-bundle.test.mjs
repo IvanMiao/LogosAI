@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,8 @@ function buildRuntime(directory, outboundService) {
   // Avoid relying on an existing frontend build or a developer's D1 state.
   const assets = join(directory, 'assets');
   mkdirSync(assets);
-  execFileSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'deploy',
+  const cli = fileURLToPath(new URL('./bin/wrangler.js', import.meta.resolve('wrangler/package.json')));
+  execFileSync(process.execPath, [cli, 'deploy',
     '--dry-run', '--assets', assets, '--outdir', directory], {
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
   });
