@@ -6,6 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import reactEffects from 'eslint-plugin-react-you-might-not-need-an-effect';
 import reactX from 'eslint-plugin-react-x';
 import tseslint from 'typescript-eslint';
+import { importBoundaries } from './tooling/import-boundaries.mjs';
 
 export default defineConfig(
   globalIgnores(['**/dist/**', '**/.wrangler/**', '**/coverage/**', 'docs/**', '.agents/**', '.codex/**', '.aws/**']),
@@ -18,6 +19,8 @@ export default defineConfig(
   {
     files: ['{frontend,backend,packages}/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
+    plugins: { project: { rules: { 'import-boundaries': importBoundaries } } },
+    rules: { 'project/import-boundaries': 'error' },
   },
   {
     files: ['frontend/**/*.{ts,tsx}'],
@@ -30,6 +33,8 @@ export default defineConfig(
     plugins: { 'react-x': reactX },
     rules: {
       'react-hooks/exhaustive-deps': 'error',
+      'react-you-might-not-need-an-effect/no-chain-state-updates': 'error',
+      'react-you-might-not-need-an-effect/no-derived-state': 'error',
       'react-x/no-missing-key': 'error',
       'react-x/no-duplicate-key': 'error',
     },
@@ -37,38 +42,5 @@ export default defineConfig(
   {
     files: ['frontend/pages/workspace/**/*.{ts,tsx}', 'frontend/client-api/**/*.{ts,tsx}'],
     rules: { complexity: ['error', 10] },
-  },
-  {
-    files: ['frontend/client-api/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [{
-          group: ['@/app/**', '@/components/**', '@/pages/**'],
-          message: 'Transport modules may depend on domain types, not UI or page layers.',
-        }],
-      }],
-    },
-  },
-  {
-    files: ['frontend/features/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [{
-          group: ['@/app/**', '@/pages/**'],
-          message: 'Feature modules must not depend on app or page layers.',
-        }],
-      }],
-    },
-  },
-  {
-    files: ['frontend/pages/**/components/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': ['error', {
-        patterns: [{
-          group: ['@/client-api/**'],
-          message: 'Presentation components receive domain types and callbacks from their page.',
-        }],
-      }],
-    },
   },
 );
