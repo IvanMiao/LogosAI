@@ -9,7 +9,6 @@
 **/.wrangler
 **/dist
 **/node_modules
-backend/
 cli
 docs
 L_docs

@@ -83,7 +83,7 @@ Positive:
 - Static React assets are globally cached and deploy with the Worker, rather
   than taking an extra request through Fly.io.
 - The AI service remains focused on model orchestration.
-- Route ownership is explicit in `cloudflare/src/app.ts`.
+- Route ownership is explicit in `backend/src/app.ts`.
 - An unavailable Cloudflare sync does not immediately destroy in-browser work.
 - OAuth providers can be added operationally without changing the UI contract.
 
