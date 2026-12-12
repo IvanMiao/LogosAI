@@ -53,7 +53,7 @@ function isAnchorStorageState(value: unknown): value is AnchorStorageState {
 export function readStoredAnchors(storageScope?: string): AnchorStorageState {
   try {
     const rawValue = readScopedStorage(ANCHOR_STORAGE_KEY, storageScope);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : null;
+    const parsedValue: unknown = rawValue ? JSON.parse(rawValue) : null;
     return isAnchorStorageState(parsedValue) ? parsedValue : EMPTY_ANCHOR_STORAGE;
   } catch {
     return EMPTY_ANCHOR_STORAGE;

@@ -3,6 +3,7 @@ import { DEFAULT_READER_PREFERENCES } from '@/features/reading/reading-storage';
 import { createLocalWorkspaceState, buildReadingSessions, mergeCloudWorkspace } from '@/features/reading/reading-cloud-state';
 import { mergeReadingSession, readingBaseline, readingContentFingerprint, type ReadingConflict } from '@/features/reading/reading-session-merge';
 import type { ReadingSessionSnapshot } from '@/features/reading';
+import { copyReadingSession } from '@/features/reading/reading-session-copy';
 import { WorkspaceSyncState } from '@/features/reading/reading-sync-state';
 
 const now = '2026-09-19T10:00:00.000Z';
@@ -35,6 +36,13 @@ it('stores content hashes rather than raw content in the baseline', () => {
   expect(baseline.parts.source).not.toContain('Read this.');
   expect(baseline.parts.source.length).toBeLessThanOrEqual(16);
   for (const part of Object.values(baseline.parts)) expect(part).toMatch(/^[0-9a-f]{16}$/);
+});
+
+it('rejects a recovery copy if a note refers to a missing anchor', () => {
+  const local = reading();
+  local.artifacts[0].anchorId = 'missing';
+  expect(() => copyReadingSession(local)).toThrow('missing anchor');
+  expect(local.document.id).toBe('reading');
 });
 
 describe('content-aware reading merge', () => {
@@ -137,12 +145,20 @@ describe('recovery persistence and explicit resolution', () => {
   });
 
   it('keeps local thinking on other readings when resolving a conflict', () => {
+    const local = reading();
+    local.artifacts[0].content = 'Offline edit';
     const other = reading();
     other.document = { ...other.document, id: 'other' };
-    other.anchors = other.anchors.map((anchor) => ({ ...anchor, documentId: 'other' }));
-    other.artifacts = other.artifacts.map((artifact) => ({ ...artifact, id: `other-${artifact.id}`, documentId: 'other' }));
+    other.activeAnchorId = 'other-anchor';
+    other.anchors = other.anchors.map((anchor) => ({
+      ...anchor, id: 'other-anchor', documentId: 'other',
+    }));
+    other.artifacts = other.artifacts.map((artifact) => ({
+      ...artifact, id: `other-${artifact.id}`, documentId: 'other', anchorId: 'other-anchor',
+    }));
     const engine = new WorkspaceSyncState(journal());
-    const state = engine.hydrate(createLocalWorkspaceState([reading(), other], preferences), { preferences, sessions: [] }, journal());
+    const state = engine.hydrate(createLocalWorkspaceState([local, other], preferences), { preferences, sessions: [] }, journal());
+    expect(engine.conflicts).toMatchObject([{ sessionId: 'reading', remoteDeleted: true }]);
     const otherArtifact = Object.values(state.artifactStorage.artifactsByAnchorId).flat()
       .find((artifact) => artifact.id === 'other-one');
     if (!otherArtifact) throw new Error('missing artifact');

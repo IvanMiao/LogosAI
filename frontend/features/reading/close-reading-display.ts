@@ -7,7 +7,7 @@ export function formatCloseReadingTags(text: string): string {
     if (tag === 'SYNTHESIS') return 'Synthesis';
     return `¶${tag.slice(1)}`;
   });
-  return formatted.replace(PARTIAL_MARKER_AT_END, (marker, tag = '') => (
+  return formatted.replace(PARTIAL_MARKER_AT_END, (marker: string, tag: string = '') => (
     'OVERVIEW'.startsWith(tag) || 'SYNTHESIS'.startsWith(tag) || /^P\d*$/.test(tag)
       ? '' : marker
   ));
