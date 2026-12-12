@@ -7,7 +7,10 @@ import { AppErrorFallback } from './app/AppErrorFallback'
 import { AuthProvider } from './features/auth'
 import './index.css'
 
-createRoot(document.getElementById('root')!, {
+const root = document.getElementById('root')
+if (!root) throw new Error('Missing application root element')
+
+createRoot(root, {
   onUncaughtError: Sentry.reactErrorHandler(),
   onRecoverableError: Sentry.reactErrorHandler(),
 }).render(
