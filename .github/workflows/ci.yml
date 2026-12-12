@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: cloudflare
+        working-directory: backend
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -48,7 +48,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: cloudflare/package-lock.json
+          cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: node --test ../.github/scripts/check-health.test.mjs
       - run: npm run typecheck
@@ -65,10 +65,10 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "base-ref=origin/main" >> "$GITHUB_OUTPUT"
           elif git diff --quiet "$base" HEAD -- \
-            'cloudflare/migrations/**' \
-            'cloudflare/scripts/check-d1-migrations.mjs' \
-            'cloudflare/tests/fixtures/migration-*' \
-            'cloudflare/package.json' 'cloudflare/package-lock.json' \
+            'backend/migrations/**' \
+            'backend/scripts/check-d1-migrations.mjs' \
+            'backend/tests/fixtures/migration-*' \
+            'backend/package.json' 'backend/package-lock.json' \
             '.github/workflows/ci.yml'; then
             echo "Skipping D1 migration checks: no migration-relevant files changed."
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -113,7 +113,7 @@ jobs:
         env:
           APPLIED: ${{ vars.D1_MIGRATIONS_TREE }}
         run: |
-          tree=$(git rev-parse HEAD:cloudflare/migrations)
+          tree=$(git rev-parse HEAD:backend/migrations)
           if [[ "$tree" != "$APPLIED" ]]; then
             echo "::error::Verify production migrations and update D1_MIGRATIONS_TREE per docs/ops.md."
             exit 1
@@ -123,7 +123,7 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - run: npm ci --prefix frontend && npm ci --prefix cloudflare
+      - run: npm ci --prefix frontend && npm ci --prefix backend
         if: steps.targets.outputs.worker == 'true'
       - run: npm run build --prefix frontend
         if: steps.targets.outputs.worker == 'true'
@@ -137,7 +137,7 @@ jobs:
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Deploy Worker and assets
         if: steps.targets.outputs.worker == 'true'
-        working-directory: cloudflare
+        working-directory: backend
         run: ./node_modules/.bin/wrangler deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

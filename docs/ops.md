@@ -1,6 +1,6 @@
 # LogosAI Operations
 
-The Cloudflare Worker (`cloudflare/`) is the canonical origin (`https://logosai.ymiao.dev`),
+The Cloudflare Worker (`backend/`) is the canonical origin (`https://logosai.ymiao.dev`),
 serving the React SPA via Worker Assets, owning Better Auth + D1, and streaming
 Gemini responses directly. Use Node 22 or later for local development.
 
@@ -9,7 +9,7 @@ Gemini responses directly. Use Node 22 or later for local development.
 ```bash
 npm ci --prefix frontend
 npm run build --prefix frontend
-cd cloudflare
+cd backend
 npm ci
 cp -n .dev.vars.example .dev.vars
 # Set the secrets below before starting Wrangler.
@@ -31,7 +31,7 @@ unconfigured providers automatically.
 
 ## Production Resources
 
-- Worker: `logosai-cloud` (`workers_dev: false` in `cloudflare/wrangler.jsonc`)
+- Worker: `logosai-cloud` (`workers_dev: false` in `backend/wrangler.jsonc`)
 - Canonical URL: `https://logosai.ymiao.dev`
 - D1 database: `logosai-users` (`b5d33fc3-5c6c-4646-a27f-5fe826eab5fd`, jurisdiction EU / EEUR)
 
@@ -40,7 +40,7 @@ unconfigured providers automatically.
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
 `main`. After CI passes on the pushed commit, the production job checks first-parent
 changes since the last successful main push run. Changes to `frontend/`,
-`cloudflare/` or `packages/shared/` deploy the Worker and assets together.
+`backend/` or `packages/shared/` deploy the Worker and assets together.
 A missing baseline triggers a deploy. CI verifies the homepage and
 `/api/health`. A Cloudflare 403 challenge is marked unverified and needs
 an external check. Other failures stop the job without rollback.
@@ -54,10 +54,10 @@ main SHA. Apply backward-compatible migrations manually with local admin
 credentials. Verify the schema and pending list before recording approval.
 
 ```bash
-(cd cloudflare && npm run db:migrate:remote)
-(cd cloudflare && npx wrangler d1 migrations list logosai-users --remote)
+(cd backend && npm run db:migrate:remote)
+(cd backend && npx wrangler d1 migrations list logosai-users --remote)
 # Only after verification
-gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:cloudflare/migrations)"
+gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:backend/migrations)"
 ```
 
 Re-run failed jobs on the latest main CI run. Revert faulty code through dev and release again, retaining
@@ -69,7 +69,7 @@ Apply committed D1 migrations before a schema-dependent Worker deploy (`npm run 
 builds `../frontend` and uploads `dist/` as Worker Assets):
 
 ```bash
-cd cloudflare
+cd backend
 npm run check
 npm run test:db:migrations
 npm run db:migrate:remote
@@ -78,7 +78,7 @@ npm run deploy
 
 ### Worker AI cutover
 
-- Run `npm run check` in `cloudflare/`. The workerd test uses disposable D1,
+- Run `npm run check` in `backend/`. The workerd test uses disposable D1,
   a fake user key and an intercepted provider. It does not evaluate model quality.
 - Before release, test the candidate with a valid test-account key and synthetic
   text. Verify selection Explain, Translate and Vocabulary, plus a two-paragraph
@@ -123,7 +123,7 @@ Use `https://logosai.ymiao.dev` as homepage URL and these exact callback URLs:
 
 ## D1 Migration Verification
 
-Run `npm run test:db:migrations` inside `cloudflare/` (uses local disposable D1
+Run `npm run test:db:migrations` inside `backend/` (uses local disposable D1
 databases, no credentials required) to verify fresh install, upgrades from `0001`,
 `0003`, and `origin/main` (override with `-- --base-ref <commit>`), repeat-apply,
 and rollback. Local checks do not replace a staging/remote check before production.
