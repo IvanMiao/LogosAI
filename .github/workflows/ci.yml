@@ -35,7 +35,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test .github/scripts/check-health.test.mjs
+      - run: npm run test:tooling
       - run: npm run typecheck -w backend && npm test -w backend
       - name: Detect migration-relevant changes
         id: migration-changes
