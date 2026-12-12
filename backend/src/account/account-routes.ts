@@ -1,4 +1,4 @@
-import { defaultModel, modelIds } from '../../../packages/shared/src/models';
+import { defaultModel, modelIds } from '@logosai/shared/models';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { CloudflareApp } from '../env';

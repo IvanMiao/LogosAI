@@ -1,5 +1,5 @@
 import registryMigration from '../migrations/0007_model_registry.sql?raw';
-import { defaultModel, modelIds } from '../../packages/shared/src/models';
+import { defaultModel, modelIds } from '@logosai/shared/models';
 import schema from '../migrations/0001_auth_and_reading.sql?raw';
 import migration from '../migrations/0004_gemini_4_model.sql?raw';
 import hydrogenMigration from '../migrations/0005_gemini_4_hydrogen_model.sql?raw';

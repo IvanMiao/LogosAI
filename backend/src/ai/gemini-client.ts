@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { consumeSseBuffer } from '../../../packages/shared/src/sse';
-import type { AnalysisModel, detectionModel } from '../../../packages/shared/src/models';
+import { consumeSseBuffer } from '@logosai/shared/sse';
+import type { AnalysisModel, detectionModel } from '@logosai/shared/models';
 
 export interface Generation {
   model: AnalysisModel | typeof detectionModel;

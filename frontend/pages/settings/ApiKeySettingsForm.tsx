@@ -1,4 +1,4 @@
-import { models, modelIds } from '../../../packages/shared/src/models';
+import { models, modelIds } from '@logosai/shared/models';
 import {
   useRef,
   useState,

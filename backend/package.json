@@ -17,6 +17,7 @@
     "cf:whoami": "wrangler whoami"
   },
   "dependencies": {
+    "@logosai/shared": "0.1.0",
     "@sentry/cloudflare": "^10.68.0",
     "better-auth": "^1.6.26",
     "hono": "^4.13.1",
@@ -25,7 +26,6 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260809.1",
     "miniflare": "5.20260801.1-alpha",
-    "typescript": "^5.9.3",
     "vitest": "^4.1.10",
     "wrangler": "^4.120.0"
   }

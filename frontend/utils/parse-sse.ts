@@ -1,6 +1,6 @@
-import type { AiPayloads } from '../../packages/shared/src/ai-events';
+import type { AiPayloads } from '@logosai/shared/ai-events';
 
-export { consumeSseBuffer, parseSseBlock, type ParsedSseEvent } from '../../packages/shared/src/sse';
+export { consumeSseBuffer, parseSseBlock, type ParsedSseEvent } from '@logosai/shared/sse';
 export type StreamStagePayload = AiPayloads['stage'];
 export type StreamChunkPayload = AiPayloads['chunk'];
 export type StreamDonePayload = AiPayloads['done'];

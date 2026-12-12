@@ -18,6 +18,10 @@ Open <http://localhost:5173>. Use `make logs` to follow service output and
 `make down` to stop the stack. Local test account credentials are in
 [`backend/fixtures/local-test-account.json`](./backend/fixtures/local-test-account.json).
 
+For a native checkout, run `npm ci` once at the repository root with Node 22.13+
+(22.x) or 24+. Run `npm run check` for all workspaces. Use `npm run dev -w frontend`
+and `npm run dev -w backend` in separate terminals after setup.
+
 For hot reload, secrets, and deployment, see [Operations](./docs/ops.md).
 
 ## Docs

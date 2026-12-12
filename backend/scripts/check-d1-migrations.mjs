@@ -14,7 +14,7 @@ const REPOSITORY = resolve(PROJECT, '..');
 const MIGRATIONS_PATH = 'backend/migrations';
 const LEGACY_PATH = 'cloudflare/migrations';
 const DATABASE = 'migration-check';
-const WRANGLER = join(PROJECT, 'node_modules/wrangler/bin/wrangler.js');
+const WRANGLER = fileURLToPath(new URL('./bin/wrangler.js', import.meta.resolve('wrangler/package.json')));
 const FIXTURE = fileURLToPath(new URL('../tests/fixtures/migration-baseline.sql', import.meta.url));
 
 function git(...args) {

@@ -1,4 +1,4 @@
-import { MARKER_LINE } from '../../../packages/shared/src/markers';
+import { MARKER_LINE } from '@logosai/shared/markers';
 
 export type CloseReadingBlockKind = 'overview' | 'paragraph' | 'synthesis' | 'untagged';
 

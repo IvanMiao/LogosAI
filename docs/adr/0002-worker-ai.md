@@ -7,8 +7,8 @@
 保留 [ADR 0001](0001-cloud-auth-and-reading-sessions.md) 的同源认证和数据边界。
 Hono 继续负责公开路由、鉴权和错误处理。选段与精读在同一个 Worker 内调用
 TypeScript 模块，使用原生 fetch 访问 Gemini，省去独立 AI 服务和跨服务密钥转发。
-共享代码放在 `packages/shared/src`，由 Vite 和 Wrangler 直接打包，各应用保留原来的
-npm 锁文件。协议见[架构文档](../architecture.md)，切换与回退见[运维文档](../ops.md#worker-ai-cutover)。
+共享代码放在 `packages/shared/src`，由 Vite 和 Wrangler 直接打包，各应用通过 npm workspaces 共用根目录的
+锁文件。协议见[架构文档](../architecture.md)，切换与回退见[运维文档](../ops.md#worker-ai-cutover)。
 
 当前任务以网络等待和文本处理为主。HTTP 流式响应在客户端保持连接期间没有固定的
 总时长上限，CPU、内存和断线仍会限制任务。长推理的实测结果决定能否切换生产流量。
