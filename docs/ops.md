@@ -37,7 +37,9 @@ unconfigured providers automatically.
 ## Deploy
 
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
-`main`. After CI passes on the pushed commit, the production job checks first-parent
+`main`. Both branches require the `frontend` and `backend` checks. The `backend`
+job includes Worker tests and conditional local D1 checks. PRs into `main`
+also require `release-source`. After CI passes on the pushed commit, the production job checks first-parent
 changes since the last successful main push run. Changes to `frontend/`,
 `backend/`, `packages/shared/`, the root manifests or base tsconfig deploy the Worker and assets together.
 A missing baseline triggers a deploy. CI verifies the homepage and
