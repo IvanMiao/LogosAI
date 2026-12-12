@@ -1,6 +1,6 @@
 # ADR 0001: Cloudflare auth and durable reading sessions
 
-- 状态：Accepted
+- 状态：Accepted. [ADR 0002](0002-worker-ai.md) supersedes the Fly.io AI boundary.
 - 日期：2026-08-09
 - 决策者：Product owner + engineering
 - 文档核对：2026-09-19；保留原决策，标明后续并发保护演进
@@ -83,7 +83,7 @@ Positive:
 - Static React assets are globally cached and deploy with the Worker, rather
   than taking an extra request through Fly.io.
 - The AI service remains focused on model orchestration.
-- Route ownership is explicit in `cloudflare/src/app.ts`.
+- Route ownership is explicit in `backend/src/app.ts`.
 - An unavailable Cloudflare sync does not immediately destroy in-browser work.
 - OAuth providers can be added operationally without changing the UI contract.
 

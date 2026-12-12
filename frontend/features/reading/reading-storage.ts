@@ -141,7 +141,7 @@ function normalizeCloseReadingSourceWidth(value: number): number {
 function readLegacyDocument(storageScope?: string): WorkspaceDocument | null {
   try {
     const rawValue = readScopedStorage(LEGACY_DOCUMENT_STORAGE_KEY, storageScope);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : null;
+    const parsedValue: unknown = rawValue ? JSON.parse(rawValue) : null;
     return isWorkspaceDocument(parsedValue) ? parsedValue : null;
   } catch {
     return null;
@@ -170,7 +170,7 @@ export function readStoredDocumentLibrary(
 ): WorkspaceDocumentLibrary {
   try {
     const rawValue = readScopedStorage(DOCUMENT_LIBRARY_STORAGE_KEY, storageScope);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : null;
+    const parsedValue: unknown = rawValue ? JSON.parse(rawValue) : null;
     const storedLibrary = normalizeDocumentLibrary(parsedValue);
     if (storedLibrary) {
       return storedLibrary;
@@ -219,7 +219,7 @@ export function writeStoredDocument(
 export function readStoredReaderPreferences(storageScope?: string): ReaderPreferences {
   try {
     const rawValue = readScopedStorage(READER_PREFERENCES_STORAGE_KEY, storageScope);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : null;
+    const parsedValue: unknown = rawValue ? JSON.parse(rawValue) : null;
     return normalizeReaderPreferences(parsedValue) ?? DEFAULT_READER_PREFERENCES;
   } catch {
     return DEFAULT_READER_PREFERENCES;

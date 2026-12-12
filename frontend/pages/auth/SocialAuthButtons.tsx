@@ -20,13 +20,15 @@ function GoogleIcon(): ReactElement {
   );
 }
 
-export function SocialAuthButtons({
-  callbackURL,
-  onError,
-}: SocialAuthButtonsProps): ReactElement | null {
-  const [config, setConfig] = useState<AuthProviderConfig | null>(null);
-  const [pendingProvider, setPendingProvider] = useState<'google' | 'github' | null>(null);
+const providers = [
+  { id: 'google', name: 'Google', icon: <GoogleIcon /> },
+  { id: 'github', name: 'GitHub', icon: <Github className="h-4 w-4" aria-hidden="true" /> },
+] as const;
 
+type Provider = typeof providers[number];
+
+function useAuthProviderConfig() {
+  const [config, setConfig] = useState<AuthProviderConfig | null>(null);
   useEffect(() => {
     let active = true;
     void getAuthProviderConfig()
@@ -41,13 +43,23 @@ export function SocialAuthButtons({
     };
   }, []);
 
-  const signInWith = async (provider: 'google' | 'github') => {
+  return config;
+}
+
+export function SocialAuthButtons({
+  callbackURL,
+  onError,
+}: SocialAuthButtonsProps): ReactElement | null {
+  const config = useAuthProviderConfig();
+  const [pendingProvider, setPendingProvider] = useState<Provider['id'] | null>(null);
+
+  const signInWith = async ({ id: provider, name }: Provider) => {
     onError('');
     setPendingProvider(provider);
     try {
       const result = await authClient.signIn.social({ provider, callbackURL });
       if (!result.error) return;
-      onError(`Unable to sign in with ${provider === 'google' ? 'Google' : 'GitHub'}. Try again.`);
+      onError(`Unable to sign in with ${name}. Try again.`);
     } catch {
       onError('Unable to reach LogosAI. Check your connection and try again.');
     } finally {
@@ -55,40 +67,27 @@ export function SocialAuthButtons({
     }
   };
 
-  if (!config?.google && !config?.github) {
-    return null;
-  }
+  const available = providers.filter(({ id }) => config?.[id]);
+  if (!available.length) return null;
 
   return (
     <div className="space-y-3">
-      {config.google ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 w-full bg-card"
-          disabled={pendingProvider !== null}
-          onClick={() => void signInWith('google')}
-        >
-          {pendingProvider === 'google'
-            ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-            : <GoogleIcon />}
-          {pendingProvider === 'google' ? 'Opening Google…' : 'Continue with Google'}
-        </Button>
-      ) : null}
-      {config.github ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 w-full bg-card"
-          disabled={pendingProvider !== null}
-          onClick={() => void signInWith('github')}
-        >
-          {pendingProvider === 'github'
-            ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-            : <Github className="h-4 w-4" aria-hidden="true" />}
-          {pendingProvider === 'github' ? 'Opening GitHub…' : 'Continue with GitHub'}
-        </Button>
-      ) : null}
+      {available.map((provider) => {
+        const pending = pendingProvider === provider.id;
+        return (
+          <Button
+            key={provider.id}
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full bg-card"
+            disabled={pendingProvider !== null}
+            onClick={() => void signInWith(provider)}
+          >
+            {pending ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : provider.icon}
+            {pending ? `Opening ${provider.name}…` : `Continue with ${provider.name}`}
+          </Button>
+        );
+      })}
       <div className="flex items-center gap-3" aria-hidden="true">
         <span className="h-0.5 flex-1 bg-border" />
         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">or</span>

@@ -72,7 +72,18 @@ interface MergeContext {
   choice?: ReadingConflictChoice;
 }
 
-function mergeValue<T>(context: MergeContext, key: string, local: T, remote: T, label: string, describe: (value: T) => string): T {
+interface MergeField<T> {
+  key: string;
+  label: string;
+  describe: (value: T) => string;
+}
+
+function mergeValue<T>(
+  context: MergeContext,
+  local: T,
+  remote: T,
+  { key, label, describe }: MergeField<T>,
+): T {
   const localPrint = context.local.parts[key];
   const remotePrint = context.remote.parts[key];
   if (localPrint === remotePrint) return local;
@@ -85,13 +96,18 @@ function mergeValue<T>(context: MergeContext, key: string, local: T, remote: T, 
 }
 
 function mergeEntities<T extends { id: string }>(
-  context: MergeContext, prefix: string, local: T[], remote: T[], describe: (value: T | undefined) => string,
+  context: MergeContext,
+  local: T[],
+  remote: T[],
+  field: MergeField<T | undefined>,
 ): T[] {
   const localMap = new Map(local.map((item) => [item.id, item]));
   const remoteMap = new Map(remote.map((item) => [item.id, item]));
   return [...new Set([...remoteMap.keys(), ...localMap.keys()])].flatMap((id) => {
-    const value = mergeValue(context, `${prefix}:${id}`, localMap.get(id), remoteMap.get(id),
-      prefix === 'artifact' ? 'Note or reading result' : 'Selected passage', describe);
+    const value = mergeValue(context, localMap.get(id), remoteMap.get(id), {
+      ...field,
+      key: `${field.key}:${id}`,
+    });
     return value ? [value] : [];
   });
 }
@@ -112,9 +128,12 @@ function sourceChanged(context: MergeContext): boolean {
 function mergeReadingBody(context: MergeContext, local: Session, remote: Session): Session {
   // A source change can invalidate every offset; never mix passages from different texts.
   if (sourceChanged(context)) return mergeWholeBody(context, local, remote);
-  const anchors = mergeEntities(context, 'anchor', local.anchors, remote.anchors,
-    (anchor) => anchor?.quote ?? 'Deleted');
-  const artifacts = mergeEntities(context, 'artifact', local.artifacts, remote.artifacts, describeArtifact);
+  const anchors = mergeEntities(context, local.anchors, remote.anchors, {
+    key: 'anchor', label: 'Selected passage', describe: (anchor) => anchor?.quote ?? 'Deleted',
+  });
+  const artifacts = mergeEntities(context, local.artifacts, remote.artifacts, {
+    key: 'artifact', label: 'Note or reading result', describe: describeArtifact,
+  });
   if (artifacts.some((artifact) => !anchors.some((anchor) => anchor.id === artifact.anchorId))) {
     return mergeWholeBody(context, local, remote);
   }
@@ -132,14 +151,20 @@ function mergeWholeBody(context: MergeContext, local: Session, remote: Session):
   };
   // Replace any partial passage conflicts with a coherent whole-body choice.
   context.items.splice(0);
-  return mergeValue(bodyContext, 'body', local, remote, 'Reading text and its notes', describeReading);
+  return mergeValue(bodyContext, local, remote, {
+    key: 'body', label: 'Reading text and its notes', describe: describeReading,
+  });
 }
 
 export function mergeReadingSession(local: Session, remote: Session, base?: ReadingBaseline, choice?: ReadingConflictChoice) {
   const context: MergeContext = { base, local: readingBaseline(local), remote: readingBaseline(remote), items: [], choice };
   const body = mergeReadingBody(context, local, remote);
-  const title = mergeValue(context, 'title', local.document.title, remote.document.title, 'Reading title', String);
-  const updatedAt = [local.document.updatedAt, remote.document.updatedAt].sort().slice(-1)[0]!;
+  const title = mergeValue(context, local.document.title, remote.document.title, {
+    key: 'title', label: 'Reading title', describe: String,
+  });
+  const updatedAt = local.document.updatedAt > remote.document.updatedAt
+    ? local.document.updatedAt
+    : remote.document.updatedAt;
   const session = preserveReadingPosition({ ...body, document: { ...body.document, title, updatedAt } }, local);
   return { session, items: context.items };
 }

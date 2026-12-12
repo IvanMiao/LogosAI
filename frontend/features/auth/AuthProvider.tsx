@@ -15,11 +15,8 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps): ReactElement {
   const { data, isPending, refetch } = authClient.useSession();
   const user = data?.user ?? null;
-  const status: AuthStatus = isPending
-    ? 'loading'
-    : user
-      ? 'authenticated'
-      : 'anonymous';
+  const settledStatus = user ? 'authenticated' : 'anonymous';
+  const status: AuthStatus = isPending ? 'loading' : settledStatus;
 
   const refreshSession = useCallback(async () => {
     await refetch();

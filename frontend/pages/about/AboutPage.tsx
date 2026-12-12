@@ -7,7 +7,7 @@ import { cn } from '@/utils/class-name';
 const STACK_GROUPS = [
   { label: 'Frontend', items: ['React', 'Vite', 'TypeScript', 'Tailwind CSS'] },
   { label: 'App & data', items: ['Cloudflare Workers', 'Hono', 'Better Auth', 'D1'] },
-  { label: 'AI backend', items: ['FastAPI', 'Pydantic', 'LangChain', 'Gemini'] },
+  { label: 'AI backend', items: ['TypeScript', 'Zod', 'Gemini API'] },
 ];
 
 function StackBadges(): ReactElement {
@@ -96,7 +96,7 @@ export function AboutPage(): ReactElement {
                 Examines language, nuance, and context.
               </p>
               <p className="max-w-[72ch] text-sm leading-6 text-muted-foreground">
-                Your Gemini key is stored encrypted. The gateway decrypts it only for AI requests.
+                Your Gemini key is stored encrypted. The Worker decrypts it only for AI requests.
                 Sessions sync to your account without end-to-end encryption.
               </p>
             </div>

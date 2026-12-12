@@ -6,8 +6,8 @@ fast, reliable, and simple to evolve.
 ## Now
 
 1. **Architecture consolidation**
-   - Introduce a shared TypeScript package (`packages/shared`) as the single source of truth for domain types, Zod schemas, model registry (removing SQL `CHECK` model migrations), and SSE envelopes.
-   - Evaluate and execute moving the ~1k-line Python AI runner into TypeScript/Hono (removing LangChain and the Fly.io hop after validating Gemini 4 long-thinking SSE stability).
+   - Verify [Worker AI release readiness](ops.md#worker-ai-cutover) with real Gemini streams. Retire Fly only after the rollback window.
+   - Extend the shared TypeScript contracts to reading and workspace snapshots as those interfaces evolve.
    - Deepen the frontend workspace state layer into a unified pure-TS store (`useSyncExternalStore`) to replace the 18-hook chain and `WorkspaceController` prop drilling.
 2. **Explain quality baseline (N3)**
    - Run real-model evals on `docs/evals/workspace_alpha.jsonl` (saving model, prompt version, context policy, output, latency, and manual review notes) instead of structural JSONL checks only.
