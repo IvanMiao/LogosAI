@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defaultModel, modelIds } from '../../../packages/shared/src/models';
+import { defaultModel, modelIds } from '@logosai/shared/models';
 
 const options = {
   user_language: z.string().default('EN'),

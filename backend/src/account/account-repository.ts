@@ -1,4 +1,4 @@
-import { defaultModel, isAnalysisModel } from '../../../packages/shared/src/models';
+import { defaultModel, isAnalysisModel } from '@logosai/shared/models';
 import type { AnalysisModel, StoredUserSettings } from './account-types';
 
 interface UserSettingsRow {

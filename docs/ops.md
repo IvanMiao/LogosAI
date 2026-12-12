@@ -2,15 +2,14 @@
 
 The Cloudflare Worker (`backend/`) is the canonical origin (`https://logosai.ymiao.dev`),
 serving the React SPA via Worker Assets, owning Better Auth + D1, and streaming
-Gemini responses directly. Use Node 22 or later for local development.
+Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
 
 ## Local Worker Setup
 
 ```bash
-npm ci --prefix frontend
-npm run build --prefix frontend
-cd backend
 npm ci
+npm run build
+cd backend
 cp -n .dev.vars.example .dev.vars
 # Set the secrets below before starting Wrangler.
 npm run db:migrate:local
@@ -21,7 +20,7 @@ Populate `.dev.vars` (gitignored) before running:
 - `BETTER_AUTH_SECRET`: >= 32 random bytes
 - `CREDENTIALS_ENCRYPTION_KEY`: exactly 32 random bytes, base64 encoded
 
-Run `npm run dev --prefix frontend` from the repository root in another terminal
+Run `npm run dev -w frontend` from the repository root in another terminal
 for hot reload. Go to `http://localhost:5173`, sign up, and save a Gemini key
 in Settings. The app ignores root `.env` keys. Retain the encryption key when
 reusing an existing local D1 database.
@@ -40,7 +39,7 @@ unconfigured providers automatically.
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
 `main`. After CI passes on the pushed commit, the production job checks first-parent
 changes since the last successful main push run. Changes to `frontend/`,
-`backend/` or `packages/shared/` deploy the Worker and assets together.
+`backend/`, `packages/shared/`, the root manifests or base tsconfig deploy the Worker and assets together.
 A missing baseline triggers a deploy. CI verifies the homepage and
 `/api/health`. A Cloudflare 403 challenge is marked unverified and needs
 an external check. Other failures stop the job without rollback.

@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/cloudflare';
 import { z } from 'zod';
-import type { AiEvent } from '../../../packages/shared/src/ai-events';
-import { detectionModel, models } from '../../../packages/shared/src/models';
+import type { AiEvent } from '@logosai/shared/ai-events';
+import { detectionModel, models } from '@logosai/shared/models';
 import { markerProblem, normalizeMarkers, numberParagraphs, retryInstruction } from './close-reading';
 import { GenerationError, type GeminiClient, type Generation } from './gemini-client';
 import { CORRECTION_SYS_PROMPT, EXAM_SYS_PROMPT, interpretationPrompt } from './prompts';

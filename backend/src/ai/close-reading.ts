@@ -1,4 +1,4 @@
-import { MARKER_LINE } from '../../../packages/shared/src/markers';
+import { MARKER_LINE } from '@logosai/shared/markers';
 
 export function numberParagraphs(paragraphs: string[]): string {
   return paragraphs.map((text, i) => `[[P${i + 1}]]\n${text}`).join('\n\n');

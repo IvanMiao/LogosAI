@@ -1,4 +1,4 @@
-import type { AnalysisModel } from '../../../packages/shared/src/models';
+import type { AnalysisModel } from '@logosai/shared/models';
 
 export type { AnalysisModel };
 

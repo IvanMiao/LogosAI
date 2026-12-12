@@ -1,0 +1,15 @@
+{
+  "name": "@logosai/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ai-events": "./src/ai-events.ts",
+    "./markers": "./src/markers.ts",
+    "./models": "./src/models.ts",
+    "./sse": "./src/sse.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
