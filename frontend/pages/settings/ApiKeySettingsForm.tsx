@@ -24,6 +24,11 @@ interface ApiKeySettingsFormProps {
   settings: UseSettingsPageReturn;
 }
 
+function saveLabel(settings: UseSettingsPageReturn): string {
+  if (settings.isLoading) return 'Loading settings…';
+  return settings.isSaving ? 'Saving settings…' : 'Save settings';
+}
+
 export function ApiKeySettingsForm({
   settings,
 }: ApiKeySettingsFormProps): ReactElement {
@@ -101,9 +106,7 @@ export function ApiKeySettingsForm({
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button className="min-h-11" type="submit" disabled={settings.isLoading || settings.isSaving}>
             <Save className="h-4 w-4" aria-hidden="true" />
-            {settings.isLoading
-              ? 'Loading settings…'
-              : settings.isSaving ? 'Saving settings…' : 'Save settings'}
+            {saveLabel(settings)}
           </Button>
           {settings.hasApiKey ? (
             <Button className="min-h-11" type="button" variant="destructive" onClick={() => setClearConfirmOpen(true)}>
