@@ -1,9 +1,9 @@
 export const models = {
-  'gemini-2.5-flash': { label: 'Gemini 2.5 Flash', temperature: 0.3 },
-  'gemini-2.5-pro': { label: 'Gemini 2.5 Pro', temperature: 0.3 },
-  'gemini-4-argon': { label: 'Gemini 4 Argon', maxOutputTokens: 32768 },
-  'gemini-4-hydrogen': { label: 'Gemini 4 Hydrogen', maxOutputTokens: 65536 },
-  'gemini-4-neon': { label: 'Gemini 4 Neon', maxOutputTokens: 65536 },
+  'gemini-2.5-flash': { label: 'Gemini 2.5 Flash', sampling: { temperature: 0.3 } },
+  'gemini-2.5-pro': { label: 'Gemini 2.5 Pro', sampling: { temperature: 0.3 } },
+  'gemini-4-argon': { label: 'Gemini 4 Argon', sampling: { maxOutputTokens: 32768 } },
+  'gemini-4-hydrogen': { label: 'Gemini 4 Hydrogen', sampling: { maxOutputTokens: 65536 } },
+  'gemini-4-neon': { label: 'Gemini 4 Neon', sampling: { maxOutputTokens: 65536 } },
 } as const;
 
 export type AnalysisModel = keyof typeof models;
