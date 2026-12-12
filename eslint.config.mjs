@@ -40,7 +40,36 @@ export default defineConfig(
     },
   },
   {
-    files: ['frontend/pages/workspace/**/*.{ts,tsx}', 'frontend/client-api/**/*.{ts,tsx}'],
-    rules: { complexity: ['error', 10] },
+    files: ['frontend/**/*.{ts,tsx}', 'backend/src/**/*.ts', 'packages/shared/src/**/*.ts'],
+    ignores: ['**/tests/**', '**/*.config.ts', '**/*.d.ts'],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-shadow': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'warn',
+      'eqeqeq': ['error', 'always', { null: 'ignore' }],
+      'complexity': ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['warn', 4],
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
+      'no-nested-ternary': 'error',
+      'no-else-return': 'error',
+    },
+  },
+  {
+    files: ['frontend/**/*.tsx'],
+    ignores: ['**/tests/**'],
+    rules: {
+      'react-x/no-implicit-key': 'error',
+      'react-x/no-leaked-conditional-rendering': 'error',
+      'react-x/no-unstable-context-value': 'error',
+      'react-x/no-unstable-default-props': 'error',
+      'react-x/no-nested-component-definitions': 'error',
+    },
   },
 );
