@@ -67,7 +67,7 @@ function recoverInterruptedState(state: ArtifactStorageState): ArtifactStorageSt
 export function readStoredArtifacts(storageScope?: string): ArtifactStorageState {
   try {
     const rawValue = readScopedStorage(ARTIFACT_STORAGE_KEY, storageScope);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : null;
+    const parsedValue: unknown = rawValue ? JSON.parse(rawValue) : null;
     if (!isArtifactStorageState(parsedValue)) {
       return EMPTY_ARTIFACT_STORAGE;
     }

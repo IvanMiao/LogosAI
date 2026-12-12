@@ -144,7 +144,7 @@ function handleAnchorEvent(
   if (!state.metadata) callbacks.onMetadata(metadata);
   state.metadata = metadata;
 
-  dispatchAnchorPayload(event.event, payload, metadata, state, callbacks);
+  state.result = dispatchAnchorPayload(event.event, payload, metadata, callbacks);
 }
 
 function dispatchAnchorStage(
@@ -160,9 +160,8 @@ function dispatchAnchorPayload(
   eventName: string,
   payload: AnchorSsePayload,
   metadata: AnchorStreamMetadata,
-  state: AnchorStreamState,
   callbacks: AnchorExplainCallbacks,
-): void {
+): string | null {
   switch (eventName) {
     case 'stage':
       dispatchAnchorStage(payload.stage, metadata, callbacks);
@@ -177,9 +176,9 @@ function dispatchAnchorPayload(
       if (typeof payload.result !== 'string' || !payload.result.trim()) {
         throw new Error('Anchored stream completed without a result');
       }
-      state.result = payload.result;
-      break;
+      return payload.result;
   }
+  return null;
 }
 
 async function readAnchorStream(

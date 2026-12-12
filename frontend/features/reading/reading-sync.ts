@@ -105,19 +105,9 @@ async function savePending(
     await cloud.deleteSession(id, engine.revision(id));
     if (active()) engine.deleted(id);
   }
-  await savePreferences(cloud, engine, pending.preferences, pending.preferencesChanged, active);
-}
-
-async function savePreferences(
-  cloud: CloudWorkspacePort,
-  engine: WorkspaceSyncState,
-  preferences: WorkspacePreferencesPayload,
-  changed: boolean,
-  active: () => boolean,
-): Promise<void> {
-  if (!changed || !active()) return;
-  await cloud.savePreferences(preferences);
-  if (active()) engine.savedPreferences(preferences);
+  if (!pending.preferencesChanged || !active()) return;
+  await cloud.savePreferences(pending.preferences);
+  if (active()) engine.savedPreferences(pending.preferences);
 }
 
 class ReadingSyncController implements ReadingSync {

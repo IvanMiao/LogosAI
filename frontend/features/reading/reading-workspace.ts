@@ -125,9 +125,9 @@ export function updateReaderPreference<Key extends keyof ReaderPreferences>(
   value: ReaderPreferences[Key],
 ): LocalWorkspaceState {
   const current = state.readerPreferences;
-  let readerPreferences = { ...current, [key]: value } as ReaderPreferences;
+  let readerPreferences = { ...current, [key]: value };
   if (key === 'fontFamily' && current.fontLinked) {
-    readerPreferences = { ...readerPreferences, closeReadingFontFamily: value as ReaderPreferences['fontFamily'] };
+    readerPreferences = { ...readerPreferences, closeReadingFontFamily: readerPreferences.fontFamily };
   }
   if (key === 'fontLinked' && value === true) {
     readerPreferences = { ...readerPreferences, closeReadingFontFamily: current.fontFamily };
