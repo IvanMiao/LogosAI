@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/cloudflare';
+import type * as Sentry from '@sentry/cloudflare';
 import type { CloudflareBindings } from '../env';
 
 const FILTERED = '[Filtered]';
