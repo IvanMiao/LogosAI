@@ -16,7 +16,7 @@ make up
 
 Open <http://localhost:5173>. Use `make logs` to follow service output and
 `make down` to stop the stack. Local test account credentials are in
-[`cloudflare/fixtures/local-test-account.json`](./cloudflare/fixtures/local-test-account.json).
+[`backend/fixtures/local-test-account.json`](./backend/fixtures/local-test-account.json).
 
 For hot reload, secrets, and deployment, see [Operations](./docs/ops.md).
 

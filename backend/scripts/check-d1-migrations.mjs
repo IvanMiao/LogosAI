@@ -11,7 +11,8 @@ import { assertMigratedFixture, assertDatabaseConstraints } from '../tests/fixtu
 
 const PROJECT = fileURLToPath(new URL('../', import.meta.url));
 const REPOSITORY = resolve(PROJECT, '..');
-const MIGRATIONS_PATH = 'cloudflare/migrations';
+const MIGRATIONS_PATH = 'backend/migrations';
+const LEGACY_PATH = 'cloudflare/migrations';
 const DATABASE = 'migration-check';
 const WRANGLER = join(PROJECT, 'node_modules/wrangler/bin/wrangler.js');
 const FIXTURE = fileURLToPath(new URL('../tests/fixtures/migration-baseline.sql', import.meta.url));
@@ -28,9 +29,12 @@ function readCurrentMigrations() {
 
 function readBaseMigrations(ref) {
   const commit = git('rev-parse', '--verify', `${ref}^{commit}`);
-  const paths = git('ls-tree', '-r', '--name-only', commit, '--', MIGRATIONS_PATH);
-  return paths.split('\n').filter((path) => path.endsWith('.sql')).sort().map((path) => ({
-    name: path.slice(`${MIGRATIONS_PATH}/`.length),
+  // Releases predating the directory rename still own the same migration history.
+  const paths = git('ls-tree', '-r', '--name-only', commit, '--', MIGRATIONS_PATH, LEGACY_PATH);
+  const files = paths.split('\n').filter((path) => path.endsWith('.sql'));
+  assert.ok(files.length, `No D1 migrations found at baseline ${ref}`);
+  return files.sort().map((path) => ({
+    name: path.replace(/^(backend|cloudflare)\/migrations\//, ''),
     // Do not trim SQL: even whitespace changes to published files are rejected.
     sql: execFileSync('git', ['show', `${commit}:${path}`], { cwd: REPOSITORY, encoding: 'utf8' }),
   }));
