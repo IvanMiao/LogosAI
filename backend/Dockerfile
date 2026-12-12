@@ -1,21 +1,20 @@
-FROM python:3.13-slim
+FROM node:22-bookworm-slim AS dependencies
+WORKDIR /workspace
+COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/
+COPY backend/package.json backend/
+COPY packages/shared/package.json packages/shared/
+RUN npm ci
+COPY tsconfig.base.json ./
+COPY packages/shared/ packages/shared/
 
-WORKDIR /app
+FROM dependencies AS frontend-build
+COPY frontend/ frontend/
+RUN npm run build
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
-COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv export \
-    --format requirements.txt \
-    --frozen \
-    --no-dev \
-    --no-hashes \
-    --no-emit-project \
-    -o requirements.txt
-RUN uv pip install --system --no-cache -r requirements.txt
-
-COPY backend/ ./
-
-EXPOSE 8000
-
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+FROM dependencies
+COPY backend/ backend/
+COPY --from=frontend-build /workspace/frontend/dist /workspace/frontend/dist
+WORKDIR /workspace/backend
+EXPOSE 8787
+CMD ["sh", "./docker-entrypoint.sh"]

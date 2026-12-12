@@ -3,7 +3,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const targets = {
-  fly: ['https://legacy.example.com/health'],
   worker: ['https://app.example.com/', 'https://app.example.com/api/health'],
 };
 

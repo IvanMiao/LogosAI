@@ -5,11 +5,10 @@
 **/__pycache__
 **/.DS_Store
 **/.dev.vars
+**/.dev.vars.local
 **/.wrangler
 **/dist
 **/node_modules
-backend/.venv
-backend/.pytest_cache
 cli
 docs
 L_docs
