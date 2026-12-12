@@ -48,10 +48,8 @@ export function getAnchorMarkStatusById({
   return Object.fromEntries(anchors.map((anchor) => {
     const artifacts = getArtifactsForAnchor(artifactStorage, anchor.id);
     const hasDraft = Boolean(getNoteDraft(artifacts));
-    const status = anchor.id === activeAnchorId
-      ? 'active'
-      : hasDraft ? 'draft' : 'saved';
-    return [anchor.id, status];
+    const inactiveStatus = hasDraft ? 'draft' : 'saved';
+    return [anchor.id, anchor.id === activeAnchorId ? 'active' : inactiveStatus];
   }));
 }
 

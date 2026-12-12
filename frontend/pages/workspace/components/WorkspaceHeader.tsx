@@ -251,23 +251,26 @@ function CloudSyncIndicator({
       title={label}
       className="flex h-10 w-10 items-center justify-center border-2 border-border bg-card"
     >
-      {tone === 'conflict' ? <CloudOff className="h-4 w-4" aria-hidden="true" /> : tone === 'saved'
-        ? <Check className="h-4 w-4" aria-hidden="true" />
-        : <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />}
+      <SyncIcon tone={tone} />
     </span>
   );
+}
+
+function SyncIcon({ tone }: { tone: WorkspaceViewModel['cloudSyncTone'] }): ReactElement {
+  if (tone === 'offline' || tone === 'error' || tone === 'conflict') {
+    return <CloudOff className="h-4 w-4" aria-hidden="true" />;
+  }
+  if (tone === 'saved') return <Check className="h-4 w-4" aria-hidden="true" />;
+  return <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />;
 }
 
 function CompactSyncIndicator({ label, tone }: {
   label: string;
   tone: WorkspaceViewModel['cloudSyncTone'];
 }): ReactElement {
-  const isUnavailable = tone === 'offline' || tone === 'error' || tone === 'conflict';
-  const Icon = isUnavailable ? CloudOff : tone === 'saved' ? Check : LoaderCircle;
-  const isPending = tone === 'saving' || tone === 'loading';
   return (
     <span role="status" aria-label={label} title={label} className="flex h-11 w-5 items-center justify-center text-muted-foreground">
-      <Icon className={cn('h-4 w-4', isPending && 'motion-safe:animate-spin')} aria-hidden="true" />
+      <SyncIcon tone={tone} />
     </span>
   );
 }
