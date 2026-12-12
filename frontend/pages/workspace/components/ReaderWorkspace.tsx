@@ -2,11 +2,10 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { useReaderNavigation } from '../useReaderNavigation';
 import { resolveAnchor } from '@/features/anchors';
 import { parseCloseReadingBlocks } from '@/features/reading/close-reading-blocks';
-import type { AnchorSkill, TextAnchor } from '@/features/anchors';
+import type { TextAnchor } from '@/features/anchors';
 import type { Artifact } from '@/features/artifacts';
-import type { DocumentParagraph } from '@/features/reading/reading-core';
 import type { WorkspaceSessionArtifact } from '../workspace-types';
-import { useWorkspaceViewState, type ExplainOrigin } from '../useWorkspaceViewState';
+import { useWorkspaceViewState, type ReaderLayout } from '../useWorkspaceViewState';
 import { CloseReadingSplitLayout } from './CloseReadingSplitLayout';
 import { HistoryWorkspace } from './HistoryWorkspace';
 import { ReaderToolbar } from './ReaderToolbar';
@@ -36,6 +35,44 @@ function selectCloseReadings(entries: WorkspaceSessionArtifact[], selectedId: st
   return { closeReadingEntries, activeCloseReadingEntry };
 }
 
+function useReaderDeletion(
+  reading: ReaderWorkspaceProps['reading'],
+  actions: ReaderWorkspaceProps['actions'],
+  navigation: ReturnType<typeof useReaderNavigation>,
+  view: ReturnType<typeof useWorkspaceViewState>,
+) {
+  const [deletionTarget, setDeletionTarget] = useState<WorkspaceDeletionTarget | null>(null);
+  const requestDeleteAnchor = (anchor: TextAnchor) => {
+    setDeletionTarget({
+      kind: 'anchor',
+      id: anchor.id,
+      label: anchor.quote,
+      scope: anchor.scope,
+      outputCount: reading.artifactCountByAnchorId[anchor.id] ?? 0,
+    });
+  };
+
+  const requestDeleteArtifact = (artifact: Artifact) => {
+    setDeletionTarget({ kind: 'artifact', id: artifact.id, label: artifact.content || artifact.title });
+  };
+
+  const confirmDeletion = () => {
+    if (deletionTarget) navigation.clearDeletedArtifactAddress(deletionTarget.kind, deletionTarget.id);
+    if (deletionTarget?.kind === 'anchor') actions.deleteAnchor(deletionTarget.id);
+    if (deletionTarget?.kind === 'artifact') actions.deleteArtifact(deletionTarget.id);
+    view.selectCloseReading(null);
+    setDeletionTarget(null);
+  };
+
+  return {
+    target: deletionTarget,
+    requestDeleteAnchor,
+    requestDeleteArtifact,
+    confirm: confirmDeletion,
+    cancel: () => setDeletionTarget(null),
+  };
+}
+
 export function ReaderWorkspace({
   appChrome,
   reading,
@@ -62,34 +99,12 @@ export function ReaderWorkspace({
   const visibleReaderLayout = !isDesktopViewport && view.readerLayout === 'split'
     ? 'source'
     : view.readerLayout;
-  const [deletionTarget, setDeletionTarget] = useState<WorkspaceDeletionTarget | null>(null);
+  const deletion = useReaderDeletion(reading, actions, navigation, view);
   const { closeReadingEntries, activeCloseReadingEntry } = selectCloseReadings(
     reading.sessionArtifacts, view.selectedCloseReadingId,
   );
   const closeReadings = closeReadingEntries.map(({ artifact }) => artifact);
   const closeReadingParagraphNumbers = getCloseReadingParagraphNumbers(activeCloseReadingEntry);
-
-  const requestDeleteAnchor = (anchor: TextAnchor) => {
-    setDeletionTarget({
-      kind: 'anchor',
-      id: anchor.id,
-      label: anchor.quote,
-      scope: anchor.scope,
-      outputCount: reading.artifactCountByAnchorId[anchor.id] ?? 0,
-    });
-  };
-
-  const requestDeleteArtifact = (artifact: Artifact) => {
-    setDeletionTarget({ kind: 'artifact', id: artifact.id, label: artifact.content || artifact.title });
-  };
-
-  const confirmDeletion = () => {
-    if (deletionTarget) navigation.clearDeletedArtifactAddress(deletionTarget.kind, deletionTarget.id);
-    if (deletionTarget?.kind === 'anchor') actions.deleteAnchor(deletionTarget.id);
-    if (deletionTarget?.kind === 'artifact') actions.deleteArtifact(deletionTarget.id);
-    view.selectCloseReading(null);
-    setDeletionTarget(null);
-  };
 
   const selectCloseReading = (artifactId?: string) => {
     const entry = artifactId
@@ -100,30 +115,10 @@ export function ReaderWorkspace({
     }
   };
 
-  const openExplainForAnchor = (anchorId: string, origin: ExplainOrigin) => {
-    actions.setActiveAnchorId(anchorId);
-    view.openExplain(origin, isDesktopViewport ? 'split' : 'analysis');
-  };
-
-  const runPendingSelectionSkill = (skill: AnchorSkill, origin: ExplainOrigin) => {
-    view.openExplain(origin, isDesktopViewport ? 'split' : 'analysis');
-    onRunPendingSelectionSkill(skill);
-  };
-
-  const startPendingSelectionNote = (origin: ExplainOrigin) => {
-    view.openExplain(origin, isDesktopViewport ? 'split' : 'analysis');
-    onStartPendingSelectionNote();
-  };
-
-  const runExplainParagraph = async (
-    paragraph: DocumentParagraph,
-    origin: ExplainOrigin,
-  ) => {
-    view.openExplain(origin, isDesktopViewport ? 'split' : 'analysis');
-    await actions.runExplainParagraph(paragraph);
-  };
-
-  const renderReadingSurface = (origin: ExplainOrigin): ReactElement => (
+  const analysisLayout = isDesktopViewport ? 'split' : 'analysis';
+  const sourceLayout = isDesktopViewport ? 'split' : 'source';
+  const origin = visibleReaderLayout === 'split' ? 'analysis' : 'source';
+  const readingSurface = (
     <ReadingSurface
       activeDocument={reading.activeDocument}
       preferences={reading.readerPreferences}
@@ -135,7 +130,7 @@ export function ReaderWorkspace({
       onShowParagraphReading={(paragraphNumber) => {
         actions.dismissSelectionToolbar();
         navigation.closeExplain();
-        navigation.openLayout(isDesktopViewport ? 'split' : 'analysis');
+        navigation.openLayout(analysisLayout);
         view.revealReadingBlock(paragraphNumber);
       }}
       activeAnchor={locatedAnchor}
@@ -144,10 +139,22 @@ export function ReaderWorkspace({
       selectionToolbarPlacement={reading.selectionToolbarPlacement}
       onShowSelectionActions={actions.showSelectionActions}
       onDismissSelectionToolbar={actions.dismissSelectionToolbar}
-      onRunSkill={(skill) => runPendingSelectionSkill(skill, origin)}
-      onStartNote={() => startPendingSelectionNote(origin)}
-      onSelectAnchor={(anchorId) => openExplainForAnchor(anchorId, origin)}
-      onExplainParagraph={(paragraph) => runExplainParagraph(paragraph, origin)}
+      onRunSkill={(skill) => {
+        view.openExplain(origin, analysisLayout);
+        onRunPendingSelectionSkill(skill);
+      }}
+      onStartNote={() => {
+        view.openExplain(origin, analysisLayout);
+        onStartPendingSelectionNote();
+      }}
+      onSelectAnchor={(anchorId) => {
+        actions.setActiveAnchorId(anchorId);
+        view.openExplain(origin, analysisLayout);
+      }}
+      onExplainParagraph={(paragraph) => {
+        view.openExplain(origin, analysisLayout);
+        return actions.runExplainParagraph(paragraph);
+      }}
     />
   );
 
@@ -174,12 +181,12 @@ export function ReaderWorkspace({
       onShowSource={() => {
         if (!locatedAnchor) return;
         actions.dismissSelectionToolbar();
-        navigation.openLayout(isDesktopViewport ? 'split' : 'source');
+        navigation.openLayout(sourceLayout);
         view.revealSource();
       }}
       onShowParagraph={(paragraphNumber) => {
         actions.dismissSelectionToolbar();
-        navigation.openLayout(isDesktopViewport ? 'split' : 'source');
+        navigation.openLayout(sourceLayout);
         view.revealParagraph(paragraphNumber);
       }}
       onStartCloseReading={startCloseReading}
@@ -187,38 +194,28 @@ export function ReaderWorkspace({
       activeCloseReadingEntry={activeCloseReadingEntry}
       closeReadings={closeReadings}
       selectCloseReading={selectCloseReading}
-      requestDeleteAnchor={requestDeleteAnchor}
-      requestDeleteArtifact={requestDeleteArtifact}
+      requestDeleteAnchor={deletion.requestDeleteAnchor}
+      requestDeleteArtifact={deletion.requestDeleteArtifact}
     />
   );
 
-  let workspaceContent: ReactElement;
-  if (view.destination === 'history') {
-    workspaceContent = (
-      <HistoryWorkspace
-        entries={reading.sessionArtifacts}
-        readingPreferences={reading.readerPreferences}
-        onOpenEntry={(entry) => navigation.openArtifact(entry.artifact.id)}
-        onRequestDeleteArtifact={requestDeleteArtifact}
-      />
-    );
-  } else if (isDesktopViewport && visibleReaderLayout === 'split') {
-    workspaceContent = (
-      <CloseReadingSplitLayout
-        storageScope={reading.activeDocument.id}
-        readingSurface={renderReadingSurface('analysis')}
-        analysisPane={analysisDetail}
-      />
-    );
-  } else if (visibleReaderLayout === 'analysis') {
-    workspaceContent = analysisDetail;
-  } else {
-    workspaceContent = (
-      <ReaderWorkspaceLayout
-        readingSurface={renderReadingSurface('source')}
-      />
-    );
-  }
+  const workspaceContent = (
+    <ReaderContent
+      showHistory={view.destination === 'history'}
+      layout={visibleReaderLayout}
+      documentId={reading.activeDocument.id}
+      history={
+        <HistoryWorkspace
+          entries={reading.sessionArtifacts}
+          readingPreferences={reading.readerPreferences}
+          onOpenEntry={(entry) => navigation.openArtifact(entry.artifact.id)}
+          onRequestDeleteArtifact={deletion.requestDeleteArtifact}
+        />
+      }
+      analysis={analysisDetail}
+      source={readingSurface}
+    />
+  );
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
@@ -256,10 +253,28 @@ export function ReaderWorkspace({
         {workspaceContent}
       </div>
       <WorkspaceDeleteDialog
-        target={deletionTarget}
-        onCancel={() => setDeletionTarget(null)}
-        onConfirm={confirmDeletion}
+        target={deletion.target}
+        onCancel={deletion.cancel}
+        onConfirm={deletion.confirm}
       />
     </div>
   );
+}
+
+interface ReaderContentProps {
+  showHistory: boolean;
+  layout: ReaderLayout;
+  documentId: string;
+  history: ReactElement;
+  analysis: ReactElement;
+  source: ReactElement;
+}
+
+function ReaderContent({ showHistory, layout, documentId, history, analysis, source }: ReaderContentProps) {
+  if (showHistory) return history;
+  if (layout === 'analysis') return analysis;
+  if (layout === 'split') {
+    return <CloseReadingSplitLayout storageScope={documentId} readingSurface={source} analysisPane={analysis} />;
+  }
+  return <ReaderWorkspaceLayout readingSurface={source} />;
 }

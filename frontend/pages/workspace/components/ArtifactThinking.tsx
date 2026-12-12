@@ -11,6 +11,7 @@ export function ArtifactThinking({ artifact }: { artifact: Artifact }) {
   const [expanded, setExpanded] = useState(false);
   const isThinking = artifact.status === 'running' && !artifact.content;
   const latestHeading = getLatestThoughtHeading(formatCloseReadingTags(artifact.thinking ?? ''));
+  const toggleLabel = expanded ? 'Hide thinking' : 'Show thinking';
   const Chevron = expanded ? ChevronDown : ChevronRight;
   if (!artifact.thinking) return null;
 
@@ -24,7 +25,7 @@ export function ArtifactThinking({ artifact }: { artifact: Artifact }) {
       >
         <Chevron className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span className={isThinking ? 'shrink-0 animate-pulse' : 'shrink-0'}>
-          {isThinking ? 'Thinking…' : expanded ? 'Hide thinking' : 'Show thinking'}
+          {isThinking ? 'Thinking…' : toggleLabel}
         </span>{' '}
         {isThinking && latestHeading ? <span className="truncate">{latestHeading}</span> : null}
       </Button>
