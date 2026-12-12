@@ -5,15 +5,15 @@ const schemaDatabase = {
     bind() {
       return this;
     },
-    async all() {
-      return { results: [], meta: { changes: 0 } };
+    all() {
+      return Promise.resolve({ results: [], meta: { changes: 0 } });
     },
   }),
-  async batch() {
-    return [];
+  batch() {
+    return Promise.resolve([]);
   },
-  async exec() {
-    return { count: 0, duration: 0 };
+  exec() {
+    return Promise.resolve({ count: 0, duration: 0 });
   },
 } as unknown as D1Database;
 

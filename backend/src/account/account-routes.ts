@@ -1,7 +1,7 @@
 import { defaultModel, modelIds } from '@logosai/shared/models';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import type { CloudflareApp } from '../env';
+import type { CloudflareApp, CloudflareBindings } from '../env';
 import { ApiError } from '../http/api-error';
 import {
   createSecretHint,
@@ -41,6 +41,24 @@ function toPublicSettings(
   };
 }
 
+async function credentialsForUpdate(env: CloudflareBindings, userId: string, apiKey?: string) {
+  if (apiKey) {
+    const encrypted = await encryptUserSecret(apiKey, env.CREDENTIALS_ENCRYPTION_KEY, userId);
+    return {
+      encryptedApiKey: encrypted.ciphertext,
+      apiKeyIv: encrypted.iv,
+      apiKeyHint: createSecretHint(apiKey),
+    };
+  }
+
+  const current = await findUserSettings(env.LOGOSAI_DB, userId);
+  return {
+    encryptedApiKey: current?.encryptedApiKey ?? null,
+    apiKeyIv: current?.apiKeyIv ?? null,
+    apiKeyHint: current?.apiKeyHint ?? null,
+  };
+}
+
 export const accountRoutes = new Hono<CloudflareApp>();
 
 accountRoutes.get('/settings', async (context) => {
@@ -67,24 +85,12 @@ accountRoutes.put('/settings', async (context) => {
   }
 
   const user = context.get('user');
-  const current = await findUserSettings(context.env.LOGOSAI_DB, user.id);
-  const encrypted = parsed.data.apiKey
-    ? await encryptUserSecret(
-        parsed.data.apiKey,
-        context.env.CREDENTIALS_ENCRYPTION_KEY,
-        user.id,
-      )
-    : null;
-
+  const credentials = await credentialsForUpdate(context.env, user.id, parsed.data.apiKey);
   await saveUserSettings({
     database: context.env.LOGOSAI_DB,
     userId: user.id,
     model: parsed.data.model,
-    encryptedApiKey: encrypted?.ciphertext ?? current?.encryptedApiKey ?? null,
-    apiKeyIv: encrypted?.iv ?? current?.apiKeyIv ?? null,
-    apiKeyHint: parsed.data.apiKey
-      ? createSecretHint(parsed.data.apiKey)
-      : current?.apiKeyHint ?? null,
+    ...credentials,
   });
 
   const saved = await findUserSettings(context.env.LOGOSAI_DB, user.id);
