@@ -1,4 +1,4 @@
-import { defaultModel } from '../../../packages/shared/src/models';
+import { defaultModel } from '@logosai/shared/models';
 import {
   useCallback,
   useEffect,

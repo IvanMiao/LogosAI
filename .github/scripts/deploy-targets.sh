@@ -16,5 +16,5 @@ changed() {
 if [[ -n "$base" ]]; then
   git merge-base --is-ancestor "$base" HEAD
 fi
-worker=$(changed frontend backend packages/shared)
+worker=$(changed frontend backend packages/shared package.json package-lock.json tsconfig.base.json)
 echo "worker=$worker"

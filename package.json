@@ -1,0 +1,17 @@
+{
+  "name": "logosai",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^22.13.0 || >=24" },
+  "workspaces": ["frontend", "backend", "packages/shared"],
+  "scripts": {
+    "lint": "npm run lint -w frontend",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w frontend -w backend",
+    "build": "npm run build -w frontend",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
