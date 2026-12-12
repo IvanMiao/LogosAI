@@ -42,11 +42,10 @@ async function prepare(client: GeminiClient, input: Analysis, emit: Emit): Promi
     }));
     text = corrected || text;
   }
-  const { label: _label, ...sampling } = models[model];
   return {
     model, text,
     system: interpretationPrompt(info.language, user_language, Boolean(paragraphs?.length)),
-    config: { ...sampling, thinkingConfig: { includeThoughts: true } },
+    config: { ...models[model].sampling, thinkingConfig: { includeThoughts: true } },
   };
 }
 

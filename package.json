@@ -2,16 +2,31 @@
   "name": "logosai",
   "private": true,
   "type": "module",
-  "engines": { "node": "^22.13.0 || >=24" },
-  "workspaces": ["frontend", "backend", "packages/shared"],
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/shared"
+  ],
   "scripts": {
-    "lint": "npm run lint -w frontend",
+    "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test -w frontend -w backend",
     "build": "npm run build -w frontend",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "eslint-plugin-react-x": "^5.30.9",
+    "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
+    "globals": "^16.4.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
   }
 }
