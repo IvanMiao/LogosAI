@@ -69,6 +69,10 @@ export function AuthPage({ mode }: AuthPageProps): ReactElement {
             />
           </div>
 
+          <p className="mt-4 text-center font-sans text-xs leading-5 text-muted-foreground [&_a]:font-bold [&_a]:underline [&_a]:underline-offset-2">
+            By continuing, you agree to our <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+            {' '}and acknowledge our <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+          </p>
           <p className="mt-6 text-center font-sans text-sm text-muted-foreground">
             {isSignUp ? 'Already have an account?' : 'New to LogosAI?'}{' '}
             <Link

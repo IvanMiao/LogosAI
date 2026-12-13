@@ -20,6 +20,15 @@ Save a Gemini key in Settings. The app ignores root `.env` keys.
 Leave Google/GitHub OAuth vars empty locally; `/api/public/auth-config` hides
 unconfigured providers automatically.
 
+## Public contact
+
+The public terms and privacy pages link to the feedback form by default.
+Confirm it accepts privacy requests and a return address before launch.
+To publish an email instead, verify that the alias receives mail, set the GitHub
+Actions variable `VITE_CONTACT_EMAIL` to the public alias (for example
+`contact@logosai.ymiao.dev`), then rebuild and deploy the frontend.
+Keep the private forwarding destination out of all Vite variables.
+
 ## Production Resources
 
 - Worker: `logosai-cloud` (`workers_dev: false` in `backend/wrangler.jsonc`)
