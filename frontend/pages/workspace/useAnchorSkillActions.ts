@@ -1,3 +1,5 @@
+import { exceedsRowBudget } from '@/features/reading/reading-capacity';
+import { ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
 import { useCallback } from 'react';
 import { runAnchorSkill } from '@/client-api/anchor-api';
 import { streamAnalysis } from '@/client-api/analysis-api';
@@ -63,6 +65,7 @@ export function useAnchorSkillActions({
     text: string,
     title: string,
   ) => {
+    if (exceedsRowBudget(anchor.quote, anchor.normalizedQuote)) return setActionError(ROW_SIZE_ERROR);
     activateAnchor(anchor);
     if (!hasApiKey) return;
     setActionError('');
@@ -86,6 +89,7 @@ export function useAnchorSkillActions({
 
   const runAnchorSkillForAnchor = useCallback(async (anchor: TextAnchor, skill: AnchorSkill) => {
     if (!activeDocument) return;
+    if (exceedsRowBudget(anchor.quote, anchor.normalizedQuote)) return setActionError(ROW_SIZE_ERROR);
     activateAnchor(anchor);
     const artifact = ARTIFACT_BY_SKILL[skill];
     if (!hasApiKey) return;
