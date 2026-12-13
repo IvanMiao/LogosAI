@@ -1,16 +1,8 @@
-export type DocumentSourceType = 'paste' | 'file' | 'history';
-export type ReaderFontFamily = 'serif' | 'sans' | 'mono';
-export type AnalysisLanguage = 'zh' | 'en' | 'fr' | 'de' | 'es' | 'it' | 'ja';
-
-export interface WorkspaceDocument {
-  id: string;
-  title: string;
-  text: string;
-  sourceType: DocumentSourceType;
-  createdAt: string;
-  updatedAt: string;
-  lastOpenedAt?: string;
-}
+import type { ReadingDocument as WorkspaceDocument } from '@logosai/shared/reading';
+export type {
+  DocumentSourceType, ReaderFontFamily, AnalysisLanguage, ReaderPreferences,
+  ReadingDocument as WorkspaceDocument,
+} from '@logosai/shared/reading';
 
 export interface WorkspaceDocumentLibrary {
   activeDocumentId: string | null;
@@ -20,13 +12,4 @@ export interface WorkspaceDocumentLibrary {
 export interface ReadingSessionStats {
   selectionCount: number;
   entryCount: number;
-}
-
-export interface ReaderPreferences {
-  fontFamily: ReaderFontFamily;
-  closeReadingFontFamily: ReaderFontFamily;
-  fontLinked: boolean;
-  fontSize: number;
-  lineSpacing: number;
-  lineWidth: number;
 }

@@ -29,7 +29,7 @@ Cloudflare Worker (Hono — logosai.ymiao.dev)
   └─ authenticated AI routes ──► TypeScript pipeline ─► @google/genai ─► Gemini API
 ```
 
-The frontend and Worker import model definitions, SSE types and marker parsing
+The frontend and Worker import reading and workspace contracts, model definitions, SSE types and marker parsing
 from `packages/shared/src/`. [ADR 0001](adr/0001-cloud-auth-and-reading-sessions.md)
 records the original auth and storage boundary. [ADR 0002](adr/0002-worker-ai.md)
 covers the AI migration and future Python compute options.

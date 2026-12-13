@@ -1,4 +1,5 @@
-import type { AnchorStorageState, TextAnchor } from './anchor-types';
+import { isReadingAnchor as isTextAnchor } from '@logosai/shared/reading-guards';
+import type { AnchorStorageState } from './anchor-types';
 import { readScopedStorage, writeScopedStorage } from '@/utils/scoped-storage';
 
 const ANCHOR_STORAGE_KEY = 'logosai.workspace.anchors:v1';
@@ -11,24 +12,6 @@ const EMPTY_ANCHOR_STORAGE: AnchorStorageState = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
-}
-
-function isTextAnchor(value: unknown): value is TextAnchor {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.id === 'string'
-    && typeof value.documentId === 'string'
-    && typeof value.scope === 'string'
-    && typeof value.quote === 'string'
-    && typeof value.normalizedQuote === 'string'
-    && typeof value.quoteHash === 'string'
-    && typeof value.startOffset === 'number'
-    && typeof value.endOffset === 'number'
-    && typeof value.createdAt === 'string'
-  );
 }
 
 function isAnchorStorageState(value: unknown): value is AnchorStorageState {
