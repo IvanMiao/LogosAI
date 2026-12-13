@@ -47,6 +47,12 @@ export function SettingsPage({ settings }: SettingsPageProps): ReactElement {
               </div>
             </div>
             <ApiKeySettingsForm settings={settings} />
+            <p className="mt-4 max-w-[70ch] font-sans text-sm leading-6 text-muted-foreground">
+              Gemini receives the full text even when you select a passage. Google may charge for API usage.{' '}
+              <a href="/privacy#ai-processing" target="_blank" rel="noopener noreferrer" className="font-bold text-link underline underline-offset-2">
+                How AI processing works
+              </a>
+            </p>
           </section>
         </CardContent>
       </Card>
