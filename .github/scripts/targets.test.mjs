@@ -21,6 +21,7 @@ test('CI targets fail safe and deploy changes since the last successful release'
   git('config', 'user.name', 'CI');
   git('config', 'user.email', 'ci@example.invalid');
   mkdirSync(join(cwd, 'backend/migrations'), { recursive: true });
+  mkdirSync(join(cwd, 'docs/evals'), { recursive: true });
   const base = commit('backend/app.ts', 'a');
   const docs = commit('README.md', 'docs');
   assert.match(target('check', base), /checks=false\nmigrations=false/);
@@ -30,6 +31,8 @@ test('CI targets fail safe and deploy changes since the last successful release'
   commit('backend/app.ts', 'b');
   assert.match(target('check', docs), /checks=true\nmigrations=false/);
   const reverted = commit('backend/app.ts', 'a');
+  commit('docs/evals/example.jsonl', '{}');
+  assert.match(target('check', reverted), /checks=true/);
   assert.equal(target('deploy', docs), 'worker=true');
   commit('backend/migrations/0001_test.sql', 'SELECT 1;');
   assert.match(target('check', reverted), /checks=true\nmigrations=true/);

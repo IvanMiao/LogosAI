@@ -10,7 +10,7 @@ if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git rev-parse --verify "${base}^{com
 fi
 
 echo "base=$base"
-if git diff --quiet "$base" HEAD -- . ':(exclude)docs/**' ':(exclude)README.md' ':(exclude)AGENTS.md'; then
+if git diff --quiet "$base" HEAD -- . ':(exclude,glob)docs/**/*.md' ':(exclude)README.md' ':(exclude)AGENTS.md'; then
   echo 'checks=false'
   echo 'migrations=false'
   exit 0
