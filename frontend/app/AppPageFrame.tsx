@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Header } from '@/components/Header';
-import { SiteFooter } from '@/components/SiteFooter';
 
 interface AppPageFrameProps {
   children: ReactNode;
@@ -18,7 +17,6 @@ export function AppPageFrame({ children }: AppPageFrameProps) {
         >
           {children}
         </main>
-        <SiteFooter source="app_chrome" />
       </div>
     </div>
   );
