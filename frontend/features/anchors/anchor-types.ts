@@ -1,17 +1,6 @@
-export type AnchorScope = 'document' | 'paragraph' | 'selection';
+import type { ReadingAnchor as TextAnchor } from '@logosai/shared/reading';
+export type { AnchorScope, ReadingAnchor as TextAnchor } from '@logosai/shared/reading';
 export type AnchorSkill = 'explain' | 'translate' | 'vocab';
-
-export interface TextAnchor {
-  id: string;
-  documentId: string;
-  scope: AnchorScope;
-  quote: string;
-  normalizedQuote: string;
-  quoteHash: string;
-  startOffset: number;
-  endOffset: number;
-  createdAt: string;
-}
 
 export interface ResolvedAnchor {
   startOffset: number;

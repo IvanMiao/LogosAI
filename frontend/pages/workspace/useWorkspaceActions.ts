@@ -45,7 +45,7 @@ export function useWorkspaceActions({
   const confirmSelection = selection.confirmPendingSelection;
   const activateSelectionAnchor = selection.activateAnchor;
   const confirmPendingSelection = useCallback(() => {
-    const anchor = confirmSelection();
+    const anchor = confirmSelection(setWorkspaceActionError);
     if (anchor) resetSelectedArtifact();
     return anchor;
   }, [confirmSelection, resetSelectedArtifact]);

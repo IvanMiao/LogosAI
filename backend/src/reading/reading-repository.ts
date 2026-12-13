@@ -10,7 +10,7 @@ import type {
   ReadingDocument,
   ReadingSessionSnapshot,
   StoredReadingSession,
-} from './reading-types';
+} from '@logosai/shared/reading';
 
 interface SessionRow {
   id: string;
