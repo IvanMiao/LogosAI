@@ -1,3 +1,4 @@
+import { isReadingDocument as isWorkspaceDocument } from '@logosai/shared/reading-guards';
 import type {
   AnalysisLanguage,
   ReaderFontFamily,
@@ -34,22 +35,6 @@ export const DEFAULT_READER_PREFERENCES: ReaderPreferences = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isWorkspaceDocument(value: unknown): value is WorkspaceDocument {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.id === 'string'
-    && typeof value.title === 'string'
-    && typeof value.text === 'string'
-    && typeof value.sourceType === 'string'
-    && typeof value.createdAt === 'string'
-    && typeof value.updatedAt === 'string'
-    && (value.lastOpenedAt === undefined || typeof value.lastOpenedAt === 'string')
-  );
 }
 
 function normalizeDocumentLibrary(value: unknown): WorkspaceDocumentLibrary | null {

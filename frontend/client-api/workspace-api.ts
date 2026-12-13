@@ -1,3 +1,4 @@
+import { isCloudWorkspace, isSessionReceipt, isPreferencesResponse } from '@logosai/shared/reading-guards';
 import type {
   CloudWorkspaceState,
   ReadingSessionSnapshot,
@@ -6,19 +7,25 @@ import type {
 import type { CloudWorkspacePort } from '@/features/reading/reading-sync';
 import { requestCloudEmpty, requestCloudJson } from './cloud-api';
 
-export function getCloudWorkspace(): Promise<CloudWorkspaceState> {
-  return requestCloudJson<CloudWorkspaceState>('/api/workspace');
+function validated<T>(body: unknown, guard: (value: unknown) => value is T): T {
+  if (!guard(body)) throw new Error('Invalid workspace response. Retry cloud sync.');
+  return body;
 }
 
-export function saveCloudReadingSession(
+export async function getCloudWorkspace(): Promise<CloudWorkspaceState> {
+  return validated(await requestCloudJson<unknown>('/api/workspace'), isCloudWorkspace);
+}
+
+export async function saveCloudReadingSession(
   snapshot: ReadingSessionSnapshot,
   revision: number,
 ): Promise<{ revision: number; syncedAt: string }> {
-  return requestCloudJson(`/api/reading-sessions/${encodeURIComponent(snapshot.document.id)}`, {
+  const body = await requestCloudJson<unknown>(`/api/reading-sessions/${encodeURIComponent(snapshot.document.id)}`, {
     method: 'PUT',
     headers: { 'If-Match': `"${revision}"` },
     body: JSON.stringify(snapshot),
   });
+  return validated(body, isSessionReceipt);
 }
 
 export function deleteCloudReadingSession(sessionId: string, revision: number): Promise<void> {
@@ -28,13 +35,14 @@ export function deleteCloudReadingSession(sessionId: string, revision: number): 
   );
 }
 
-export function saveCloudWorkspacePreferences(
+export async function saveCloudWorkspacePreferences(
   preferences: WorkspacePreferencesPayload,
 ): Promise<{ preferences: WorkspacePreferencesPayload }> {
-  return requestCloudJson('/api/workspace/preferences', {
+  const body = await requestCloudJson<unknown>('/api/workspace/preferences', {
     method: 'PUT',
     body: JSON.stringify(preferences),
   });
+  return validated(body, isPreferencesResponse);
 }
 
 export const httpCloudWorkspace: CloudWorkspacePort = {
