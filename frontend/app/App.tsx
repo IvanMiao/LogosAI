@@ -7,6 +7,8 @@ import { AppLayout } from './AppLayout';
 import { AppPageFrame } from './AppPageFrame';
 import { RouteAccessibility } from './RouteAccessibility';
 
+const PrivacyPage = lazy(() => import('@/pages/legal/PrivacyPage'));
+const TermsPage = lazy(() => import('@/pages/legal/TermsPage'));
 const AuthPage = lazy(async () => {
   const module = await import('@/pages/auth');
   return { default: module.AuthPage };
@@ -53,6 +55,8 @@ export function App() {
       <Suspense fallback={<RouteLoadingState />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<AuthPage mode="sign-in" />} />
           <Route path="/register" element={<AuthPage mode="sign-up" />} />
           <Route element={<RequireAuth />}>
