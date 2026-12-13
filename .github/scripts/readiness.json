@@ -1,0 +1,7 @@
+{
+  "name": "logosai-readiness-check",
+  "compatibility_date": "2026-08-08",
+  "services": [
+    { "binding": "PRODUCTION", "service": "logosai-cloud", "remote": true }
+  ]
+}

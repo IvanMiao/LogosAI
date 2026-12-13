@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inspect } from './check-health.mjs';
+import { readFileSync } from 'node:fs';
+import { inspect, verifyReadiness } from './check-health.mjs';
 
 const site = new URL('https://logosai.ymiao.dev/');
 const worker = new URL('/api/health', site);
@@ -37,4 +38,49 @@ test('readiness must verify the requested release even when public probes are ch
   assert.equal(await inspect(ready, ok(), 'new'), 'healthy');
   const html = new Response('<div id="root"></div>', { headers: { 'Content-Type': 'text/html' } });
   await assert.rejects(inspect(site, html, 'new'), /Stale HTML/);
+});
+
+const credentials = { PROBE_TOKEN: 'test-token', GITHUB_SHA: 'new' };
+
+test('readiness reaches the deployed service even when both public checks are challenged', async t => {
+  const challenge = () => new Response(null, { status: 403, headers: { 'cf-mitigated': 'challenge' } });
+  const publicFetch = t.mock.method(globalThis, 'fetch', challenge);
+  for (const url of [site, worker]) {
+    assert.equal(await inspect(url, await fetch(url), 'new'), 'unverified');
+  }
+
+  const dispose = t.mock.fn();
+  const connect = async ({ configPath }) => {
+    const config = JSON.parse(readFileSync(configPath, 'utf8'));
+    assert.deepEqual(config.services, [{ binding: 'PRODUCTION', service: 'logosai-cloud', remote: true }]);
+    const production = {
+      async fetch(address, options) {
+        assert.equal(address, 'https://logosai.ymiao.dev/api/ready');
+        assert.equal(options.headers.Authorization, 'Bearer test-token');
+        assert.equal(options.redirect, 'manual');
+        return Response.json({ status: 'ok', release: 'new' });
+      },
+    };
+    return { env: { PRODUCTION: production }, dispose };
+  };
+  assert.equal(await verifyReadiness(credentials, connect), 'healthy');
+  assert.equal(publicFetch.mock.callCount(), 2);
+  assert.equal(dispose.mock.callCount(), 1);
+});
+
+test('readiness fails closed on missing credentials, connection errors and unhealthy releases', async t => {
+  const unavailable = async () => { throw new Error('Binding unavailable'); };
+  await assert.rejects(verifyReadiness({}, unavailable), /Missing probe token/);
+  await assert.rejects(verifyReadiness(credentials, unavailable), /Binding unavailable/);
+
+  for (const response of [
+    Response.json({ status: 'ok', release: 'old' }),
+    new Response(null, { status: 503 }),
+    new Response(null, { status: 403, headers: { 'cf-mitigated': 'challenge' } }),
+  ]) {
+    const dispose = t.mock.fn();
+    const connect = async () => ({ env: { PRODUCTION: { fetch: async () => response } }, dispose });
+    await assert.rejects(verifyReadiness(credentials, connect), /release|503|challenge/);
+    assert.equal(dispose.mock.callCount(), 1);
+  }
 });
