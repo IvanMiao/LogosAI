@@ -57,8 +57,17 @@ describe('semantic reading position', () => {
     expect(parseReadingPosition({ ...saved, blockIndex: 0.5 })).toBeNull();
   });
 
-  it('cancels delayed font restoration after user interaction and saves before unmount', async () => {
+  it('cancels delayed font restoration after user interaction and saves before unmount', async ({ onTestFinished }) => {
     vi.useFakeTimers();
+    let finishLoading!: () => void;
+    const ready = new Promise<void>((resolve) => { finishLoading = resolve; });
+    const fonts = Object.getOwnPropertyDescriptor(document, 'fonts');
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
+    onTestFinished(() => {
+      if (fonts) Object.defineProperty(document, 'fonts', fonts);
+      else Reflect.deleteProperty(document, 'fonts');
+    });
+
     const { pane } = createPane();
     const store = createReadingViewStore('reader', vi.fn());
     pane.scrollTop = 250;
@@ -69,6 +78,8 @@ describe('semantic reading position', () => {
     pane.dispatchEvent(new Event('wheel'));
     pane.scrollTop = 80;
     pane.dispatchEvent(new Event('scroll'));
+    finishLoading();
+    await ready;
     await vi.advanceTimersByTimeAsync(20);
     expect(pane.scrollTop).toBe(80);
     disconnect();
