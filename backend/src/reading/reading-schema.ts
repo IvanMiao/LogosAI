@@ -1,4 +1,10 @@
+import { documentSourceTypes, anchorScopes, artifactTypes, artifactStatuses } from '@logosai/shared/reading';
 import { z } from 'zod';
+import { MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
+
+const encoder = new TextEncoder();
+const bytes = (value: string) => encoder.encode(value).byteLength;
+const rowText = z.string().refine(value => bytes(value) <= MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR);
 
 const IsoDateSchema = z.string().datetime({ offset: true });
 const IdSchema = z.string().trim().min(1).max(240);
@@ -7,8 +13,8 @@ const ReadingDocumentSchema = z
   .object({
     id: IdSchema,
     title: z.string().trim().min(1).max(160),
-    text: z.string().min(1).max(2_000_000),
-    sourceType: z.enum(['paste', 'file', 'history']),
+    text: rowText.min(1),
+    sourceType: z.enum(documentSourceTypes),
     createdAt: IsoDateSchema,
     updatedAt: IsoDateSchema,
     lastOpenedAt: IsoDateSchema.optional(),
@@ -19,15 +25,16 @@ const ReadingAnchorSchema = z
   .object({
     id: IdSchema,
     documentId: IdSchema,
-    scope: z.enum(['document', 'paragraph', 'selection']),
-    quote: z.string().min(1).max(2_000_000),
-    normalizedQuote: z.string().max(2_000_000),
+    scope: z.enum(anchorScopes),
+    quote: z.string().min(1),
+    normalizedQuote: z.string(),
     quoteHash: z.string().min(1).max(128),
     startOffset: z.number().int().nonnegative(),
     endOffset: z.number().int().positive(),
     createdAt: IsoDateSchema,
   })
   .strict()
+  .refine(anchor => bytes(anchor.quote) + bytes(anchor.normalizedQuote) <= MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR)
   .refine((anchor) => anchor.endOffset > anchor.startOffset, {
     message: 'Anchor end offset must follow its start offset.',
   });
@@ -37,16 +44,10 @@ const ReadingArtifactSchema = z
     id: IdSchema,
     documentId: IdSchema,
     anchorId: IdSchema,
-    type: z.enum([
-      'note',
-      'explanation',
-      'translation',
-      'vocabulary',
-      'close_read',
-    ]),
+    type: z.enum(artifactTypes),
     title: z.string().trim().min(1).max(160),
-    content: z.string().max(2_000_000),
-    status: z.enum(['draft', 'running', 'stopped', 'failed', 'complete']),
+    content: rowText,
+    status: z.enum(artifactStatuses),
     createdAt: IsoDateSchema,
     updatedAt: IsoDateSchema,
     requestId: z.string().max(240).optional(),

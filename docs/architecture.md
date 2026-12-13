@@ -29,7 +29,7 @@ Cloudflare Worker (Hono — logosai.ymiao.dev)
   └─ authenticated AI routes ──► TypeScript pipeline ─► @google/genai ─► Gemini API
 ```
 
-The frontend and Worker import model definitions, SSE types and marker parsing
+The frontend and Worker import reading and workspace contracts, model definitions, SSE types and marker parsing
 from `packages/shared/src/`. [ADR 0001](adr/0001-cloud-auth-and-reading-sessions.md)
 records the original auth and storage boundary. [ADR 0002](adr/0002-worker-ai.md)
 covers the AI migration and future Python compute options.
@@ -59,6 +59,8 @@ with no visible text gets one non-streaming fallback. After a structural retry,
 the second close reading is returned even if the markers remain imperfect.
 
 ## Data, Sync & Privacy Invariants
+
+Reading session PUTs allow 8,000,000 bytes of JSON. Document text, each artifact body and each combined raw and normalized quote have separate 1,980,000-byte UTF-8 budgets. This leaves space for D1 row metadata. Oversize writes return 413 before persistence.
 
 - **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. The Worker decrypts the key for the current request only.
 - **Storage & telemetry:** Source texts and notes rely on Cloudflare platform encryption at rest (not E2E). Sentry strips source text, notes, prompts, credentials, cookies, query strings, and user identity. Worker AI spans record stage, model and first-token timing. Prompt and response capture is disabled.

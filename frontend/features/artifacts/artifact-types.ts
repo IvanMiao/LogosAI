@@ -1,20 +1,9 @@
-export type ArtifactType = 'note' | 'explanation' | 'translation' | 'vocabulary' | 'close_read';
-export type ArtifactStatus = 'draft' | 'running' | 'stopped' | 'failed' | 'complete';
+import type { ReadingArtifact, ArtifactStatus } from '@logosai/shared/reading';
+import type { AnalysisStreamStage } from '@/types';
+export type { ArtifactType, ArtifactStatus } from '@logosai/shared/reading';
 
-export interface Artifact {
-  id: string;
-  documentId: string;
-  anchorId: string;
-  type: ArtifactType;
-  title: string;
-  content: string;
+export interface Artifact extends ReadingArtifact {
   thinking?: string;
-  status: ArtifactStatus;
-  createdAt: string;
-  updatedAt: string;
-  requestId?: string;
-  traceId?: string;
-  errorMessage?: string;
   stage?: AnalysisStreamStage;
 }
 
@@ -35,4 +24,3 @@ export interface ArtifactStorageState {
   artifactsByAnchorId: Record<string, Artifact[]>;
   tasksByRequestId: Record<string, ArtifactTask>;
 }
-import type { AnalysisStreamStage } from '@/types';

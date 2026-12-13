@@ -1,0 +1,28 @@
+name: Prepare checks
+description: Determine required checks and install dependencies for code changes
+outputs:
+  checks:
+    description: Run workspace checks
+    value: ${{ steps.targets.outputs.checks }}
+  migrations:
+    description: Run local D1 checks
+    value: ${{ steps.targets.outputs.migrations }}
+  base:
+    description: Migration history baseline
+    value: ${{ steps.targets.outputs.base }}
+runs:
+  using: composite
+  steps:
+    - id: targets
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      run: bash .github/scripts/check-targets.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      if: steps.targets.outputs.checks == 'true'
+      with:
+        node-version: '22'
+        cache: npm
+    - run: npm ci
+      shell: bash
+      if: steps.targets.outputs.checks == 'true'
