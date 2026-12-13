@@ -1,3 +1,5 @@
+import { exceedsRowBudget } from '@/features/reading/reading-capacity';
+import { ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
 import { useCallback, useState } from 'react';
 import {
   createAnchorFromSelection,
@@ -32,7 +34,7 @@ interface ReadingSelection {
   ) => void;
   dismissSelectionToolbar: () => void;
   resetSelectionState: () => void;
-  confirmPendingSelection: () => TextAnchor | null;
+  confirmPendingSelection: (onError: (message: string) => void) => TextAnchor | null;
   setActiveAnchorId: (anchorId: string) => boolean;
   clearActiveAnchor: () => void;
   activateAnchor: (anchor: TextAnchor) => void;
@@ -64,7 +66,7 @@ export function useReadingSelection({
     setSelectionToolbarPlacement(null);
   }, []);
 
-  const confirmPendingSelection = useCallback((): TextAnchor | null => {
+  const confirmPendingSelection = useCallback((onError: (message: string) => void): TextAnchor | null => {
     if (!activeDocument || !pendingSelection) return null;
     const anchor = createAnchorFromSelection({
       documentId: activeDocument.id,
@@ -74,6 +76,11 @@ export function useReadingSelection({
       endOffset: pendingSelection.endOffset,
     });
     if (!anchor) return null;
+    if (exceedsRowBudget(anchor.quote, anchor.normalizedQuote)) {
+      onError(ROW_SIZE_ERROR);
+      return null;
+    }
+    onError('');
     commit((current) => activateWorkspaceAnchor(current, anchor));
     dismissSelectionToolbar();
     return anchor;

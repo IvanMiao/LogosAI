@@ -1,3 +1,7 @@
+import { Hono } from 'hono';
+import { handleApiError } from '../src/http/error-response';
+import type { CloudflareApp } from '../src/env';
+import { readingRoutes } from '../src/reading/reading-routes';
 import { describe, expect, it } from 'vitest';
 import { ReadingSessionSnapshotSchema } from '../src/reading/reading-schema';
 
@@ -50,4 +54,34 @@ describe('reading session validation', () => {
 
     expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
   });
+});
+
+it('reserves D1 row overhead and measures UTF-8 bytes including both quote columns', () => {
+  const snapshot = createSnapshot();
+  snapshot.document.text = '读'.repeat(660_000);
+  expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(true);
+  snapshot.document.text += 'a';
+  expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
+  snapshot.document.text = 'ok';
+  snapshot.anchors[0].quote = '字'.repeat(340_000);
+  snapshot.anchors[0].normalizedQuote = snapshot.anchors[0].quote;
+  expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
+  snapshot.anchors[0].normalizedQuote = 'ok';
+  snapshot.artifacts[0].content = '😀'.repeat(500_000);
+  expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
+});
+
+it('returns actionable 413 errors before persistence, including for streamed input', async () => {
+  const app = new Hono<CloudflareApp>().route('/', readingRoutes).onError(handleApiError);
+  const put = (body: string) => app.request('/document-1', {
+    method: 'PUT', headers: { 'If-Match': '"0"' }, body,
+  });
+  const snapshot = createSnapshot();
+  snapshot.document.text = '读'.repeat(700_000);
+  const row = await put(JSON.stringify(snapshot));
+  expect(row.status).toBe(413);
+  expect(await row.json()).toMatchObject({ code: 'READING_ROW_TOO_LARGE' });
+  const session = await put('a'.repeat(8_000_001));
+  expect(session.status).toBe(413);
+  expect(await session.json()).toMatchObject({ code: 'SESSION_TOO_LARGE' });
 });

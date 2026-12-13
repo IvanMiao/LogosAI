@@ -1,4 +1,6 @@
 export interface CloudflareBindings {
+  RELEASE_SHA?: string;
+  PROBE_DIGEST?: string;
   LOGOSAI_DB: D1Database;
   ASSETS: Fetcher;
   BETTER_AUTH_URL: string;

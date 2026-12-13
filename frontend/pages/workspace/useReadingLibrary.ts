@@ -1,3 +1,5 @@
+import { exceedsRowBudget } from '@/features/reading/reading-capacity';
+import { ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
 import { useCallback, useMemo, useState } from 'react';
 import type { WorkspaceDocument } from '@/features/reading';
 import {
@@ -41,9 +43,13 @@ export function useReadingLibrary(store: ReadingWorkspaceStore): ReadingLibrary 
   const activeDocument = getActiveDocument(documentLibrary);
   const documents = useMemo(() => listLibraryDocuments(documentLibrary), [documentLibrary]);
 
-  const addDocument = useCallback((document: WorkspaceDocument): boolean => (
-    commit((current) => addWorkspaceDocument(current, document))
-  ), [commit]);
+  const addDocument = useCallback((document: WorkspaceDocument): boolean => {
+    if (exceedsRowBudget(document.text)) {
+      setImportState(current => ({ ...current, importError: ROW_SIZE_ERROR }));
+      return false;
+    }
+    return commit((current) => addWorkspaceDocument(current, document));
+  }, [commit]);
 
   const setPasteText = useCallback((text: string) => {
     setImportState((current) => ({ ...current, pasteText: text, importError: '' }));

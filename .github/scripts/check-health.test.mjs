@@ -27,3 +27,14 @@ test('requires a healthy JSON response or the application shell', async () => {
     await assert.rejects(inspect(target, html('Not found')));
   }
 });
+
+test('readiness must verify the requested release even when public probes are challenged', async () => {
+  const ready = new URL('/api/ready', site);
+  const challenge = new Response(null, { status: 403, headers: { 'cf-mitigated': 'challenge' } });
+  await assert.rejects(inspect(ready, challenge, 'new'), /challenge/);
+  const ok = () => Response.json({ status: 'ok', release: 'new' });
+  await assert.rejects(inspect(ready, ok(), 'old'), /release/);
+  assert.equal(await inspect(ready, ok(), 'new'), 'healthy');
+  const html = new Response('<div id="root"></div>', { headers: { 'Content-Type': 'text/html' } });
+  await assert.rejects(inspect(site, html, 'new'), /Stale HTML/);
+});
