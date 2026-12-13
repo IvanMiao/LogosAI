@@ -11,6 +11,9 @@
     "packages/shared"
   ],
   "scripts": {
+    "setup": "node tooling/setup-local.mjs && npm run build && npm run db:migrate:local -w backend",
+    "dev": "node tooling/dev.mjs",
+    "check:fast": "eslint . --cache --cache-location node_modules/.cache/logosai-eslint && npm run typecheck && npm test -w frontend -- reading-capacity reading-session-merge && npm test -w backend -- reading-schema health",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test:tooling && npm test -w frontend -w backend",
@@ -18,7 +21,7 @@
     "build": "npm run build -w frontend",
     "check:frontend": "npm run lint && npm run typecheck -w packages/shared -w frontend && npm test -w frontend && npm run build",
     "check:backend": "npm run test:tooling && npm run typecheck -w backend && npm test -w backend",
-    "check:db": "npm run test:db:migrations -w backend",
+    "check:db": "npm run test:db:migrations -w backend --",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "lint:fix": "eslint . --fix"
   },
