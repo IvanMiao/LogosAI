@@ -1,4 +1,4 @@
-import type { ReadingAnchor, ReadingArtifact, ReadingSessionSnapshot } from './reading-types';
+import type { ReadingAnchor, ReadingArtifact, ReadingSessionSnapshot } from '@logosai/shared/reading';
 
 export function createSessionStatement(
   database: D1Database,
