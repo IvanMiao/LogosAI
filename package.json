@@ -16,6 +16,9 @@
     "test": "npm run test:tooling && npm test -w frontend -w backend",
     "test:tooling": "node --test tooling/*.test.mjs .github/scripts/*.test.mjs",
     "build": "npm run build -w frontend",
+    "check:frontend": "npm run lint && npm run typecheck -w packages/shared -w frontend && npm test -w frontend && npm run build",
+    "check:backend": "npm run test:tooling && npm run typecheck -w backend && npm test -w backend",
+    "check:db": "npm run test:db:migrations -w backend",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "lint:fix": "eslint . --fix"
   },
