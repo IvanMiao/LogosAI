@@ -9,20 +9,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck -w packages/shared -w frontend
-      - run: npm test -w frontend
-      - run: npm run build
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        id: prepare
+      - name: Lint repository, check shared and frontend types, test and build SPA
+        if: steps.prepare.outputs.checks == 'true'
+        run: npm run check:frontend
 
   backend:
     runs-on: ubuntu-latest
@@ -30,43 +33,18 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npm run test:tooling
-      - run: npm run typecheck -w backend && npm test -w backend
-      - name: Detect migration-relevant changes
-        id: migration-changes
-        working-directory: .
-        env:
-          MIGRATION_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          base="$MIGRATION_BASE_REF"
-          if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git rev-parse --verify "${base}^{commit}" >/dev/null 2>&1; then
-            echo "Migration base unavailable; running D1 migration checks against origin/main."
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "base-ref=origin/main" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$base" HEAD -- \
-            'backend/migrations/**' \
-            'backend/scripts/check-d1-migrations.mjs' \
-            'backend/tests/fixtures/migration-*' \
-            'backend/package.json' 'package.json' 'package-lock.json' \
-            '.github/workflows/ci.yml'; then
-            echo "Skipping D1 migration checks: no migration-relevant files changed."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Migration-relevant changes detected; running D1 migration checks."
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "base-ref=$base" >> "$GITHUB_OUTPUT"
-          fi
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        id: prepare
+      - name: Test tooling, check backend types and test Worker
+        if: steps.prepare.outputs.checks == 'true'
+        run: npm run check:backend
       - name: Check D1 migration history and upgrades
-        if: steps.migration-changes.outputs.run == 'true'
-        run: npm run test:db:migrations -w backend
+        if: steps.prepare.outputs.migrations == 'true'
+        run: npm run check:db
         timeout-minutes: 10
         env:
-          MIGRATION_BASE_REF: ${{ steps.migration-changes.outputs.base-ref }}
+          MIGRATION_BASE_REF: ${{ steps.prepare.outputs.base }}
 
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -122,10 +100,15 @@ jobs:
       - name: Deploy Worker and assets
         if: steps.targets.outputs.worker == 'true'
         working-directory: backend
-        run: ../node_modules/.bin/wrangler deploy
+        run: |
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "PROBE_TOKEN=$token" >> "$GITHUB_ENV"
+          digest=$(printf %s "$token" | sha256sum | cut -d' ' -f1)
+          ../node_modules/.bin/wrangler deploy --var "RELEASE_SHA:$GITHUB_SHA" --var "PROBE_DIGEST:$digest"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Check public site and Worker
+      - name: Verify deployed SHA, assets, D1 and public endpoints
         if: steps.targets.outputs.worker == 'true'
         run: node .github/scripts/check-health.mjs worker

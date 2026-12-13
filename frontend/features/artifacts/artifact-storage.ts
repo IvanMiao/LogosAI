@@ -1,4 +1,5 @@
-import type { Artifact, ArtifactStorageState } from './artifact-types';
+import { isReadingArtifact as isArtifact } from '@logosai/shared/reading-guards';
+import type { ArtifactStorageState } from './artifact-types';
 import { readScopedStorage, writeScopedStorage } from '@/utils/scoped-storage';
 
 const ARTIFACT_STORAGE_KEY = 'logosai.workspace.artifacts:v1';
@@ -10,24 +11,6 @@ const EMPTY_ARTIFACT_STORAGE: ArtifactStorageState = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
-}
-
-function isArtifact(value: unknown): value is Artifact {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.id === 'string'
-    && typeof value.documentId === 'string'
-    && typeof value.anchorId === 'string'
-    && typeof value.type === 'string'
-    && typeof value.title === 'string'
-    && typeof value.content === 'string'
-    && typeof value.status === 'string'
-    && typeof value.createdAt === 'string'
-    && typeof value.updatedAt === 'string'
-  );
 }
 
 function isArtifactStorageState(value: unknown): value is ArtifactStorageState {

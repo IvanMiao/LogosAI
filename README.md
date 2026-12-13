@@ -10,19 +10,22 @@ outputs attached to the source context.
 
 ## Run locally
 
+For daily development with hot reload, use Node 22.13+ (22.x) or 24+
+from the repository root.
+
 ```bash
-make up
+npm ci
+npm run setup
+npm run dev
 ```
 
-Open <http://localhost:5173>. Use `make logs` to follow service output and
-`make down` to stop the stack. Local test account credentials are in
-[`backend/fixtures/local-test-account.json`](./backend/fixtures/local-test-account.json).
+Open <http://localhost:5173> and sign up. After the first setup, run just
+`npm run dev`. Repeat setup for new local migrations. Use `npm run check:fast`
+during development and `npm run check` before delivery.
 
-For a native checkout, run `npm ci` once at the repository root with Node 22.13+
-(22.x) or 24+. Run `npm run check` for all workspaces. Use `npm run dev -w frontend`
-and `npm run dev -w backend` in separate terminals after setup.
-
-For hot reload, secrets, and deployment, see [Operations](./docs/ops.md).
+For a Docker preview of the built SPA, run `make up` instead. Use `make logs`
+and `make down`. The [test account](./backend/fixtures/local-test-account.json)
+is seeded only in Docker. See [Operations](./docs/ops.md) for secrets and deployment.
 
 ## Docs
 
