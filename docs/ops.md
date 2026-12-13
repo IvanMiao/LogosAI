@@ -38,7 +38,12 @@ unconfigured providers automatically.
 
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
 `main`. Both branches require the `frontend` and `backend` checks. The `backend`
-job includes Worker tests and conditional local D1 checks. PRs into `main`
+job includes Worker tests and conditional local D1 checks. New commits
+cancel older runs of the same PR. Changes confined to docs/, README.md
+and AGENTS.md keep both check names but skip installs and workspace checks.
+Push checks remain enabled because dev permits merges without updating
+the PR branch first. Reproduce the jobs with `npm run check:frontend` and
+`npm run check:backend` from the root, plus `npm run check:db` for migrations. PRs into `main`
 also require `release-source`. After CI passes on the pushed commit, the production job checks first-parent
 changes since the last successful main push run. Changes to `frontend/`,
 `backend/`, `packages/shared/`, the root manifests or base tsconfig deploy the Worker and assets together.
