@@ -15,8 +15,8 @@ describe('feedback form URL', () => {
   });
 
   it('preserves other query params when adding source', () => {
-    expect(getFeedbackFormUrl('auth', 'https://tally.so/r/68E7VP?foo=1')).toBe(
-      'https://tally.so/r/68E7VP?foo=1&source=auth',
+    expect(getFeedbackFormUrl('legal', 'https://tally.so/r/68E7VP?foo=1')).toBe(
+      'https://tally.so/r/68E7VP?foo=1&source=legal',
     );
   });
 });

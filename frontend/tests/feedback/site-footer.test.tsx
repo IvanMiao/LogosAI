@@ -24,8 +24,6 @@ describe('Share feedback footer', () => {
     render(<SiteFooter source="landing" />);
 
     const link = screen.getByRole('link', { name: 'Share feedback' });
-    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
-    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
     expect(link).toHaveAttribute('href', 'https://tally.so/r/68E7VP?source=landing');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -41,6 +39,8 @@ describe('Share feedback footer', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
     expect(screen.getByRole('link', { name: 'Share feedback' })).toHaveAttribute(
       'href',
       'https://tally.so/r/68E7VP?source=landing',
@@ -58,6 +58,8 @@ describe('Share feedback footer', () => {
     const main = screen.getByRole('main');
     const feedback = screen.getByRole('link', { name: 'Share feedback' });
     expect(main).toContainElement(feedback);
+    expect(screen.queryByRole('link', { name: 'Privacy' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Terms' })).not.toBeInTheDocument();
     expect(feedback).toHaveAttribute('href', 'https://tally.so/r/68E7VP?source=workspace');
     expect(screen.getByRole('contentinfo')).toHaveClass('mt-8');
   });
