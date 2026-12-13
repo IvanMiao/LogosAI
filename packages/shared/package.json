@@ -8,6 +8,8 @@
     "./markers": "./src/markers.ts",
     "./models": "./src/models.ts",
     "./reading-limits": "./src/reading-limits.ts",
+    "./reading": "./src/reading.ts",
+    "./reading-guards": "./src/reading-guards.ts",
     "./sse": "./src/sse.ts"
   },
   "scripts": {

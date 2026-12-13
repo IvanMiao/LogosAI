@@ -1,3 +1,4 @@
+import { documentSourceTypes, anchorScopes, artifactTypes, artifactStatuses } from '@logosai/shared/reading';
 import { z } from 'zod';
 import { MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
 
@@ -13,7 +14,7 @@ const ReadingDocumentSchema = z
     id: IdSchema,
     title: z.string().trim().min(1).max(160),
     text: rowText.min(1),
-    sourceType: z.enum(['paste', 'file', 'history']),
+    sourceType: z.enum(documentSourceTypes),
     createdAt: IsoDateSchema,
     updatedAt: IsoDateSchema,
     lastOpenedAt: IsoDateSchema.optional(),
@@ -24,7 +25,7 @@ const ReadingAnchorSchema = z
   .object({
     id: IdSchema,
     documentId: IdSchema,
-    scope: z.enum(['document', 'paragraph', 'selection']),
+    scope: z.enum(anchorScopes),
     quote: z.string().min(1),
     normalizedQuote: z.string(),
     quoteHash: z.string().min(1).max(128),
@@ -43,16 +44,10 @@ const ReadingArtifactSchema = z
     id: IdSchema,
     documentId: IdSchema,
     anchorId: IdSchema,
-    type: z.enum([
-      'note',
-      'explanation',
-      'translation',
-      'vocabulary',
-      'close_read',
-    ]),
+    type: z.enum(artifactTypes),
     title: z.string().trim().min(1).max(160),
     content: rowText,
-    status: z.enum(['draft', 'running', 'stopped', 'failed', 'complete']),
+    status: z.enum(artifactStatuses),
     createdAt: IsoDateSchema,
     updatedAt: IsoDateSchema,
     requestId: z.string().max(240).optional(),
