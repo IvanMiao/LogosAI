@@ -60,6 +60,8 @@ the second close reading is returned even if the markers remain imperfect.
 
 ## Data, Sync & Privacy Invariants
 
+Reading session PUTs allow 8,000,000 bytes of JSON. Document text, each artifact body and each combined raw and normalized quote have separate 1,980,000-byte UTF-8 budgets. This leaves space for D1 row metadata. Oversize writes return 413 before persistence.
+
 - **Credentials:** User Gemini keys are encrypted in D1 with AES-256-GCM (96-bit random IV, user ID as AAD). Reads return only `hasApiKey` and last-four `apiKeyHint`. The Worker decrypts the key for the current request only.
 - **Storage & telemetry:** Source texts and notes rely on Cloudflare platform encryption at rest (not E2E). Sentry strips source text, notes, prompts, credentials, cookies, query strings, and user identity. Worker AI spans record stage, model and first-token timing. Prompt and response capture is disabled.
 - **Optimistic concurrency & conflict recovery:** `PUT` and `DELETE` on `/api/reading-sessions/:id` require `If-Match: "<revision>"` (`"0"` for new sessions; `428` if missing, `409` on mismatch via D1 triggers in migration `0003`). On `409`, the client fetches once and 3-way merges against the local baseline: independent edits merge automatically; overlapping edits pause sync for that session and surface in-place conflict review without auto-creating `(conflict copy)` duplicates.

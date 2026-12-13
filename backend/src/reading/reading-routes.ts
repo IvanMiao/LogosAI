@@ -1,3 +1,5 @@
+import { bodyLimit } from 'hono/body-limit';
+import { MAX_SESSION_BYTES, ROW_SIZE_ERROR, SESSION_SIZE_ERROR } from '@logosai/shared/reading-limits';
 import { Hono } from 'hono';
 import type { CloudflareApp } from '../env';
 import { ApiError } from '../http/api-error';
@@ -20,7 +22,12 @@ function readExpectedRevision(value: string | undefined): number {
 
 export const readingRoutes = new Hono<CloudflareApp>();
 
-readingRoutes.put('/:sessionId', async (context) => {
+const limitSession = bodyLimit({
+  maxSize: MAX_SESSION_BYTES,
+  onError: context => context.json({ code: 'SESSION_TOO_LARGE', message: SESSION_SIZE_ERROR }, 413),
+});
+
+readingRoutes.put('/:sessionId', limitSession, async (context) => {
   const expectedRevision = readExpectedRevision(context.req.header('If-Match'));
   let body: unknown;
   try {
@@ -30,6 +37,9 @@ readingRoutes.put('/:sessionId', async (context) => {
   }
 
   const parsed = ReadingSessionSnapshotSchema.safeParse(body);
+  if (!parsed.success && parsed.error.issues.some(issue => issue.message === ROW_SIZE_ERROR)) {
+    throw new ApiError(413, 'READING_ROW_TOO_LARGE', ROW_SIZE_ERROR);
+  }
   if (!parsed.success || parsed.data.document.id !== context.req.param('sessionId')) {
     throw new ApiError(
       422,
