@@ -21,18 +21,10 @@ describe('workspace preferences validation', () => {
     expect(WorkspacePreferencesSchema.safeParse(createPreferences()).success).toBe(true);
   });
 
-  it('requires font linking and line width', () => {
+  it.each(['fontLinked', 'lineWidth'])('requires %s', (field) => {
     const preferences = createPreferences();
-    const incompleteReaderPreferences = {
-      fontFamily: preferences.readerPreferences.fontFamily,
-      closeReadingFontFamily: preferences.readerPreferences.closeReadingFontFamily,
-      fontSize: preferences.readerPreferences.fontSize,
-      lineSpacing: preferences.readerPreferences.lineSpacing,
-    };
+    Reflect.deleteProperty(preferences.readerPreferences, field);
 
-    expect(WorkspacePreferencesSchema.safeParse({
-      ...preferences,
-      readerPreferences: incompleteReaderPreferences,
-    }).success).toBe(false);
+    expect(WorkspacePreferencesSchema.safeParse(preferences).success).toBe(false);
   });
 });
