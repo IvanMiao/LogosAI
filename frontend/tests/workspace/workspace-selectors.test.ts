@@ -61,11 +61,12 @@ const STORAGE: ArtifactStorageState = {
 
 describe('workspace selectors', () => {
   it('projects active, draft, and saved anchor mark states', () => {
-    expect(getAnchorMarkStatusById({
-      anchors: ANCHORS,
-      activeAnchorId: 'anchor-1',
-      artifactStorage: STORAGE,
-    })).toEqual({
+    const input = { anchors: ANCHORS, artifactStorage: STORAGE };
+    expect(getAnchorMarkStatusById({ ...input, activeAnchorId: null })).toEqual({
+      'anchor-1': 'saved',
+      'anchor-2': 'draft',
+    });
+    expect(getAnchorMarkStatusById({ ...input, activeAnchorId: 'anchor-1' })).toEqual({
       'anchor-1': 'active',
       'anchor-2': 'draft',
     });
@@ -77,6 +78,7 @@ describe('workspace selectors', () => {
     expect(getSessionArtifacts(STORAGE, anchorsById, 'document-1')
       .map(({ artifact }) => artifact.id))
       .toEqual(['artifact-2', 'artifact-1']);
+    expect(getSessionArtifacts(STORAGE, anchorsById, 'document-2')).toEqual([]);
     expect(getSessionArtifacts(STORAGE, anchorsById, undefined)).toEqual([]);
   });
 });

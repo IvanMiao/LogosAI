@@ -1,5 +1,4 @@
-import { useCallback, useState } from 'react';
-import { act } from 'react';
+import { act, useCallback, useState } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
@@ -35,23 +34,41 @@ const TASK_SOURCE = {
 describe('artifact task lifecycle', () => {
   it('appends thinking and clears it with content on restart', async () => {
     const { result } = renderHook(useArtifactTaskHarness);
-    await act(async () => {
-      await result.current.runArtifactTask({
+    let restart!: () => void;
+    let finish!: () => void;
+    let task: Promise<void>;
+    act(() => {
+      task = result.current.runArtifactTask({
         ...TASK_SOURCE,
-        execute: async ({ onThinking, onChunk, onRestart }) => {
+        execute: ({ onThinking, onChunk, onRestart }) => new Promise((resolve) => {
           onThinking('Discarded thought');
           onChunk('Discarded output');
-          onRestart();
-          onThinking('New ');
-          onThinking('thought');
-          return { content: 'Final' };
-        },
+          restart = () => {
+            onRestart();
+            onThinking('New ');
+            onThinking('thought');
+          };
+          finish = () => resolve({ content: 'Final' });
+        }),
       });
+    });
+
+    expect(getOnlyArtifact(result.current.artifactStorage)).toMatchObject({
+      content: 'Discarded output', thinking: 'Discarded thought', status: 'running',
+    });
+    act(restart);
+    expect(getOnlyArtifact(result.current.artifactStorage)).toMatchObject({
+      content: '', thinking: 'New thought', status: 'running',
+    });
+    await act(async () => {
+      finish();
+      await task;
     });
     expect(getOnlyArtifact(result.current.artifactStorage)).toMatchObject({
       content: 'Final', thinking: 'New thought', status: 'complete',
     });
   });
+
   it('keeps metadata and reaches complete through the shared lifecycle', async () => {
     const { result } = renderHook(useArtifactTaskHarness);
 
@@ -62,11 +79,7 @@ describe('artifact task lifecycle', () => {
         execute: async ({ onChunk, onMetadata }) => {
           onMetadata({ requestId: 'request-server', traceId: 'trace-server' });
           onChunk('Partial output');
-          return {
-            content: 'Final output',
-            requestId: 'request-server',
-            traceId: 'trace-server',
-          };
+          return { content: 'Final output' };
         },
       });
     });

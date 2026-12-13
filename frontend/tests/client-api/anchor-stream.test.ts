@@ -95,6 +95,16 @@ describe('anchored stream completion', () => {
     respondWith(event('done', { result: ' ' }));
     await expect(runAnchorSkill(request, callbacks())).rejects.toThrow('without a result');
   });
+
+  it('surfaces Worker JSON error messages before streaming starts', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Your session expired. Sign in again.' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } },
+    )));
+    await expect(runAnchorSkill(request, callbacks())).rejects.toThrow(
+      'Your session expired. Sign in again.',
+    );
+  });
 });
 
 describe('legacy stream transport', () => {
@@ -120,5 +130,14 @@ describe('legacy stream transport', () => {
     respondWith(event('chunk', { delta: 'Partial' }));
     await expect(streamAnalysis({ model: request.model, text: 'Source', userLanguage: 'en' }, callbacks()))
       .rejects.toThrow('before completion');
+  });
+
+  it('surfaces Worker JSON error messages for analysis requests', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ code: 'AUTH_REQUIRED', message: 'Sign in to analyze this text.' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } },
+    )));
+    await expect(streamAnalysis({ model: request.model, text: 'Source', userLanguage: 'en' }, callbacks()))
+      .rejects.toThrow('Sign in to analyze this text.');
   });
 });
