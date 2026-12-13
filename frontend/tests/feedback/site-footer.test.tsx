@@ -24,6 +24,8 @@ describe('Share feedback footer', () => {
     render(<SiteFooter source="landing" />);
 
     const link = screen.getByRole('link', { name: 'Share feedback' });
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
     expect(link).toHaveAttribute('href', 'https://tally.so/r/68E7VP?source=landing');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
