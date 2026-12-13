@@ -1,6 +1,6 @@
 export const DEFAULT_FEEDBACK_FORM_URL = 'https://tally.so/r/68E7VP';
 
-export type FeedbackSource = 'legal' | 'landing' | 'auth' | 'app_chrome' | 'workspace';
+export type FeedbackSource = 'legal' | 'landing' | 'workspace';
 
 export function getFeedbackFormUrl(
   source: FeedbackSource,
