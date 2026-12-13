@@ -6,24 +6,16 @@ Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
 
 ## Local Worker Setup
 
-```bash
-npm ci
-npm run build
-cd backend
-cp -n .dev.vars.example .dev.vars
-# Set the secrets below before starting Wrangler.
-npm run db:migrate:local
-npm run dev
-```
+Follow the [root quickstart](../README.md#run-locally). Setup creates
+`backend/.dev.vars` only if missing, builds Worker Assets and applies local
+D1 migrations. It refuses to generate a replacement key for existing local
+D1 data. Restore your original file if needed. The required values are
 
-Populate `.dev.vars` (gitignored) before running:
-- `BETTER_AUTH_SECRET`: >= 32 random bytes
-- `CREDENTIALS_ENCRYPTION_KEY`: exactly 32 random bytes, base64 encoded
+- `BETTER_AUTH_SECRET` with at least 32 random bytes
+- `CREDENTIALS_ENCRYPTION_KEY` with exactly 32 random bytes, base64 encoded
 
-Run `npm run dev -w frontend` from the repository root in another terminal
-for hot reload. Go to `http://localhost:5173`, sign up, and save a Gemini key
-in Settings. The app ignores root `.env` keys. Retain the encryption key when
-reusing an existing local D1 database.
+The development command starts Vite on port 5173 and Wrangler on 8787.
+Save a Gemini key in Settings. The app ignores root `.env` keys.
 
 Leave Google/GitHub OAuth vars empty locally; `/api/public/auth-config` hides
 unconfigured providers automatically.
@@ -39,7 +31,7 @@ unconfigured providers automatically.
 Open feature PRs against `dev`. Release with a merge commit from `dev` into
 `main`. Both branches require the `frontend` and `backend` checks. The `backend`
 job includes Worker tests and conditional local D1 checks. New commits
-cancel older runs of the same PR. Changes confined to docs/, README.md
+cancel older runs of the same PR. Changes confined to Markdown under docs/, README.md
 and AGENTS.md keep both check names but skip installs and workspace checks.
 Push checks remain enabled because dev permits merges without updating
 the PR branch first. Reproduce the jobs with `npm run check:frontend` and
@@ -83,16 +75,15 @@ Apply committed D1 migrations before a schema-dependent Worker deploy (`npm run 
 builds `../frontend` and uploads `dist/` as Worker Assets):
 
 ```bash
-cd backend
 npm run check
-npm run test:db:migrations
-npm run db:migrate:remote
-npm run deploy
+npm run check:db
+npm run db:migrate:remote -w backend
+npm run deploy -w backend
 ```
 
 ### Worker AI cutover
 
-- Run `npm run check` in `backend/`. The workerd test uses disposable D1,
+- Run `npm run check:backend` from the root. The workerd test uses disposable D1,
   a fake user key and an intercepted provider. It does not evaluate model quality.
 - Before release, test the candidate with a valid test-account key and synthetic
   text. Verify selection Explain, Translate and Vocabulary, plus a two-paragraph
@@ -137,7 +128,7 @@ Use `https://logosai.ymiao.dev` as homepage URL and these exact callback URLs:
 
 ## D1 Migration Verification
 
-Run `npm run test:db:migrations` inside `backend/` (uses local disposable D1
+Run `npm run check:db` from the root (uses local disposable D1
 databases, no credentials required) to verify fresh install, upgrades from `0001`,
 `0003`, and `origin/main` (override with `-- --base-ref <commit>`), repeat-apply,
 and rollback. Local checks do not replace a staging/remote check before production.
