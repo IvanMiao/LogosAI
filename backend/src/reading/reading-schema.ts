@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
+
+const encoder = new TextEncoder();
+const bytes = (value: string) => encoder.encode(value).byteLength;
+const rowText = z.string().refine(value => bytes(value) <= MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR);
 
 const IsoDateSchema = z.string().datetime({ offset: true });
 const IdSchema = z.string().trim().min(1).max(240);
@@ -7,7 +12,7 @@ const ReadingDocumentSchema = z
   .object({
     id: IdSchema,
     title: z.string().trim().min(1).max(160),
-    text: z.string().min(1).max(2_000_000),
+    text: rowText.min(1),
     sourceType: z.enum(['paste', 'file', 'history']),
     createdAt: IsoDateSchema,
     updatedAt: IsoDateSchema,
@@ -20,14 +25,15 @@ const ReadingAnchorSchema = z
     id: IdSchema,
     documentId: IdSchema,
     scope: z.enum(['document', 'paragraph', 'selection']),
-    quote: z.string().min(1).max(2_000_000),
-    normalizedQuote: z.string().max(2_000_000),
+    quote: z.string().min(1),
+    normalizedQuote: z.string(),
     quoteHash: z.string().min(1).max(128),
     startOffset: z.number().int().nonnegative(),
     endOffset: z.number().int().positive(),
     createdAt: IsoDateSchema,
   })
   .strict()
+  .refine(anchor => bytes(anchor.quote) + bytes(anchor.normalizedQuote) <= MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR)
   .refine((anchor) => anchor.endOffset > anchor.startOffset, {
     message: 'Anchor end offset must follow its start offset.',
   });
@@ -45,7 +51,7 @@ const ReadingArtifactSchema = z
       'close_read',
     ]),
     title: z.string().trim().min(1).max(160),
-    content: z.string().max(2_000_000),
+    content: rowText,
     status: z.enum(['draft', 'running', 'stopped', 'failed', 'complete']),
     createdAt: IsoDateSchema,
     updatedAt: IsoDateSchema,
