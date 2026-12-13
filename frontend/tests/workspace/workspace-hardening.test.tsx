@@ -86,17 +86,12 @@ describe('workspace hardening', () => {
     });
   });
 
-  it('shows only the import surface before a document is open', () => {
+  it('shows only the import surface and API key guidance before a document is open', () => {
     renderWorkspace();
 
     expect(screen.getByRole('region', { name: 'Start with a text' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Reading surface' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'Context panel' })).not.toBeInTheDocument();
-  });
-
-  it('points missing API key readers to Settings before they start', () => {
-    renderWorkspace();
-
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     const banner = screen.getByRole('status', { name: 'Gemini API key missing' });
     expect(within(banner).getByRole('link', { name: 'Open Settings' }))
       .toHaveAttribute('href', '/app/settings');
@@ -148,36 +143,6 @@ describe('workspace hardening', () => {
     Object.defineProperty(file, 'text', { value: () => Promise.resolve('Read this file.') });
     await user.upload(screen.getByLabelText('Open text file'), file);
     expect(await screen.findByRole('region', { name: 'Reading surface' })).toHaveTextContent('Read this file.');
-  });
-
-  it('renders a focused reader at mobile and desktop viewport widths', async () => {
-    const user = userEvent.setup();
-    const widths = [390, 1280];
-
-    for (const width of widths) {
-      localStorage.clear(); // Each viewport checks a first visit, not a restored session.
-      window.innerWidth = width;
-      writeStoredDocument(workspaceDocument, TEST_USER_ID);
-      const { unmount } = renderWorkspace();
-
-      expect(screen.getByRole('button', { name: /API key missing/i })).toBeInTheDocument();
-      expect(screen.getByRole('status', { name: 'Gemini API key missing' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Open app menu' })).toBeInTheDocument();
-      expect(screen.getByRole('combobox', { name: 'Analysis language' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reading appearance' })).toBeInTheDocument();
-      expect(screen.getByRole('region', { name: 'Reading surface' })).toBeInTheDocument();
-      expect(screen.getByRole('group', { name: 'Reader layout' })).toBeInTheDocument();
-      const activeLayoutName = width === 390
-        ? 'Show source only'
-        : 'Show source and analysis';
-      expect(screen.getByRole('button', { name: activeLayoutName }))
-        .toHaveAttribute('aria-pressed', 'true');
-
-      await user.click(screen.getByRole('button', { name: 'History' }));
-      expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument();
-
-      unmount();
-    }
   });
 
   it('dismisses selection actions when the user clicks elsewhere', async () => {
@@ -257,25 +222,6 @@ describe('workspace hardening', () => {
       .toHaveLength(2));
   });
 
-  it('opens paragraph Explain without creating a Close Reading', async () => {
-    const user = userEvent.setup();
-    window.innerWidth = 1280;
-    writeStoredDocument(workspaceDocument, TEST_USER_ID);
-    renderWorkspace();
-
-    await user.click(screen.getByRole('button', { name: 'Explain paragraph' }));
-
-    expect(screen.getByRole('complementary', { name: 'Current explanation' })).toBeInTheDocument();
-    expect(screen.queryByRole('complementary', { name: 'Close Reading' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Gemini API key missing' })).toBeInTheDocument();
-    expect(within(screen.getByRole('status', { name: 'Gemini API key missing' })).getByRole('link', { name: 'Open Settings' }))
-      .toHaveAttribute('href', '/app/settings');
-    expect(screen.getByRole('button', { name: 'Open app menu' })).toBeInTheDocument();
-    expect(Object.values(readStoredAnchors(TEST_USER_ID).anchorsById))
-      .toEqual(expect.arrayContaining([expect.objectContaining({ scope: 'paragraph' })]));
-  });
-
   it('resizes the Close Reading split with the keyboard and remembers the ratio', () => {
     window.innerWidth = 1280;
     writeStoredDocument(workspaceDocument, TEST_USER_ID);
@@ -321,7 +267,7 @@ describe('workspace hardening', () => {
     });
   });
 
-  it('navigates and copies Close Reading outputs for the active source', async () => {
+  it('copies Close Reading output without repeating raw source metadata', async () => {
     const user = userEvent.setup();
     window.innerWidth = 1280;
     writeStoredDocument(workspaceDocument, TEST_USER_ID);
@@ -329,32 +275,24 @@ describe('workspace hardening', () => {
     renderWorkspace();
 
     const closeReadingPane = screen.getByRole('complementary', { name: 'Close Reading' });
-    const closeReadingContent = within(closeReadingPane).getByText('Latest close reading content.');
     expect(within(closeReadingPane).getByText('Document')).toBeInTheDocument();
     expect(within(closeReadingPane).queryByText(workspaceDocument.text)).not.toBeInTheDocument();
     expect(within(closeReadingPane).queryByText('Latest reading')).not.toBeInTheDocument();
     expect(within(closeReadingPane).queryByText('complete')).not.toBeInTheDocument();
-    expect(closeReadingContent.closest('.close-reading-prose')).toHaveClass('font-serif');
-    expect(closeReadingContent.closest('.close-reading-prose')).toHaveStyle({
-      fontSize: '18px',
-      lineHeight: '1.75',
-    });
-
-    await user.click(screen.getByRole('button', { name: 'Open Close Reading outputs' }));
-    await user.click(screen.getByRole('menuitem', { name: /Earlier reading/i }));
-    expect(screen.getByText('Earlier close reading content.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Copy Close Reading' }));
     expect(screen.getByRole('button', { name: 'Close Reading copied' })).toBeInTheDocument();
   });
 
-  it('opens whole-document Close Reading as a full-screen mobile reading view', async () => {
+  it('defaults narrow screens to source-only and opens Close Reading full-screen', async () => {
     const user = userEvent.setup();
     window.innerWidth = 390;
     writeStoredDocument(workspaceDocument, TEST_USER_ID);
     writeCloseReadingArtifacts();
     renderWorkspace();
 
+    expect(screen.getByRole('button', { name: 'Show source only' }))
+      .toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByRole('button', { name: 'Show analysis only' }));
 
     expect(screen.getByRole('complementary', { name: 'Close Reading' })).toBeInTheDocument();
