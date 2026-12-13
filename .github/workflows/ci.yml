@@ -122,10 +122,15 @@ jobs:
       - name: Deploy Worker and assets
         if: steps.targets.outputs.worker == 'true'
         working-directory: backend
-        run: ../node_modules/.bin/wrangler deploy
+        run: |
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "PROBE_TOKEN=$token" >> "$GITHUB_ENV"
+          digest=$(printf %s "$token" | sha256sum | cut -d' ' -f1)
+          ../node_modules/.bin/wrangler deploy --var "RELEASE_SHA:$GITHUB_SHA" --var "PROBE_DIGEST:$digest"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Check public site and Worker
+      - name: Verify deployed SHA, assets, D1 and public endpoints
         if: steps.targets.outputs.worker == 'true'
         run: node .github/scripts/check-health.mjs worker

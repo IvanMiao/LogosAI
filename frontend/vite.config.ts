@@ -14,6 +14,14 @@ const shouldUploadSourceMaps = Boolean(
 function createPlugins(): PluginOption[] {
   const plugins: PluginOption[] = [react()]
 
+  const release = process.env.VITE_SENTRY_RELEASE
+  if (release && /^[a-f0-9]{40}$/.test(release)) {
+    plugins.push({
+      name: 'release-marker',
+      transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'release', content: release } }],
+    })
+  }
+
   if (sentryAuthToken && sentryOrg && sentryProject) {
     plugins.push(sentryVitePlugin({
       authToken: sentryAuthToken,

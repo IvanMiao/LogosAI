@@ -1,3 +1,4 @@
+import { readiness } from './http/readiness';
 import { Hono } from 'hono';
 import { accountRoutes } from './account/account-routes';
 import { createAuth } from './auth/auth';
@@ -11,6 +12,8 @@ import { workspaceRoutes } from './workspace/workspace-routes';
 
 export function createApp(): Hono<CloudflareApp> {
   const app = new Hono<CloudflareApp>();
+
+  app.get('/api/ready', readiness);
 
   app.get('/api/health', (context) => context.json({ status: 'ok' }, 200, {
     'Cache-Control': 'no-store',
