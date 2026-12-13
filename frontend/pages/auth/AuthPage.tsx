@@ -1,7 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { BookOpen, Brain, Cloud, ShieldCheck } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { SiteFooter } from '@/components/SiteFooter';
 import { useAuth } from '@/features/auth';
 import { EmailAuthForm } from './EmailAuthForm';
 import { SocialAuthButtons } from './SocialAuthButtons';
@@ -84,9 +83,6 @@ export function AuthPage({ mode }: AuthPageProps): ReactElement {
           </p>
         </section>
       </main>
-      <div className="mx-auto w-full max-w-5xl">
-        <SiteFooter source="auth" />
-      </div>
     </div>
   );
 }

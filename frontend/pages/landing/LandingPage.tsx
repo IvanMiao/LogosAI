@@ -130,7 +130,10 @@ export function LandingPage(): ReactElement {
         </section>
       </main>
       <div className="z-10 w-full max-w-5xl">
-        <SiteFooter source="landing" />
+        <SiteFooter source="landing">
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </SiteFooter>
       </div>
     </div>
   );
