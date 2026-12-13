@@ -321,4 +321,20 @@ describe('reading cloud state', () => {
     expect(readWorkspaceSyncJournal('user-1')).toEqual(journal);
     expect(readWorkspaceSyncJournal('user-2')).not.toEqual(journal);
   });
+
+  it('drops raw-content baselines from older journal versions while keeping revisions', () => {
+    localStorage.setItem('logosai.workspace.cloudSyncJournal:v1:reader', JSON.stringify({
+      knownSessionIds: ['reading'],
+      dirtySessionIds: [],
+      deletedSessionIds: [],
+      preferencesDirty: false,
+      revisions: { reading: 3 },
+      baselines: { reading: { parts: { title: '"x"', source: '["text","paste"]' } } },
+    }));
+
+    const journal = readWorkspaceSyncJournal('reader');
+
+    expect(journal.revisions).toEqual({ reading: 3 });
+    expect(journal.baselines).toEqual({});
+  });
 });
