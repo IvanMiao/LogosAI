@@ -7,6 +7,7 @@
     "./ai-events": "./src/ai-events.ts",
     "./markers": "./src/markers.ts",
     "./models": "./src/models.ts",
+    "./reading-limits": "./src/reading-limits.ts",
     "./sse": "./src/sse.ts"
   },
   "scripts": {
