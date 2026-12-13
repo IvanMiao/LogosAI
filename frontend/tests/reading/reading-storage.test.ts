@@ -34,12 +34,6 @@ describe('reading storage', () => {
     localStorage.clear();
   });
 
-  it('persists and restores the active document', () => {
-    writeStoredDocument(document);
-
-    expect(readStoredDocument()).toEqual(document);
-  });
-
   it('persists multiple documents and restores the selected document', () => {
     const secondDocument = {
       ...document,
@@ -60,9 +54,10 @@ describe('reading storage', () => {
     expect(getActiveDocument(library)).toEqual(secondDocument);
   });
 
-  it('migrates the legacy active document into the document library', () => {
+  it('restores the active document and migrates it into the document library', () => {
     writeStoredDocument(document);
 
+    expect(readStoredDocument()).toEqual(document);
     expect(readStoredDocumentLibrary()).toEqual({
       activeDocumentId: document.id,
       documentsById: { [document.id]: document },
@@ -84,7 +79,7 @@ describe('reading storage', () => {
     expect(readStoredDocument()).toBeNull();
   });
 
-  it('persists and restores reader preferences', () => {
+  it('persists reader preferences and falls back to defaults for invalid data', () => {
     const preferences = {
       fontFamily: 'mono' as const,
       closeReadingFontFamily: 'serif' as const,
@@ -95,8 +90,10 @@ describe('reading storage', () => {
     };
 
     writeStoredReaderPreferences(preferences);
-
     expect(readStoredReaderPreferences()).toEqual(preferences);
+
+    localStorage.setItem('logosai.workspace.readerPreferences:v1', '{"fontSize":"large"}');
+    expect(readStoredReaderPreferences()).toEqual(DEFAULT_READER_PREFERENCES);
   });
 
   it('migrates legacy reader preferences to the new appearance model', () => {
@@ -115,31 +112,18 @@ describe('reading storage', () => {
     });
   });
 
-  it('falls back to default reader preferences for invalid data', () => {
-    localStorage.setItem('logosai.workspace.readerPreferences:v1', '{"fontSize":"large"}');
-
-    expect(readStoredReaderPreferences()).toEqual(DEFAULT_READER_PREFERENCES);
-  });
-
-  it('persists and restores the analysis language', () => {
+  it('persists valid analysis languages and falls back to the default for invalid data', () => {
     writeStoredAnalysisLanguage('fr');
-
     expect(readStoredAnalysisLanguage()).toBe('fr');
-  });
 
-  it('falls back to the default analysis language for invalid data', () => {
     localStorage.setItem('logosai.workspace.analysisLanguage:v1', 'invalid');
-
     expect(readStoredAnalysisLanguage()).toBe(DEFAULT_ANALYSIS_LANGUAGE);
   });
 
-  it('persists and restores the Close Reading source width', () => {
+  it('persists valid Close Reading widths and clamps invalid values to readable limits', () => {
     writeStoredCloseReadingSourceWidth(46);
-
     expect(readStoredCloseReadingSourceWidth()).toBe(46);
-  });
 
-  it('clamps invalid Close Reading source widths to readable limits', () => {
     writeStoredCloseReadingSourceWidth(5);
     expect(readStoredCloseReadingSourceWidth()).toBe(MIN_CLOSE_READING_SOURCE_WIDTH);
 
