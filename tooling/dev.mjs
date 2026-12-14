@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-if (!existsSync('backend/.dev.vars') || !existsSync('frontend/dist/index.html')) {
+if (existsSync('backend/.dev.vars') || !existsSync('backend/.env') || !existsSync('frontend/dist/index.html')) {
   throw new Error('Run npm run setup before starting the local stack.');
 }
 
