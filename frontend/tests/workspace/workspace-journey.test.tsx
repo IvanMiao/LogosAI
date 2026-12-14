@@ -547,15 +547,19 @@ describe('workspace journey contract', () => {
     expect(await screen.findByText('Finished streamed reading.')).toBeInTheDocument();
   });
 
-  it('does not pollute History when the API key is missing', async () => {
+  it('opens paragraph Explain without saving a result when the API key is missing', async () => {
     const user = userEvent.setup();
     renderWorkspace(false);
 
     await user.click(screen.getAllByRole('button', { name: 'Explain paragraph' })[0]);
+    expect(screen.getByRole('complementary', { name: 'Current explanation' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Close Reading' })).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Gemini API key missing' })).toBeInTheDocument();
-    expect(within(screen.getByRole('status', { name: 'Gemini API key missing' })).getByRole('link', { name: 'Open Settings' }))
-      .toHaveAttribute('href', '/app/settings');
+    const banner = screen.getByRole('status', { name: 'Gemini API key missing' });
+    expect(within(banner).getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/app/settings');
+    expect(screen.getByRole('button', { name: 'Open app menu' })).toBeInTheDocument();
+    expect(Object.values(readStoredAnchors(TEST_USER_ID).anchorsById))
+      .toEqual(expect.arrayContaining([expect.objectContaining({ scope: 'paragraph', quote: firstParagraphQuote })]));
     expect(Object.values(readStoredArtifacts(TEST_USER_ID).artifactsByAnchorId).flat()).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'History' }));

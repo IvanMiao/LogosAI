@@ -7,9 +7,18 @@ Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
 ## Local Worker Setup
 
 Follow the [root quickstart](../README.md#run-locally). Setup creates
-`backend/.dev.vars` only if missing, builds Worker Assets and applies local
+`backend/.env` only if missing, builds Worker Assets and applies local
 D1 migrations. It refuses to generate a replacement key for existing local
-D1 data. Restore your original file if needed. The required values are
+D1 data. Restore your original file if needed.
+
+Run `npm run setup` to move an existing `backend/.dev.vars` to `backend/.env`.
+If both files exist, setup stops. Merge them manually, preserving the encryption
+key used by local D1, then remove `backend/.dev.vars` and rerun setup.
+Wrangler gives `.dev.vars` precedence over `.env`. Docker uses the checked-in
+`backend/.env.docker` fixture as `backend/.env` inside the image. Keep personal
+secrets out of this fixture and `backend/.env.example`.
+
+The required values are
 
 - `BETTER_AUTH_SECRET` with at least 32 random bytes
 - `CREDENTIALS_ENCRYPTION_KEY` with exactly 32 random bytes, base64 encoded
@@ -50,15 +59,20 @@ changes since the last successful main push run. Changes to `frontend/`,
 `backend/`, `packages/shared/`, the root manifests or base tsconfig deploy the Worker and assets together.
 A missing baseline triggers a deploy. CI verifies the homepage and
 `/api/health`. A challenge on either is reported as unverified and still
-requires an external check. The separate `GET /api/ready` probe must always
-pass. It checks the deployed SHA, matching HTML from Assets and a read of
+requires an external check. CI separately calls `GET /api/ready` on the deployed
+`logosai-cloud` Worker through a temporary Wrangler remote service binding
+(`.github/scripts/readiness.json`). This uses the production deploy credentials
+and needs no public preview route, WAF exception or direct D1 access.
+The Worker checks the release SHA, matching HTML from Assets and a read of
 the D1 reading schema. CI generates a random bearer token per deploy and
 only its SHA-256 digest is bound to the Worker. Manual builds without these
-bindings return 404 on this path. If Cloudflare challenges the probe, review
-the triggering rule and exclude only GET on this exact host and path from
-that challenge. Never disable site-wide protections. A failed probe fails
-the job after deployment without rollback. Re-run the latest deploy job
-after correcting the cause.
+bindings return 404 on this path.
+
+Readiness must pass. If the binding cannot connect, check Wrangler authentication,
+the account and the service name. A 404 can indicate a mismatched release token.
+A 503 indicates a failed asset or database check. A failed probe fails the job
+after deployment without rollback. Re-run the latest deploy job after correcting
+the cause.
 Only main may use the production environment. Store `CLOUDFLARE_ACCOUNT_ID`
 and `CLOUDFLARE_API_TOKEN` (omit D1 Write) there.
 
@@ -90,7 +104,7 @@ npm run db:migrate:remote -w backend
 npm run deploy -w backend
 ```
 
-### Worker AI cutover
+### Worker AI release checks
 
 - Run `npm run check:backend` from the root. The workerd test uses disposable D1,
   a fake user key and an intercepted provider. It does not evaluate model quality.
@@ -106,11 +120,10 @@ npm run deploy -w backend
 - For `0007`, verify the user settings row count and key presence before and
   after migration without dumping credentials. Existing IDs and ciphertext
   remain unchanged. Keep the existing encryption key.
-- Keep the previous Worker version, Fly service and matching gateway secrets
-  available for rollback. Revert the AI cutover through dev and release from
-  dev to main if streams fail. Retain migration `0007` and the existing model
-  IDs during rollback. After validation and the rollback window, retire the
-  Fly service separately and revoke its deploy token and both gateway secrets.
+- If streams regress, revert the failing change on `dev` to restore the last
+  verified Worker implementation that calls Gemini directly. Release through
+  the usual `dev` to `main` merge and repeat the stream checks. Preserve applied
+  D1 migrations, stored model IDs and the existing encryption key.
 
 ## Secrets
 
