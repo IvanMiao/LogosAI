@@ -11,10 +11,10 @@ TypeScript 模块，省去独立 AI 服务和跨服务密钥转发。
 `@google/genai/web`，由 SDK 负责生成请求和解析流式响应，Worker 保留
 每次请求的密钥隔离、传输控制和业务事件转换。
 共享代码放在 `packages/shared/src`，由 Vite 和 Wrangler 直接打包，各应用通过 npm workspaces 共用根目录的
-锁文件。协议见[架构文档](../architecture.md)，切换与回退见[运维文档](../ops.md#worker-ai-cutover)。
+锁文件。协议见[架构文档](../architecture.md)，发布验证与回退见[运维文档](../ops.md#worker-ai-release-checks)。
 
 当前任务以网络等待和文本处理为主。HTTP 流式响应在客户端保持连接期间没有固定的
-总时长上限，CPU、内存和断线仍会限制任务。长推理的实测结果决定能否切换生产流量。
+总时长上限，CPU、内存和断线仍会限制任务。发布前需实测长推理的流式响应。
 [Workers 资源限制](https://developers.cloudflare.com/workers/platform/limits/)
 
 ## 哪些需求值得引入 Python
@@ -29,7 +29,7 @@ TypeScript 模块，省去独立 AI 服务和跨服务密钥转发。
 [Python Workers](https://developers.cloudflare.com/workers/languages/python/how-python-workers-work/)
 在 Pyodide 中执行。先查[包兼容范围](https://developers.cloudflare.com/workers/languages/python/packages/)，
 锁定依赖和兼容日期后做真实导入测试。原后端的 LangChain 依赖链包含 grpcio，
-不能由 FastAPI 可运行推断整套依赖可用。
+需逐项验证这些依赖在 Pyodide 中的兼容性。
 
 ## 轻量计算的最小验证方案
 

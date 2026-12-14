@@ -10,8 +10,7 @@ npx wrangler dev \
   --local \
   --ip 0.0.0.0 \
   --port 8787 \
-  --persist-to /data \
-  --env-file .dev.vars.docker &
+  --persist-to /data &
 
 worker_pid=$!
 cleanup() {
