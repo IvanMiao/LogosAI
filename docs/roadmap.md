@@ -6,7 +6,7 @@ fast, reliable, and simple to evolve.
 ## Now
 
 1. **Architecture consolidation**
-   - Verify [Worker AI release readiness](ops.md#worker-ai-cutover) with real Gemini streams. Retire Fly only after the rollback window.
+   - Verify [Worker AI release readiness](ops.md#worker-ai-release-checks) with real Gemini streams.
    - Deepen the frontend workspace state layer into a unified pure-TS store (`useSyncExternalStore`) to replace the 18-hook chain and `WorkspaceController` prop drilling.
 2. **Explain quality baseline (N3)**
    - Run real-model evals on `docs/evals/workspace_alpha.jsonl` (saving model, prompt version, context policy, output, latency, and manual review notes) instead of structural JSONL checks only.
