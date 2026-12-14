@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
-    branches: [dev, main]
+    branches: [main]
 
 permissions:
   contents: read
@@ -47,12 +48,11 @@ jobs:
           MIGRATION_BASE_REF: ${{ steps.prepare.outputs.base }}
 
   deploy-production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
     needs: [frontend, backend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: read
     timeout-minutes: 30
     environment: production
     concurrency:
@@ -63,14 +63,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check for Worker or asset changes since last successful main run
-        id: targets
+      - name: Validate release tag and main tip
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
-          echo "Previous successful main commit: $base"
-          bash .github/scripts/deploy-targets.sh "$base" | tee -a "$GITHUB_OUTPUT"
+        run: bash .github/scripts/check-release.sh
       - name: Require manually verified D1 migrations
         env:
           APPLIED: ${{ vars.D1_MIGRATIONS_TREE }}
@@ -81,14 +77,11 @@ jobs:
             exit 1
           fi
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: steps.targets.outputs.worker == 'true'
         with:
           node-version: '22'
           package-manager-cache: false
       - run: npm ci
-        if: steps.targets.outputs.worker == 'true'
       - run: npm run build
-        if: steps.targets.outputs.worker == 'true'
         env:
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
           VITE_SENTRY_ENVIRONMENT: production
@@ -97,9 +90,8 @@ jobs:
       - name: Reject stale releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+        run: bash .github/scripts/check-release.sh
       - name: Deploy Worker and assets
-        if: steps.targets.outputs.worker == 'true'
         working-directory: backend
         run: |
           token=$(openssl rand -hex 32)
@@ -111,7 +103,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Verify deployed SHA, assets, D1 and public endpoints
-        if: steps.targets.outputs.worker == 'true'
         timeout-minutes: 5
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
