@@ -7,9 +7,18 @@ Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
 ## Local Worker Setup
 
 Follow the [root quickstart](../README.md#run-locally). Setup creates
-`backend/.dev.vars` only if missing, builds Worker Assets and applies local
+`backend/.env` only if missing, builds Worker Assets and applies local
 D1 migrations. It refuses to generate a replacement key for existing local
-D1 data. Restore your original file if needed. The required values are
+D1 data. Restore your original file if needed.
+
+Run `npm run setup` to move an existing `backend/.dev.vars` to `backend/.env`.
+If both files exist, setup stops. Merge them manually, preserving the encryption
+key used by local D1, then remove `backend/.dev.vars` and rerun setup.
+Wrangler gives `.dev.vars` precedence over `.env`. Docker uses the checked-in
+`backend/.env.docker` fixture as `backend/.env` inside the image. Keep personal
+secrets out of this fixture and `backend/.env.example`.
+
+The required values are
 
 - `BETTER_AUTH_SECRET` with at least 32 random bytes
 - `CREDENTIALS_ENCRYPTION_KEY` with exactly 32 random bytes, base64 encoded
@@ -95,7 +104,7 @@ npm run db:migrate:remote -w backend
 npm run deploy -w backend
 ```
 
-### Worker AI cutover
+### Worker AI release checks
 
 - Run `npm run check:backend` from the root. The workerd test uses disposable D1,
   a fake user key and an intercepted provider. It does not evaluate model quality.
@@ -111,11 +120,10 @@ npm run deploy -w backend
 - For `0007`, verify the user settings row count and key presence before and
   after migration without dumping credentials. Existing IDs and ciphertext
   remain unchanged. Keep the existing encryption key.
-- Keep the previous Worker version, Fly service and matching gateway secrets
-  available for rollback. Revert the AI cutover through dev and release from
-  dev to main if streams fail. Retain migration `0007` and the existing model
-  IDs during rollback. After validation and the rollback window, retire the
-  Fly service separately and revoke its deploy token and both gateway secrets.
+- If streams regress, revert the failing change on `dev` to restore the last
+  verified Worker implementation that calls Gemini directly. Release through
+  the usual `dev` to `main` merge and repeat the stream checks. Preserve applied
+  D1 migrations, stored model IDs and the existing encryption key.
 
 ## Secrets
 

@@ -1,9 +1,9 @@
 # ADR 0001: Cloudflare auth and durable reading sessions
 
-- 状态：Accepted. [ADR 0002](0002-worker-ai.md) supersedes the Fly.io AI boundary.
+- 状态：Accepted. [ADR 0002](0002-worker-ai.md) supersedes the original AI service boundary.
 - 日期：2026-08-09
 - 决策者：Product owner + engineering
-- 文档核对：2026-09-19；保留原决策，标明后续并发保护演进
+- 文档核对：2026-12-14，已更新 AI 调用路径和并发保护说明。
 
 ## Context
 
@@ -13,8 +13,9 @@ per-user Gemini key. The product owner explicitly requested account login via
 email/password, Google, or GitHub; Cloudflare-hosted user data; convenient
 reading-session management; and very clear code ownership.
 
-The existing FastAPI analysis service was working and should not be
-rewritten merely to add identity and storage.
+The original decision kept the existing analysis service during the auth and
+storage migration. [ADR 0002](0002-worker-ai.md) later moved model orchestration
+into the Worker. The diagram reflects the current deployment.
 
 ## Decision
 
@@ -28,7 +29,7 @@ Cloudflare Worker (Hono)
   ├── Worker Assets ────────────► React SPA and hashed static files
   ├── Better Auth ───────────────► D1 auth tables
   ├── account/workspace/reading ─► D1 application tables
-  ├── allowlisted AI gateway ────► FastAPI on Fly.io ─► Gemini
+  └── request-scoped AI client ──► Gemini
 ```
 
 ### Identity
@@ -44,15 +45,8 @@ The Worker encrypts each Gemini key using AES-256-GCM with a random 96-bit IV.
 The user ID is authenticated associated data, so a ciphertext copied to another
 account cannot be decrypted there. D1 stores ciphertext, IV, and a display-only
 last-four hint. The Worker receives plaintext when the user saves the key and
-decrypts it for AI requests. Neither the Worker nor FastAPI persists plaintext;
-settings reads return only key presence and the hint.
-
-FastAPI accepts `X-Gemini-Key` from the Worker. When
-`LOGOSAI_GATEWAY_SECRET` is configured, every `/api` route also requires the
-shared `X-LogosAI-Gateway` header. Production must set matching values for FastAPI's
-`LOGOSAI_GATEWAY_SECRET` and the Worker's `GATEWAY_SHARED_SECRET`.
-If the FastAPI secret is absent, it skips the check regardless of environment;
-the code does not automatically enforce the production configuration.
+decrypts it for each AI request. The Worker never persists plaintext. Settings
+reads return only key presence and the hint.
 
 ### Reading data
 
@@ -80,9 +74,8 @@ conflict resolution. Reading view snapshots remain device-local; see
 Positive:
 
 - Auth and user data have one same-origin security boundary.
-- Static React assets are globally cached and deploy with the Worker, rather
-  than taking an extra request through Fly.io.
-- The AI service remains focused on model orchestration.
+- Static React assets are globally cached and deploy with the Worker.
+- The Worker isolates model orchestration in `backend/src/ai/`.
 - Route ownership is explicit in `backend/src/app.ts`.
 - An unavailable Cloudflare sync does not immediately destroy in-browser work.
 - OAuth providers can be added operationally without changing the UI contract.
@@ -90,7 +83,7 @@ Positive:
 Costs and limits:
 
 - The configured browser origin is `https://logosai.ymiao.dev`; `workers.dev`
-  is disabled. Fly is the AI origin and requires the gateway configuration above.
+  is disabled.
 - The initial aggregate sync used last-writer-wins writes without revision
   checks, allowing stale clients to overwrite work. PRs #49/#50 subsequently
   added conditional writes and conflict copies. The browser now merges independent
@@ -105,11 +98,9 @@ Costs and limits:
 
 ## Rejected alternatives
 
-- **Direct D1 REST calls from FastAPI:** this would require Cloudflare API
-  credentials on Fly and split data access across services. The Worker binding
-  keeps application data access inside the chosen auth boundary.
-- **Move model orchestration into the Worker:** this would duplicate the tested
-  FastAPI workflow and mix identity, persistence, and AI execution.
+- **Direct D1 REST calls from a separate analysis service** would require
+  additional Cloudflare credentials and split data access across services.
+  The Worker binding keeps application data access inside the auth boundary.
 - **Keep API keys only in localStorage:** this prevents safe cross-device use and
   exposes long-lived credentials to any successful browser script injection.
 - **Adopt a separate hosted auth vendor:** unnecessary while Better Auth supports
