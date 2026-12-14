@@ -14,6 +14,7 @@ RUN npm run build
 
 FROM dependencies
 COPY backend/ backend/
+COPY backend/.env.docker backend/.env
 COPY --from=frontend-build /workspace/frontend/dist /workspace/frontend/dist
 WORKDIR /workspace/backend
 EXPOSE 8787
