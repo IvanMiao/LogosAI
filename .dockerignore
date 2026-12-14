@@ -1,11 +1,13 @@
-.env
+**/.env
+**/.env.*
+!backend/.env.docker
 .git
 .github
 .pytest_cache
 **/__pycache__
 **/.DS_Store
 **/.dev.vars
-**/.dev.vars.local
+**/.dev.vars.*
 **/.wrangler
 **/dist
 **/node_modules

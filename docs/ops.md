@@ -7,9 +7,18 @@ Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
 ## Local Worker Setup
 
 Follow the [root quickstart](../README.md#run-locally). Setup creates
-`backend/.dev.vars` only if missing, builds Worker Assets and applies local
+`backend/.env` only if missing, builds Worker Assets and applies local
 D1 migrations. It refuses to generate a replacement key for existing local
-D1 data. Restore your original file if needed. The required values are
+D1 data. Restore your original file if needed.
+
+Run `npm run setup` to move an existing `backend/.dev.vars` to `backend/.env`.
+If both files exist, setup stops. Merge them manually, preserving the encryption
+key used by local D1, then remove `backend/.dev.vars` and rerun setup.
+Wrangler gives `.dev.vars` precedence over `.env`. Docker uses the checked-in
+`backend/.env.docker` fixture as `backend/.env` inside the image. Keep personal
+secrets out of this fixture and `backend/.env.example`.
+
+The required values are
 
 - `BETTER_AUTH_SECRET` with at least 32 random bytes
 - `CREDENTIALS_ENCRYPTION_KEY` with exactly 32 random bytes, base64 encoded
