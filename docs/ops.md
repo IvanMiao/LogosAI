@@ -104,7 +104,7 @@ npm run db:migrate:remote -w backend
 npm run deploy -w backend
 ```
 
-### Worker AI cutover
+### Worker AI release checks
 
 - Run `npm run check:backend` from the root. The workerd test uses disposable D1,
   a fake user key and an intercepted provider. It does not evaluate model quality.
@@ -120,11 +120,10 @@ npm run deploy -w backend
 - For `0007`, verify the user settings row count and key presence before and
   after migration without dumping credentials. Existing IDs and ciphertext
   remain unchanged. Keep the existing encryption key.
-- Keep the previous Worker version, Fly service and matching gateway secrets
-  available for rollback. Revert the AI cutover through dev and release from
-  dev to main if streams fail. Retain migration `0007` and the existing model
-  IDs during rollback. After validation and the rollback window, retire the
-  Fly service separately and revoke its deploy token and both gateway secrets.
+- If streams regress, revert the failing change on `dev` to restore the last
+  verified Worker implementation that calls Gemini directly. Release through
+  the usual `dev` to `main` merge and repeat the stream checks. Preserve applied
+  D1 migrations, stored model IDs and the existing encryption key.
 
 ## Secrets
 
