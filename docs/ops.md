@@ -46,18 +46,34 @@ Keep the private forwarding destination out of all Vite variables.
 
 ## Deploy
 
-Open feature PRs against `dev`. Release with a merge commit from `dev` into
-`main`. Both branches require the `frontend` and `backend` checks. The `backend`
-job includes Worker tests and conditional local D1 checks. New commits
-cancel older runs of the same PR. Changes confined to Markdown under docs/, README.md
-and AGENTS.md keep both check names but skip installs and workspace checks.
-Push checks remain enabled because dev permits merges without updating
-the PR branch first. Reproduce the jobs with `npm run check:frontend` and
-`npm run check:backend` from the root, plus `npm run check:db` for migrations. PRs into `main`
-also require `release-source`. After CI passes on the pushed commit, the production job checks first-parent
-changes since the last successful main push run. Changes to `frontend/`,
-`backend/`, `packages/shared/`, the root manifests or base tsconfig deploy the Worker and assets together.
-A missing baseline triggers a deploy. CI verifies the homepage and
+Open PRs against `main`. Prefer `gh pr merge <number> --rebase` and use
+`--squash` for fragmented commits. PRs and pushes to `main` run CI only.
+Both `frontend` and `backend` must pass. Documentation-only changes under
+docs/, README.md and AGENTS.md retain both check names but skip workspace checks.
+Reproduce the jobs with `npm run check:frontend` and `npm run check:backend`
+from the root, plus `npm run check:db` for migrations.
+
+### Production releases
+
+After main CI passes, verify any D1 migrations as described below. An admin
+pushes a fresh stable version tag at the tested main tip. Replace the example
+version with the next release number.
+
+```bash
+git fetch origin main --tags
+version=v0.3.3
+git tag -a "$version" origin/main -m "Release $version"
+git push origin "refs/tags/$version"
+```
+
+Creating the remote `vX.Y.Z` tag starts full CI. Once both checks pass,
+the production job checks the main tip and migration approval, builds the
+frontend, rechecks the tip and deploys Worker and assets together. Each
+version gets its own release SHA. After verification, publish the notes
+with `gh release create "$version" --verify-tag --generate-notes`. Publishing
+notes on an existing tag does not trigger a second deployment.
+
+CI verifies the homepage and
 `/api/health`. A challenge on either is reported as unverified and still
 requires an external check. CI separately calls `GET /api/ready` on the deployed
 `logosai-cloud` Worker through a temporary Wrangler remote service binding
@@ -73,11 +89,14 @@ the account and the service name. A 404 can indicate a mismatched release token.
 A 503 indicates a failed asset or database check. A failed probe fails the job
 after deployment without rollback. Re-run the latest deploy job after correcting
 the cause.
-Only main may use the production environment. Store `CLOUDFLARE_ACCOUNT_ID`
+
+Allow only tags matching `v*.*.*` in the production environment. Restrict
+creation of these tags to repository admins and block updates and deletion.
+Keep production credentials in this environment. Store `CLOUDFLARE_ACCOUNT_ID`
 and `CLOUDFLARE_API_TOKEN` (omit D1 Write) there.
 
 CI never applies remote migrations. A changed migration tree blocks
-deployment across subsequent pushes. Review the SQL and recovery plan,
+deployment across subsequent versions. Review the SQL and recovery plan,
 verify local migration tests, and use a clean checkout of the exact latest
 main SHA. Apply backward-compatible migrations manually with local admin
 credentials. Verify the schema and pending list before recording approval.
@@ -89,20 +108,10 @@ credentials. Verify the schema and pending list before recording approval.
 gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:backend/migrations)"
 ```
 
-Re-run failed jobs on the latest main CI run. Revert faulty code through dev and release again, retaining
-applied migrations. Repair schema issues with a reviewed forward migration.
-
-### Manual deployment
-
-Apply committed D1 migrations before a schema-dependent Worker deploy (`npm run deploy`
-builds `../frontend` and uploads `dist/` as Worker Assets):
-
-```bash
-npm run check
-npm run check:db
-npm run db:migrate:remote -w backend
-npm run deploy -w backend
-```
+Retry a failed tag run only while its SHA is still the main tip. Otherwise,
+release a new version. To roll back, revert the faulty code via a PR to
+`main` and push a new version tag. Preserve applied migrations and repair
+schema issues with a reviewed forward migration.
 
 ### Worker AI release checks
 
@@ -120,9 +129,9 @@ npm run deploy -w backend
 - For `0007`, verify the user settings row count and key presence before and
   after migration without dumping credentials. Existing IDs and ciphertext
   remain unchanged. Keep the existing encryption key.
-- If streams regress, revert the failing change on `dev` to restore the last
-  verified Worker implementation that calls Gemini directly. Release through
-  the usual `dev` to `main` merge and repeat the stream checks. Preserve applied
+- If streams regress, revert the failing change via a PR to `main` to restore the last
+  verified Worker implementation that calls Gemini directly. Push a new
+  version tag and repeat the stream checks. Preserve applied
   D1 migrations, stored model IDs and the existing encryption key.
 
 ## Secrets
