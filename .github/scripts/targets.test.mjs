@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-test('CI targets fail safe and deploy changes since the last successful release', (t) => {
+test('CI targets fail safe and detect code and migration changes', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'logosai-targets-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const run = (command, ...args) => execFileSync(command, args, { cwd, encoding: 'utf8' }).trim();
   const git = (...args) => run('git', ...args);
-  const target = (name, base) => run('bash', join(import.meta.dirname, name + '-targets.sh'), base);
+  const target = (base) => run('bash', join(import.meta.dirname, 'check-targets.sh'), base);
   function commit(path, content) {
     writeFileSync(join(cwd, path), content);
     git('add', '.');
@@ -24,16 +24,13 @@ test('CI targets fail safe and deploy changes since the last successful release'
   mkdirSync(join(cwd, 'docs/evals'), { recursive: true });
   const base = commit('backend/app.ts', 'a');
   const docs = commit('README.md', 'docs');
-  assert.match(target('check', base), /checks=false\nmigrations=false/);
-  assert.match(target('check', ''), /checks=true\nmigrations=true/);
-  assert.equal(target('deploy', base), 'worker=false');
-  assert.equal(target('deploy', ''), 'worker=true');
+  assert.match(target(base), /checks=false\nmigrations=false/);
+  assert.match(target(''), /checks=true\nmigrations=true/);
   commit('backend/app.ts', 'b');
-  assert.match(target('check', docs), /checks=true\nmigrations=false/);
+  assert.match(target(docs), /checks=true\nmigrations=false/);
   const reverted = commit('backend/app.ts', 'a');
   commit('docs/evals/example.jsonl', '{}');
-  assert.match(target('check', reverted), /checks=true/);
-  assert.equal(target('deploy', docs), 'worker=true');
+  assert.match(target(reverted), /checks=true/);
   commit('backend/migrations/0001_test.sql', 'SELECT 1;');
-  assert.match(target('check', reverted), /checks=true\nmigrations=true/);
+  assert.match(target(reverted), /checks=true\nmigrations=true/);
 });

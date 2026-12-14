@@ -20,8 +20,9 @@ or migration tooling changes, also run `npm run test:db:migrations -w backend`.
 
 ## Non-Negotiables & Delivery
 
-- Branch from `dev` and target `dev` with PRs. Prefer rebase merges. Squash
-  fragmented commits when appropriate. Release only via a `dev` to `main` merge commit.
+- Branch from `main` and target `main` with PRs. Prefer rebase merges. Squash
+  fragmented commits when appropriate. Deploy only by pushing a new
+  `vX.Y.Z` tag at the tested `main` tip. Follow `docs/ops.md` for releases.
 - Never run remote D1 migrations in CI. Follow `docs/ops.md` for manual approval.
 - Keep changes small, reviewable, reversible, and explicit over clever.
 - Make atomic commits. Follow conventional commits. Each commit is one topic + one phrase. Never add `Co-Authored-By`.
