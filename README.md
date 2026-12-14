@@ -19,6 +19,9 @@ npm run setup
 npm run dev
 ```
 
+Setup creates `backend/.env` or migrates an existing `backend/.dev.vars` with
+its keys intact. See [local setup](./docs/ops.md#local-worker-setup) if both files exist.
+
 Open <http://localhost:5173> and sign up. After the first setup, run just
 `npm run dev`. Repeat setup for new local migrations. Use `npm run check:fast`
 during development and `npm run check` before delivery.

@@ -9,6 +9,9 @@ docs/plans/
 
 node_modules/
 **/.env
+**/.env.*
+!**/.env.example
+!backend/.env.docker
 backend/history.db
 
 **/__pycache__/
