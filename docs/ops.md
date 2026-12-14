@@ -46,8 +46,11 @@ Keep the private forwarding destination out of all Vite variables.
 
 ## Deploy
 
-Open feature PRs against `dev`. Release with a merge commit from `dev` into
-`main`. Both branches require the `frontend` and `backend` checks. The `backend`
+Open feature PRs against `dev` and use `gh pr merge <number> --rebase` by default.
+Use `--squash` for fragmented commits. For release PRs from `dev` into `main`,
+use `gh pr merge <number> --merge`.
+
+Both branches require the `frontend` and `backend` checks. The `backend`
 job includes Worker tests and conditional local D1 checks. New commits
 cancel older runs of the same PR. Changes confined to Markdown under docs/, README.md
 and AGENTS.md keep both check names but skip installs and workspace checks.
