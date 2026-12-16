@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { useEffect, useState, type ReactElement } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,8 +18,8 @@ export function UnavailableResultNotice({ onDismiss, onOpenHistory }: Unavailabl
   }, [hasFocus, isHovered, onDismiss]);
 
   return (
-    <div
-      className="absolute inset-x-3 bottom-3 z-30 mx-auto flex max-w-lg flex-wrap items-center gap-x-2 border-2 border-border bg-card p-3 shadow-[4px_4px_0px_0px_var(--border)]"
+    <Card
+      className="absolute inset-x-3 bottom-3 z-30 mx-auto flex max-w-lg flex-wrap items-center gap-x-2 p-3"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={() => setHasFocus(true)}
@@ -34,6 +35,6 @@ export function UnavailableResultNotice({ onDismiss, onOpenHistory }: Unavailabl
       <Button type="button" variant="link" className="min-h-11 px-0" onClick={onOpenHistory}>
         Open History
       </Button>
-    </div>
+    </Card>
   );
 }

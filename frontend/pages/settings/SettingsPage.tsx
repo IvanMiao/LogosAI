@@ -16,7 +16,7 @@ interface SettingsPageProps {
 export function SettingsPage({ settings }: SettingsPageProps): ReactElement {
   return (
     <div className="space-y-6">
-      <Card className="mx-auto max-w-5xl border-border shadow-hard">
+      <Card className="mx-auto max-w-5xl">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary shadow-hard-sm">

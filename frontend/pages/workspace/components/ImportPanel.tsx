@@ -1,3 +1,5 @@
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { useRef, type ChangeEvent, type ReactElement } from 'react';
 import { Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,24 +21,24 @@ function ImportFields({
       <label htmlFor="workspace-paste-text" className="mt-6 block text-sm font-black">
         Source text
       </label>
-      <textarea
+      <Textarea
         id="workspace-paste-text"
         value={importState.pasteText}
         onChange={(event) => onPasteTextChange(event.target.value)}
         placeholder="Paste source text here..."
         rows={6}
-        className="mt-2 w-full resize-y border-2 border-border bg-input p-3 font-sans text-base leading-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-2"
       />
       <label htmlFor="workspace-session-title" className="mt-5 block text-sm font-black">
         Session title <span className="font-normal text-muted-foreground">(optional)</span>
       </label>
-      <input
+      <Input
         id="workspace-session-title"
         value={importState.sessionTitle}
         maxLength={160}
         onChange={(event) => onSessionTitleChange(event.target.value)}
         placeholder="Defaults to the file name or first line"
-        className="mt-2 h-11 w-full border-2 border-border bg-input px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-2"
       />
     </>
   );
@@ -53,7 +55,7 @@ export function ImportPanel(props: ImportPanelProps): ReactElement {
   return (
     <section aria-labelledby="import-heading" className="px-4 py-8 sm:py-12">
       <form
-        className="mx-auto max-w-3xl border-2 border-border bg-card p-5 shadow-[5px_5px_0px_0px_var(--border)] sm:p-8"
+        className="mx-auto max-w-3xl border-2 border-border bg-card p-5 shadow-hard sm:p-8"
         onSubmit={(event) => { event.preventDefault(); onImportPastedText(); }}
       >
         <h1 id="import-heading" className="text-2xl font-black">Start with a text</h1>
