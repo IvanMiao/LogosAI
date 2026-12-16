@@ -41,6 +41,9 @@ When available, use `react-readability-standardize` for component and hook
 refactors and `typescript-readability-standardize` for contracts, validation
 and async control flow.
 
+For frontend work, check the [design system](docs/architecture.md#frontend-design-system)
+and `frontend/components/ui/` before hand-styling a control or panel.
+
 ## Naming
 
 - React components: `PascalCase.tsx` (`frontend/components/ui/` primitives keep `kebab-case`).

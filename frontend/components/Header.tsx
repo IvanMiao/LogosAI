@@ -1,3 +1,5 @@
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import {
   DropdownMenu,
@@ -21,14 +23,14 @@ export function Header() {
 
   return (
     <header className="mb-6 sm:mb-8">
-      <div className="border-2 border-border bg-card p-3 shadow-[4px_4px_0px_0px_var(--border)] sm:p-6">
+      <Card className="p-3 sm:p-6">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={() => navigate('/app')}
             className="group flex min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-left transition-opacity hover:opacity-80 sm:gap-4"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-border bg-primary shadow-[2px_2px_0px_0px_var(--border)] sm:h-12 sm:w-12">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-border bg-primary shadow-hard-sm sm:h-12 sm:w-12">
               <Brain className="h-6 w-6 text-primary-foreground sm:h-7 sm:w-7" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -44,11 +46,11 @@ export function Header() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" aria-label="Open menu" className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary shadow-[2px_2px_0px_0px_var(--border)] transition-colors hover:bg-secondary/80 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none">
-                  <Menu className="h-5 w-5 text-foreground" aria-hidden="true" />
-                </button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Open menu" className="size-9 shadow-hard-sm">
+                  <Menu aria-hidden="true" />
+                </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 border-2 border-border shadow-[4px_4px_0px_0px_var(--border)] rounded-none">
+              <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuLabel className="truncate">
                   {auth.user?.name || auth.user?.email}
                   <span className="mt-0.5 block truncate font-normal">{auth.user?.email}</span>
@@ -81,7 +83,7 @@ export function Header() {
             </DropdownMenu>
           </div>
         </div>
-      </div>
+      </Card>
     </header>
   );
 }

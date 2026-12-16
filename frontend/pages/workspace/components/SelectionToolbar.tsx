@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { useEffect, type ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import type { AnchorSkill } from '@/features/anchors';
@@ -59,15 +60,15 @@ export function SelectionToolbar({
   );
   return (
     <>
-      <div
+      <Card
         data-selection-actions="true"
-        className="fixed z-40 hidden -translate-y-full gap-1 border-2 border-border bg-card p-1 shadow-[4px_4px_0px_0px_var(--border)] sm:flex"
+        className="fixed z-40 hidden -translate-y-full gap-1 p-1 sm:flex"
         style={{ top: placement.top, left: placement.left }}
         role="toolbar"
         aria-label="Selection actions"
       >
         {actions}
-      </div>
+      </Card>
       <div
         data-selection-actions="true"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t-2 border-border bg-card p-2 shadow-[0_-4px_0px_0px_var(--border)] sm:hidden"

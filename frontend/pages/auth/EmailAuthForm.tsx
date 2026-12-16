@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input';
 import {
   useRef,
   useState,
@@ -163,7 +164,7 @@ function AuthInput({
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-black">{label}</label>
-      <input
+      <Input
         ref={inputRef}
         id={id}
         name={id.replace('auth-', '')}
@@ -175,7 +176,7 @@ function AuthInput({
         aria-describedby={error ? errorId : undefined}
         onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full border-2 border-border bg-input px-3 text-base shadow-hard-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="shadow-hard-sm"
       />
       {error ? <p id={errorId} className="mt-1 text-sm font-bold text-error-foreground">{error}</p> : null}
     </div>
@@ -192,7 +193,7 @@ function PasswordInput({ inputRef, mode, value, error, onBlur, onChange }: Passw
     <div>
       <label htmlFor="auth-password" className="mb-2 block text-sm font-black">Password</label>
       <div className="relative">
-        <input
+        <Input
           ref={inputRef}
           id="auth-password"
           name="password"
@@ -204,11 +205,11 @@ function PasswordInput({ inputRef, mode, value, error, onBlur, onChange }: Passw
           aria-describedby={error ? 'auth-password-error' : 'auth-password-help'}
           onBlur={onBlur}
           onChange={(event) => onChange(event.target.value)}
-          className="h-11 w-full border-2 border-border bg-input px-3 pr-12 text-base shadow-hard-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="pe-12 shadow-hard-sm"
         />
         <button
           type="button"
-          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center"
+          className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center"
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           onClick={() => setShowPassword((visible) => !visible)}
         >
