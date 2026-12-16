@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
@@ -34,10 +35,10 @@ function RouteLoadingState(): ReactElement {
       tabIndex={-1}
       className="flex min-h-dvh items-center justify-center bg-background p-6"
     >
-      <div role="status" className="flex items-center gap-3 border-2 border-border bg-card p-4 font-mono font-bold shadow-hard">
+      <Card role="status" className="flex items-center gap-3 p-4 font-mono font-bold">
         <LoaderCircle className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
         Opening LogosAI…
-      </div>
+      </Card>
     </main>
   );
 }
