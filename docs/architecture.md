@@ -67,6 +67,52 @@ Reading session PUTs allow 8,000,000 bytes of JSON. Document text, each artifact
 - **Optimistic concurrency & conflict recovery:** `PUT` and `DELETE` on `/api/reading-sessions/:id` require `If-Match: "<revision>"` (`"0"` for new sessions; `428` if missing, `409` on mismatch via D1 triggers in migration `0003`). On `409`, the client fetches once and 3-way merges against the local baseline: independent edits merge automatically; overlapping edits pause sync for that session and surface in-place conflict review without auto-creating `(conflict copy)` duplicates.
 - **Reload recovery:** Any locally persisted `running` artifact loads as `stopped` and offers Retry; active anchor validation prevents cross-session snapshot corruption.
 
+## Frontend design system
+
+Start in [components/ui](../frontend/components/ui/) when adding a view. Keep the
+workspace controls compact and high contrast. Let source text and analysis share
+a quiet paper surface and respect the user's reading preferences.
+
+| Need | Start with | Keep in the caller |
+| --- | --- | --- |
+| Action or navigation | `Button` with `default`, `secondary`, `outline`, `ghost`, `link` or `destructive` | Explicit button type, accessible name for `size="icon"`, `asChild` for a link |
+| Single or multiline text | `Input` or `Textarea` | Label, value, validation, `aria-invalid` and error association via `aria-describedby` |
+| Filter a collection | `SearchField` | Required `label`, query, event handler and optional ref. Use `wrapperClassName` for layout |
+| Bordered panel | `Card`, optionally with `CardHeader`, `CardContent` and `CardFooter` | Width, placement and padding. Preserve native form, list and article semantics |
+| Status or divider | `Badge` or `Separator` | Status text and any live region |
+| Focus-managed overlay | `Dialog`, `DropdownMenu` or `Select` | Trigger, names, options and callbacks |
+
+```tsx
+import { SearchField } from '@/components/ui/search-field';
+
+<SearchField
+  label="Search reading sessions"
+  placeholder="Search sessions…"
+  value={query}
+  onChange={event => setQuery(event.target.value)}
+/>
+```
+
+[Frontend CSS](../frontend/index.css) owns the Tailwind theme. Pair surface and
+foreground tokens, e.g. `bg-paper text-paper-foreground`. Use `background` for
+the shell, `card` for panels, `popover` for menus and `input` for fields. Reserve
+`primary` for the main action, `secondary` for supporting actions, `accent` for
+emphasis, `destructive` for destructive actions and `error-foreground` for errors.
+
+- Use square corners and `border-2 border-border` on controls. Use `shadow-hard-sm`
+  (2px) for compact controls, `shadow-hard` (4px) for standard actions and panels,
+  and `shadow-hard-lg` (8px) for dialogs and prominent surfaces. Use `shadow-none`
+  for flat states. Register new shadow names in [cn](../frontend/utils/class-name.ts)
+  so overrides work.
+- Use Tailwind spacing directly. Start with `gap-2` inside a control group,
+  `gap-4` between fields and `gap-6` between sections. Use the default mono face
+  for controls, `font-brand` for identity and sans for extended explanatory copy.
+  Keep fields at `text-base` on narrow screens.
+- Compose locally first. When three uses share intent and behavior, move the
+  pattern to a domain component or add a shared variant. Keep file pickers,
+  sliders, checkboxes and source selection behavior native where appropriate.
+  Check keyboard focus, disabled and error states when changing primitives.
+
 ## Routes & Core UX Invariants
 
 Executable behavioral spec lives in [`frontend/tests/workspace/workspace-journey.test.tsx`](../frontend/tests/workspace/workspace-journey.test.tsx) (plus sibling tests in `frontend/tests/workspace/`). Keep these invariants intact:

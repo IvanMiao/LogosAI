@@ -1,3 +1,4 @@
+import { Textarea } from '@/components/ui/textarea';
 import { ExplainSourceQuote } from './ExplainSourceQuote';
 import { useReadingScroll } from '../useReadingScroll';
 import type { ReactElement } from 'react';
@@ -143,23 +144,23 @@ export function CurrentExplainPanel(props: CurrentExplainPanelProps): ReactEleme
     <aside
       ref={paneRef}
       aria-label="Current explanation"
-      className="h-full min-h-0 overflow-y-auto border-border bg-[#fbfbf8]"
+      className="h-full min-h-0 overflow-y-auto border-border bg-paper text-paper-foreground"
     >
       <ExplainHeader {...props} />
 
       <div className="mx-auto max-w-[68ch] px-5 py-5 sm:px-7 sm:py-6">
         <ExplainSourceQuote key={activeAnchor.id} anchor={activeAnchor} canShowSource={canShowSource} onShowSource={onShowSource} />
         {isNoteEditorOpen ? (
-          <label className="my-6 block border-2 border-l-[8px] border-border border-l-accent bg-card p-3 text-xs font-black shadow-[2px_2px_0px_0px_var(--border)]">
+          <label className="my-6 block border-2 border-l-[8px] border-border border-l-accent bg-card p-3 text-xs font-black shadow-hard-sm">
             Note
-            <textarea
+            <Textarea
               autoFocus
               data-reading-focus="note-editor"
               value={noteDraftContent}
               onChange={(event) => onNoteDraftChange(event.target.value)}
               placeholder="Write a note attached to this source…"
               rows={4}
-              className="mt-2 w-full resize-y border-2 border-border bg-background p-2 font-sans text-base font-normal leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+              className="mt-2 bg-background p-2 font-normal leading-6 sm:text-sm"
             />
           </label>
         ) : null}
