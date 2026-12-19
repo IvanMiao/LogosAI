@@ -121,7 +121,7 @@ function AnchorMark({
       title={`${status} ${scopeLabel}`}
       onClick={() => onSelectAnchor(anchor.id)}
       className={cn(
-        'h-4 w-4 border-2 border-border shadow-[2px_2px_0px_0px_var(--border)] transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'h-4 w-4 border-2 border-border shadow-hard-sm transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         getAnchorMarkClassName(status),
       )}
     />
@@ -161,7 +161,7 @@ function ParagraphActions({
         onClick={() => {
           void onExplainParagraph();
         }}
-        className="hidden h-6 w-6 items-center justify-center border-2 border-border bg-background opacity-0 shadow-[2px_2px_0px_0px_var(--border)] transition-opacity hover:bg-primary focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
+        className="hidden h-6 w-6 items-center justify-center border-2 border-border bg-background opacity-0 shadow-hard-sm transition-opacity hover:bg-primary focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
       >
         <Brain className="h-3 w-3" />
       </button>
@@ -251,7 +251,7 @@ export function ReadingSurface({
       ref={paneRef}
       aria-label="Reading surface"
       className={cn(
-        'reader-surface bg-[#fbfbf8] px-5 py-8 sm:px-7 sm:py-10 lg:px-9',
+        'reader-surface bg-paper text-paper-foreground px-5 py-8 sm:px-7 sm:py-10 lg:px-9',
         isIndependentScroll
           ? 'h-full min-h-0 overflow-y-auto'
           : 'min-h-[calc(100vh-7rem)]',
@@ -259,7 +259,7 @@ export function ReadingSurface({
     >
       <article
         ref={articleRef}
-        className={cn('mx-auto text-[#171717]', fontClassName)}
+        className={cn('mx-auto', fontClassName)}
         style={{
           fontSize: `${preferences.fontSize}px`,
           lineHeight: preferences.lineSpacing,

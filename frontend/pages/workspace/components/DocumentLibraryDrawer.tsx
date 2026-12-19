@@ -1,5 +1,6 @@
+import { SearchField } from '@/components/ui/search-field';
 import { useMemo, useState, type ReactElement } from 'react';
-import { BookOpen, FilePlus2, Pin, Search } from 'lucide-react';
+import { BookOpen, FilePlus2, Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -115,17 +116,13 @@ export function DocumentLibraryDrawer({
             <FilePlus2 className="h-4 w-4" aria-hidden="true" />
             New session
           </Button>
-          <label className="relative mt-3 block shrink-0">
-            <Search className="absolute start-3 top-3.5 h-4 w-4 text-muted-foreground" />
-            <span className="sr-only">Search reading sessions</span>
-            <input
-              type="search"
-              value={query}
-              placeholder="Search sessions…"
-              onChange={(event) => onQueryChange(event.target.value)}
-              className="h-11 w-full min-w-0 border-2 border-border bg-input ps-9 pe-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-            />
-          </label>
+          <SearchField
+            label="Search reading sessions"
+            wrapperClassName="mt-3 shrink-0"
+            value={query}
+            placeholder="Search sessions…"
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
           <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-wide text-muted-foreground" aria-live="polite">
             {getSessionCountLabel(visibleDocuments.length, documents.length)}
           </p>

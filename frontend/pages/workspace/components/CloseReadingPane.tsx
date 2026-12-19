@@ -87,7 +87,7 @@ export function CloseReadingPane({
   const sourceScopeLabel = getSourceScopeLabel(activeAnchor);
   const showTaskControls = artifact.status !== 'complete';
   const paneClassName = cn(
-    'overflow-y-auto border-border bg-[#fbfbf8]',
+    'overflow-y-auto border-border bg-paper text-paper-foreground',
     getPaneSizeClassName(mode),
   );
 

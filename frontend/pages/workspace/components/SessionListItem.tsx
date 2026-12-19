@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input';
 import { useRef, useState, type ReactElement } from 'react';
 import { Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -105,7 +106,7 @@ export function SessionListItem({
           onRename(draftTitle.trim());
           finishRename();
         }}>
-          <input ref={renameInputRef} autoFocus aria-label={`New title for ${document.title}`}
+          <Input ref={renameInputRef} autoFocus aria-label={`New title for ${document.title}`}
             value={draftTitle} maxLength={160}
             onChange={(event) => setDraftTitle(event.target.value)}
             onKeyDown={(event) => {
@@ -113,7 +114,7 @@ export function SessionListItem({
               event.stopPropagation();
               finishRename();
             }}
-            className="h-11 w-full min-w-0 border-2 border-border bg-input px-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
+            className="px-2 sm:text-sm" />
           <Button type="submit" size="sm" className="min-h-11" disabled={!draftTitle.trim()}>Save</Button>
           <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={finishRename}>Cancel</Button>
         </form>

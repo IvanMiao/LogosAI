@@ -33,3 +33,16 @@ test('Hooks checks cover TypeScript hooks, JSX checks only apply to React views'
   assert.equal(worker.rules['react-hooks/exhaustive-deps'], undefined);
   assert.equal(worker.rules['react-x/no-unstable-context-value'], undefined);
 });
+
+test('views use shared text fields while specialized native inputs remain available', async () => {
+  const code = `
+    export const Fields = () => <>
+      <input /><input type="email" /><input type="search" /><textarea />
+      <input type="checkbox" /><input type="file" /><input type="range" />
+    </>;
+  `;
+  for (const [filePath, count] of [['frontend/app/App.tsx', 4], ['frontend/components/ui/input.tsx', 0]]) {
+    const [result] = await eslint.lintText(code, { filePath });
+    assert.equal(result.messages.filter(message => message.ruleId === 'no-restricted-syntax').length, count);
+  }
+});

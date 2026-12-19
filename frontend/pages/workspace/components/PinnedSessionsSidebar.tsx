@@ -1,5 +1,6 @@
+import { SearchField } from '@/components/ui/search-field';
 import { useMemo, useState, type ReactElement, type RefObject } from 'react';
-import { BookOpen, FilePlus2, PanelLeftClose, PinOff, Search } from 'lucide-react';
+import { BookOpen, FilePlus2, PanelLeftClose, PinOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ReadingSessionStats, WorkspaceDocument } from '@/features/reading';
 import { SessionListItem } from './SessionListItem';
@@ -80,18 +81,14 @@ export function PinnedSessionsSidebar({
           <FilePlus2 className="h-4 w-4" aria-hidden="true" />
           New session
         </Button>
-        <label className="relative mt-3 block">
-          <Search className="absolute start-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">Search reading sessions</span>
-          <input
-            ref={searchInputRef}
-            type="search"
-            value={query}
-            placeholder="Search sessions…"
-            onChange={(event) => onQueryChange(event.target.value)}
-            className="h-11 w-full border-2 border-border bg-input ps-9 pe-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-          />
-        </label>
+        <SearchField
+          label="Search reading sessions"
+          wrapperClassName="mt-3"
+          ref={searchInputRef}
+          value={query}
+          placeholder="Search sessions…"
+          onChange={(event) => onQueryChange(event.target.value)}
+        />
         <p className="mt-3 font-mono text-[11px] font-bold uppercase tracking-wide text-muted-foreground" aria-live="polite">
           {getSessionCountLabel(visibleDocuments.length, documents.length)}
         </p>

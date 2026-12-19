@@ -1,0 +1,1 @@
+export const fieldStyles = 'w-full min-w-0 border-2 border-border bg-input px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-error-foreground disabled:cursor-not-allowed disabled:opacity-50';

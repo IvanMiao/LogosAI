@@ -36,9 +36,9 @@ const LANDING_FEATURES: LandingFeature[] = [
 function FeatureCard({ feature }: { feature: LandingFeature }): ReactElement {
   const Icon = feature.icon;
   return (
-    <article className="border-4 border-border bg-card p-8 shadow-[6px_6px_0px_0px_var(--border)]">
+    <article className="border-4 border-border bg-card p-8 shadow-hard-lg">
       <div className={cn(
-        'mb-6 flex h-14 w-14 items-center justify-center border-2 border-border shadow-[4px_4px_0px_0px_var(--border)]',
+        'mb-6 flex h-14 w-14 items-center justify-center border-2 border-border shadow-hard',
         feature.iconSurface,
       )}>
         <Icon className="h-8 w-8" aria-hidden="true" />
@@ -60,7 +60,7 @@ function LandingHero({
 }): ReactElement {
   return (
     <section className="mb-20 flex flex-col items-center space-y-8 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-8 motion-safe:duration-300">
-      <div className="mb-4 flex h-24 w-24 items-center justify-center border-4 border-border bg-primary shadow-[8px_8px_0px_0px_var(--border)] motion-safe:animate-in motion-safe:zoom-in motion-safe:delay-100 motion-safe:duration-300 motion-safe:fill-mode-both sm:h-32 sm:w-32">
+      <div className="mb-4 flex h-24 w-24 items-center justify-center border-4 border-border bg-primary shadow-hard-lg motion-safe:animate-in motion-safe:zoom-in motion-safe:delay-100 motion-safe:duration-300 motion-safe:fill-mode-both sm:h-32 sm:w-32">
         <Brain className="h-14 w-14 text-primary-foreground sm:h-20 sm:w-20" aria-hidden="true" />
       </div>
 
@@ -68,7 +68,7 @@ function LandingHero({
         LogosAI
       </h1>
 
-      <div className="mx-2 max-w-[calc(100vw-3rem)] rotate-1 border-4 border-border bg-accent px-3 py-2 shadow-[4px_4px_0px_0px_var(--border)] sm:px-6 md:rotate-2">
+      <div className="mx-2 max-w-[calc(100vw-3rem)] rotate-1 border-4 border-border bg-accent px-3 py-2 shadow-hard sm:px-6 md:rotate-2">
         <p className="text-balance font-brand text-sm font-bold uppercase tracking-[0.12em] text-accent-foreground sm:text-2xl sm:tracking-widest">
           Deep Text Analysis Engine
         </p>
@@ -80,7 +80,7 @@ function LandingHero({
 
       <Link
         to={isAuthenticated ? '/app' : '/register'}
-        className="relative mt-12 inline-flex max-w-full items-center justify-center border-4 border-border bg-secondary px-6 py-5 font-brand text-lg font-black uppercase tracking-wide text-black shadow-[8px_8px_0px_0px_var(--border)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:bg-primary hover:shadow-[12px_12px_0px_0px_var(--border)] active:translate-x-2 active:translate-y-2 active:shadow-none motion-reduce:transition-none sm:px-12 sm:py-6 sm:text-2xl sm:tracking-wider"
+        className="relative mt-12 inline-flex max-w-full items-center justify-center border-4 border-border bg-secondary px-6 py-5 font-brand text-lg font-black uppercase tracking-wide text-black shadow-hard-lg transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:bg-primary active:translate-x-2 active:translate-y-2 active:shadow-none motion-reduce:transition-none sm:px-12 sm:py-6 sm:text-2xl sm:tracking-wider"
       >
         {isAuthenticated ? 'Continue reading' : 'Start reading'}
         <Zap className="ml-4 h-7 w-7 fill-black text-black sm:h-8 sm:w-8" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/input';
 import { models, modelIds } from '@logosai/shared/models';
 import {
   useRef,
@@ -69,7 +70,7 @@ export function ApiKeySettingsForm({
           disabled={settings.isLoading}
           onValueChange={(value) => settings.setModel(value as AnalysisModel)}
         >
-          <SelectTrigger id={MODEL_TRIGGER_ID} className="h-11 w-full border-2 border-border shadow-hard-sm">
+          <SelectTrigger id={MODEL_TRIGGER_ID} className="h-11 shadow-hard-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -146,7 +147,7 @@ function ApiKeyField({
       <label htmlFor={API_KEY_INPUT_ID} className="mb-2 block font-mono text-sm font-bold">
         API key {hasApiKey ? <span className="text-xs text-muted-foreground">({hint ?? 'Configured'})</span> : null}
       </label>
-      <input
+      <Input
         ref={inputRef}
         id={API_KEY_INPUT_ID}
         name="gemini-api-key"
@@ -159,7 +160,7 @@ function ApiKeyField({
         aria-invalid={hasError}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full border-2 border-border bg-input px-3 py-2 font-mono text-base shadow-hard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+        className="shadow-hard sm:text-sm"
       />
       <p id={API_KEY_HELP_ID} className="mt-2 max-w-[70ch] font-sans text-xs leading-5 text-muted-foreground">
         {hasApiKey

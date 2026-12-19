@@ -72,4 +72,21 @@ export default defineConfig(
       'react-x/no-nested-component-definitions': 'error',
     },
   },
+  {
+    files: ['frontend/**/*.tsx'],
+    ignores: ['frontend/components/ui/**', '**/tests/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXOpeningElement[name.name="textarea"]',
+          message: 'Use Textarea from @/components/ui/textarea.',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="input"]:not(:has(JSXAttribute[name.name="type"])), JSXOpeningElement[name.name="input"]:has(JSXAttribute[name.name="type"][value.value=/^(text|email|password|search|tel|url)$/i])',
+          message: 'Use Input or SearchField from @/components/ui for text entry.',
+        },
+      ],
+    },
+  },
 );

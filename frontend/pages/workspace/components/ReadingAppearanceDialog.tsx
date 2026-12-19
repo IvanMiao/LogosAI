@@ -51,7 +51,7 @@ function FontPicker({
             aria-pressed={value === option.value}
             className={cn(
               'min-h-16 border-2 border-border bg-card p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              value === option.value ? 'bg-secondary shadow-[3px_3px_0px_0px_var(--border)]' : '',
+              value === option.value ? 'bg-secondary shadow-hard-sm' : '',
             )}
             onClick={() => onChange(option.value)}
           >

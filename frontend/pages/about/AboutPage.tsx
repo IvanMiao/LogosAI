@@ -51,7 +51,7 @@ function AboutSection({
   return (
     <section className="flex items-start gap-4">
       <div className={cn(
-        'flex h-10 w-10 shrink-0 items-center justify-center border-2 border-border shadow-[2px_2px_0px_0px_var(--border)]',
+        'flex h-10 w-10 shrink-0 items-center justify-center border-2 border-border shadow-hard-sm',
         iconClassName,
       )}>
         <Icon className={cn('h-5 w-5', iconColorClassName)} aria-hidden="true" />
@@ -67,10 +67,10 @@ function AboutSection({
 export function AboutPage(): ReactElement {
   return (
     <div className="space-y-6">
-      <Card className="mx-auto max-w-3xl border-border shadow-[4px_4px_0px_0px_var(--border)]">
+      <Card className="mx-auto max-w-3xl">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary shadow-[2px_2px_0px_0px_var(--border)]">
+            <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary shadow-hard-sm">
               <Info className="h-5 w-5 text-foreground" aria-hidden="true" />
             </div>
             <div>
@@ -121,7 +121,7 @@ export function AboutPage(): ReactElement {
               href="https://github.com/IvanMiao/LogosAI"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border-2 border-transparent bg-foreground px-4 py-2 text-sm font-bold text-background shadow-[2px_2px_0px_0px_var(--border)] transition-colors hover:bg-foreground/90 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+              className="inline-flex items-center gap-2 border-2 border-transparent bg-foreground px-4 py-2 text-sm font-bold text-background shadow-hard-sm transition-colors hover:bg-foreground/90 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
             >
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               View on GitHub

@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import type { ReactElement } from 'react';
 import { ScanText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -29,14 +30,14 @@ interface ReaderAnalysisPanelProps extends Pick<ReaderWorkspaceProps,
 
 function CloseReadingEmptyState({ onStart }: { onStart: () => void }): ReactElement {
   return (
-    <section className="flex h-full min-h-0 flex-col bg-[#fbfbf8]">
+    <section className="flex h-full min-h-0 flex-col bg-paper text-paper-foreground">
       <header className="flex min-h-10 items-center border-b-2 border-border bg-card px-4 py-1 font-mono">
         <h2 className="text-xs font-black uppercase tracking-[0.1em] sm:text-sm">
           Close Reading
         </h2>
       </header>
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
-        <div className="max-w-md border-2 border-border bg-card p-6 text-center shadow-[4px_4px_0px_0px_var(--border)]">
+        <Card className="max-w-md p-6 text-center">
           <ScanText className="mx-auto h-7 w-7" aria-hidden="true" />
           <h3 className="mt-3 text-xl font-black">Read the whole text closely</h3>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -45,7 +46,7 @@ function CloseReadingEmptyState({ onStart }: { onStart: () => void }): ReactElem
           <Button type="button" className="mt-5" onClick={onStart}>
             Start Close Reading
           </Button>
-        </div>
+        </Card>
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -59,7 +60,7 @@ export function WorkspaceBrandButton({
       title={compact ? 'LogosAI home' : undefined}
       className="flex min-h-10 min-w-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
     >
-      <span className={cn("flex shrink-0 items-center justify-center border-2 border-border bg-primary", compact ? "h-8 w-8 shadow-[2px_2px_0px_0px_var(--border)]" : "h-10 w-10 shadow-[4px_4px_0px_0px_var(--border)]")}>
+      <span className={cn("flex shrink-0 items-center justify-center border-2 border-border bg-primary", compact ? "h-8 w-8 shadow-hard-sm" : "h-10 w-10 shadow-hard")}>
         <Brain className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className={compact ? 'hidden min-w-0 @min-[1100px]:block' : 'min-w-0'}>
@@ -175,10 +176,10 @@ function WorkspaceStatusActions({
 export function WorkspaceHeader(props: WorkspaceAppChromeProps): ReactElement {
   return (
     <header className="border-b-2 border-border bg-background px-3 py-3 font-mono sm:px-4">
-      <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 border-2 border-border bg-card px-3 shadow-[4px_4px_0px_0px_var(--border)] sm:px-4">
+      <Card className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-3 sm:px-4">
         <WorkspaceBrandButton />
         <WorkspaceAppActions {...props} />
-      </div>
+      </Card>
     </header>
   );
 }

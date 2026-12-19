@@ -1,5 +1,6 @@
+import { SearchField } from '@/components/ui/search-field';
 import { useMemo, type ReactElement } from 'react';
-import { ArrowUpRight, Search, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Artifact } from '@/features/artifacts';
 import type { ReaderPreferences } from '@/features/reading';
@@ -71,7 +72,7 @@ function HistoryList({
   }
 
   return (
-    <ul className="divide-y-2 divide-border border-2 border-border bg-card shadow-[4px_4px_0px_0px_var(--border)]">
+    <ul className="divide-y-2 divide-border border-2 border-border bg-card shadow-hard">
       {entries.map(({ artifact, anchor }) => {
         const isActive = artifact.id === activeArtifactId;
         return (
@@ -138,18 +139,13 @@ export function HistoryWorkspace({
       </div>
 
       <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(16rem,1fr)_14rem_14rem]">
-        <label className="relative block">
-          <Search className="absolute start-3 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">Search session history</span>
-          <input
-            type="search"
-            data-reading-focus="history-search"
-            value={query}
-            placeholder="Search source or result…"
-            onChange={(event) => setQuery(event.target.value)}
-            className="h-11 w-full border-2 border-border bg-input ps-9 pe-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-          />
-        </label>
+        <SearchField
+          label="Search session history"
+          data-reading-focus="history-search"
+          value={query}
+          placeholder="Search source or result…"
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <label>
           <span className="sr-only">Filter history by type</span>
           <select
@@ -185,7 +181,7 @@ export function HistoryWorkspace({
           onSelect={setSelectedArtifactId}
         />
         {selectedEntry ? (
-          <article className="min-w-0 border-2 border-border bg-[#fbfbf8] shadow-[6px_6px_0px_0px_var(--border)]">
+          <article className="min-w-0 border-2 border-border bg-paper text-paper-foreground shadow-hard-lg">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-border bg-card p-4 font-mono">
               <div className="min-w-0">
                 <p className="text-xs font-black uppercase tracking-wide text-muted-foreground">
