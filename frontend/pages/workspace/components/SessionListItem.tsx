@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -76,10 +77,9 @@ export function SessionListItem({
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={menuTriggerRef} type="button" variant="ghost" size="icon"
-              className="h-11 w-11 shrink-0" aria-label={`More options for ${document.title}`}>
-              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <IconButton ref={menuTriggerRef} aria-label={`More options for ${document.title}`}>
+              <MoreHorizontal />
+            </IconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="z-[110]"
             onCloseAutoFocus={(event) => {

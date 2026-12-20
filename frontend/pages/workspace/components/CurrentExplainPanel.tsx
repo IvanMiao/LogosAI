@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { AnchorSkill } from '@/features/anchors';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -110,9 +111,9 @@ function SourceActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label="Source actions">
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        <IconButton aria-label="Source actions">
+          <MoreHorizontal />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuItem onClick={() => onRunSkill('explain')}>Explain again</DropdownMenuItem>
@@ -194,9 +195,9 @@ function ExplainHeader({
       <div className="flex min-h-10 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {onBack ? (
-            <Button type="button" size="icon" variant="ghost" className="h-9 w-9" aria-label={backLabel ?? 'Back'} title={backLabel ?? 'Back'} onClick={onBack}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <IconButton aria-label={backLabel ?? 'Back'} onClick={onBack}>
+              <ArrowLeft />
+            </IconButton>
           ) : null}
           <h2 className="truncate text-xs font-black uppercase tracking-[0.1em] sm:text-sm">Explain</h2>
         </div>
@@ -206,9 +207,9 @@ function ExplainHeader({
             onRequestDeleteAnchor={onRequestDeleteAnchor} onRunSkill={onRunSkill}
           />
           {!onBack ? (
-            <Button type="button" size="icon" variant="ghost" aria-label="Close explanation" onClick={onClose}>
-              <X className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <IconButton aria-label="Close explanation" onClick={onClose}>
+              <X />
+            </IconButton>
           ) : null}
         </div>
       </div>
@@ -237,16 +238,13 @@ function ExplainOutput({
             activeArtifact={activeArtifact}
             onSelectArtifact={onSelectArtifact}
           />
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="text-error-foreground hover:bg-destructive hover:text-destructive-foreground"
+          <IconButton
+            tone="destructive"
             aria-label={`Delete ${getArtifactLabel(activeArtifact)} output`}
             onClick={() => onRequestDeleteArtifact(activeArtifact)}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
+            <Trash2 />
+          </IconButton>
         </div>
       </div>
       <ArtifactBody

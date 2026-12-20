@@ -1,6 +1,7 @@
 import { useMemo, type ReactElement } from 'react';
 import { ArrowUpRight, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type { Artifact } from '@/features/artifacts';
 import type { ReaderPreferences } from '@/features/reading';
 import type { WorkspaceSessionArtifact } from '../workspace-types';
@@ -202,16 +203,13 @@ export function HistoryWorkspace({
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   {selectedEntry.artifact.type === 'close_read' ? 'Open Close Reading' : 'Open in Text'}
                 </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="text-error-foreground hover:bg-destructive hover:text-destructive-foreground"
+                <IconButton
+                  tone="destructive"
                   aria-label={`Delete ${getArtifactLabel(selectedEntry.artifact)} output`}
                   onClick={() => onRequestDeleteArtifact(selectedEntry.artifact)}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                  <Trash2 />
+                </IconButton>
               </div>
             </header>
             <div data-reading-content className="mx-auto max-w-[68ch] px-5 py-6 sm:px-8">
