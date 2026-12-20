@@ -16,9 +16,8 @@ export function Header() {
   const navigate = useNavigate();
   const auth = useAuth();
 
-  const signOut = async () => {
-    await auth.signOut();
-    navigate('/');
+  const signOut = () => {
+    auth.signOut().then(() => navigate('/'), () => undefined);
   };
 
   return (
@@ -73,7 +72,7 @@ export function Header() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
-                  onClick={() => void signOut()}
+                  onClick={signOut}
                   className="gap-2 rounded-none text-error-foreground focus:bg-destructive"
                 >
                   <LogOut className="h-4 w-4" />

@@ -81,7 +81,7 @@ export function SocialAuthButtons({
             variant="outline"
             className="min-h-11 w-full bg-card"
             disabled={pendingProvider !== null}
-            onClick={() => void signInWith(provider)}
+            onClick={() => { signInWith(provider).catch(() => undefined); }}
           >
             {pending ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : provider.icon}
             {pending ? `Opening ${provider.name}…` : `Continue with ${provider.name}`}

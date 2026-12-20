@@ -42,7 +42,7 @@ export function ApiKeySettingsForm({
     if (!settings.hasApiKey && !settings.apiKey.trim()) {
       apiKeyInputRef.current?.focus();
     }
-    void settings.saveSettings();
+    settings.saveSettings().catch(() => undefined);
   };
 
   const clearApiKey = async () => {
@@ -101,7 +101,7 @@ export function ApiKeySettingsForm({
         <ClearKeyConfirmation
           isClearing={settings.isClearing}
           onCancel={() => setClearConfirmOpen(false)}
-          onConfirm={() => void clearApiKey()}
+          onConfirm={() => { clearApiKey().catch(() => undefined); }}
         />
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

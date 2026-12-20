@@ -33,11 +33,11 @@ function WorkspaceReadingContent({
     'noteEditor', null, (value) => typeof value === 'string' ? value : null,
   );
   const handleRunSkill = (skill: AnchorSkill) => {
-    void workspace.runAnchorSkillForActiveAnchor(skill);
+    workspace.runAnchorSkillForActiveAnchor(skill).catch(() => undefined);
   };
 
   const handleRunPendingSelectionSkill = (skill: AnchorSkill) => {
-    void workspace.runAnchorSkillForPendingSelection(skill);
+    workspace.runAnchorSkillForPendingSelection(skill).catch(() => undefined);
   };
 
   const handleStartNote = () => {
@@ -59,7 +59,7 @@ function WorkspaceReadingContent({
   };
 
   const handleRetryArtifact = (artifact: Artifact) => {
-    void workspace.retryArtifact(artifact);
+    workspace.retryArtifact(artifact).catch(() => undefined);
   };
 
   const readerWorkspaceState = {
