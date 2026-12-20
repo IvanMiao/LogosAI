@@ -47,11 +47,8 @@ Keep the private forwarding destination out of all Vite variables.
 ## Deploy
 
 Open PRs against `main`. Prefer `gh pr merge <number> --rebase` and use
-`--squash` for fragmented commits. PRs and pushes to `main` run CI only.
-Both `frontend` and `backend` must pass. Documentation-only changes under
-docs/, README.md and AGENTS.md retain both check names but skip workspace checks.
-Reproduce the jobs with `npm run check:frontend` and `npm run check:backend`
-from the root, plus `npm run check:db` for migrations.
+`--squash` for fragmented commits. PRs and pushes to `main` run CI only;
+both `frontend` and `backend` checks must pass.
 
 ### Production releases
 
@@ -66,29 +63,15 @@ git tag -a "$version" origin/main -m "Release $version"
 git push origin "refs/tags/$version"
 ```
 
-Creating the remote `vX.Y.Z` tag starts full CI. Once both checks pass,
-the production job checks the main tip and migration approval, builds the
-frontend, rechecks the tip and deploys Worker and assets together. Each
-version gets its own release SHA. After verification, publish the notes
-with `gh release create "$version" --verify-tag --generate-notes`. Publishing
-notes on an existing tag does not trigger a second deployment.
+Creating the remote `vX.Y.Z` tag starts full CI and deploys Worker and assets
+together once checks and migration approval pass. After verification, publish
+notes with `gh release create "$version" --verify-tag --generate-notes`.
 
-CI verifies the homepage and
-`/api/health`. A challenge on either is reported as unverified and still
-requires an external check. CI separately calls `GET /api/ready` on the deployed
-`logosai-cloud` Worker through a temporary Wrangler remote service binding
-(`.github/scripts/readiness.json`). This uses the production deploy credentials
-and needs no public preview route, WAF exception or direct D1 access.
-The Worker checks the release SHA, matching HTML from Assets and a read of
-the D1 reading schema. CI generates a random bearer token per deploy and
-only its SHA-256 digest is bound to the Worker. Manual builds without these
-bindings return 404 on this path.
-
-Readiness must pass. If the binding cannot connect, check Wrangler authentication,
-the account and the service name. A 404 can indicate a mismatched release token.
-A 503 indicates a failed asset or database check. A failed probe fails the job
-after deployment without rollback. Re-run the latest deploy job after correcting
-the cause.
+If public probes are challenged by Cloudflare, confirm externally. If the
+post-deploy readiness probe (`.github/scripts/check-health.mjs`) fails on
+binding connection, 404, or 503, inspect Wrangler auth/service binding, release
+token, assets, or D1 health, fix the cause, and re-run the deploy job (deploy
+does not auto-rollback).
 
 Allow only tags matching `v*.*.*` in the production environment. Restrict
 creation of these tags to repository admins and block updates and deletion.
@@ -159,7 +142,5 @@ Use `https://logosai.ymiao.dev` as homepage URL and these exact callback URLs:
 
 ## D1 Migration Verification
 
-Run `npm run check:db` from the root (uses local disposable D1
-databases, no credentials required) to verify fresh install, upgrades from `0001`,
-`0003`, and `origin/main` (override with `-- --base-ref <commit>`), repeat-apply,
-and rollback. Local checks do not replace a staging/remote check before production.
+Run `npm run check:db` from the root (see `backend/scripts/check-d1-migrations.mjs`).
+Local checks do not replace a staging/remote check before production.
