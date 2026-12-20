@@ -2,6 +2,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { useMemo, useState, type ReactElement, type RefObject } from 'react';
 import { BookOpen, FilePlus2, PanelLeftClose, PinOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import type { ReadingSessionStats, WorkspaceDocument } from '@/features/reading';
 import { SessionListItem } from './SessionListItem';
 import {
@@ -61,20 +62,15 @@ export function PinnedSessionsSidebar({
             Sessions
           </h2>
           <div className="flex items-center">
-            <Button type="button" variant="ghost" size="icon" className="h-11 w-11"
-              aria-label="Unpin sessions sidebar" title="Unpin sessions sidebar" onClick={onUnpin}>
-              <PinOff className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11"
+            <IconButton aria-label="Unpin sessions sidebar" onClick={onUnpin}>
+              <PinOff />
+            </IconButton>
+            <IconButton
               aria-label="Collapse sessions sidebar"
               onClick={onCollapse}
             >
-              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-            </Button>
+              <PanelLeftClose />
+            </IconButton>
           </div>
         </div>
         <Button type="button" className="mt-3 min-h-11 w-full" onClick={onStartNewDocument}>

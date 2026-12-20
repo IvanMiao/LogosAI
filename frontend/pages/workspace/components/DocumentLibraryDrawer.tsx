@@ -2,6 +2,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { useMemo, useState, type ReactElement } from 'react';
 import { BookOpen, FilePlus2, Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Dialog,
   DialogContent,
@@ -95,17 +96,12 @@ export function DocumentLibraryDrawer({
                 <span className="sr-only">Reading sessions</span>
               </DialogTitle>
               {canPin && onPin ? (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-11 w-11 shrink-0"
+                <IconButton
                   aria-label="Pin sessions sidebar"
-                  title="Pin sessions sidebar"
                   onClick={onPin}
                 >
-                  <Pin className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                  <Pin />
+                </IconButton>
               ) : null}
             </div>
             <DialogDescription className="sr-only">
