@@ -18,6 +18,7 @@ import {
 import type { Artifact } from '@/features/artifacts';
 import type { AnalysisLanguage } from '@/features/reading';
 import { cn } from '@/utils/class-name';
+import { copyTextToClipboard } from '@/utils/clipboard';
 import { formatArtifactTimestamp } from './artifact-display-helpers';
 import { ANALYSIS_LANGUAGE_LABELS } from '../analysis-language';
 
@@ -82,12 +83,8 @@ export function CloseReadingActions({
   };
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(artifact.content);
-      setCopyStatus('copied');
-    } catch {
-      setCopyStatus('failed');
-    }
+    const copied = await copyTextToClipboard(artifact.content);
+    setCopyStatus(copied ? 'copied' : 'failed');
     resetCopyStatusLater();
   };
 

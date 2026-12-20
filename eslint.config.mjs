@@ -74,11 +74,28 @@ export default defineConfig(
     },
   },
   {
+    files: ['frontend/**/*.{ts,tsx}'],
+    ignores: ['frontend/utils/clipboard.ts', '**/tests/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[object.object.name="navigator"][object.property.name="clipboard"][property.name="writeText"]',
+          message: 'Use copyTextToClipboard from @/utils/clipboard so availability and rejections are handled safely.',
+        },
+      ],
+    },
+  },
+  {
     files: ['frontend/**/*.tsx'],
     ignores: ['frontend/components/ui/**', '**/tests/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        {
+          selector: 'MemberExpression[object.object.name="navigator"][object.property.name="clipboard"][property.name="writeText"]',
+          message: 'Use copyTextToClipboard from @/utils/clipboard so availability and rejections are handled safely.',
+        },
         {
           selector: 'JSXOpeningElement[name.name="textarea"]',
           message: 'Use Textarea from @/components/ui/textarea.',

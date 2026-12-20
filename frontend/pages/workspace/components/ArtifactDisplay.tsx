@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Square,
 } from 'lucide-react';
+import { copyTextToClipboard } from '@/utils/clipboard';
 import { Button } from '@/components/ui/button';
 import { getArtifactProgressLabel } from './artifact-display-helpers';
 import type { Artifact } from '@/features/artifacts';
@@ -79,7 +80,7 @@ function ArtifactError({ artifact, showRecoveryHint }: { artifact: Artifact; sho
           variant="ghost"
           className="mt-2"
           onClick={() => {
-            navigator.clipboard.writeText(artifact.traceId ?? '').catch(() => undefined);
+            copyTextToClipboard(artifact.traceId ?? '').catch(() => undefined);
           }}
         >
           <Copy className="h-4 w-4" />
