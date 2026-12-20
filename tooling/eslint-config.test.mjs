@@ -93,3 +93,11 @@ test('AI pipeline modules forbid console logging while HTTP error handling allow
   assert.equal(ai.messages.filter((m) => m.ruleId === 'no-console').length, 1);
   assert.equal(http.messages.filter((m) => m.ruleId === 'no-console').length, 0);
 });
+
+test('frontend code uses copyTextToClipboard instead of raw navigator.clipboard.writeText', async () => {
+  const code = `export function copy(text: string) { return navigator.clipboard.writeText(text); }`;
+  const [view] = await eslint.lintText(code, { filePath: 'frontend/app/App.tsx' });
+  const [util] = await eslint.lintText(code, { filePath: 'frontend/utils/clipboard.ts' });
+  assert.equal(view.messages.filter((m) => m.ruleId === 'no-restricted-syntax').length, 1);
+  assert.equal(util.messages.filter((m) => m.ruleId === 'no-restricted-syntax').length, 0);
+});
