@@ -1,6 +1,5 @@
 /**
- * Executable specification for workspace journey invariants (docs/architecture.md).
- * Keep this test and docs/architecture.md synchronized when behavior changes.
+ * Executable specification for workspace journey invariants.
  */
 import '@testing-library/jest-dom/vitest';
 import { act } from 'react';
