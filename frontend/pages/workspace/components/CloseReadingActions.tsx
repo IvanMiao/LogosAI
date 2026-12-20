@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -142,31 +143,22 @@ export function CloseReadingActions({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        className="h-9 w-9 text-error-foreground hover:bg-destructive hover:text-destructive-foreground"
+      <IconButton
+        tone="destructive"
         aria-label="Delete Close Reading"
-        title="Delete Close Reading"
         onClick={() => onRequestDeleteArtifact(artifact)}
       >
-        <Trash2 className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        className="h-9 w-9"
+        <Trash2 />
+      </IconButton>
+      <IconButton
         aria-label={copyButtonLabel}
-        title={copyButtonLabel}
         disabled={!artifact.content}
         onClick={() => {
           void handleCopy();
         }}
       >
         <CopyStatusIcon status={copyStatus} />
-      </Button>
+      </IconButton>
     </div>
   );
 }

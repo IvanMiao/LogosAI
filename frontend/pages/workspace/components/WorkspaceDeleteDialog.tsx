@@ -87,16 +87,25 @@ export function WorkspaceDeleteDialog({
   const copy = getDialogCopy(target);
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onCancel(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.description}</DialogDescription>
+      <DialogContent confirmation className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md gap-5 overflow-y-auto bg-card p-5 shadow-[4px_4px_0px_0px_var(--border)] sm:p-6">
+        <DialogHeader className="space-y-0 gap-2 text-start">
+          <DialogTitle className="pe-9 text-xl font-bold leading-tight">{copy.title}</DialogTitle>
+          <DialogDescription className="font-sans leading-6">
+            <span className="mb-2 line-clamp-3 text-base font-semibold text-foreground [overflow-wrap:anywhere]">
+              {target.label}
+            </span>
+            {copy.description}
+          </DialogDescription>
         </DialogHeader>
-        <p className="line-clamp-3 border-2 border-border bg-card p-3 font-sans text-sm leading-6">
-          {target.label}
-        </p>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <DialogFooter className="flex-row flex-wrap justify-end gap-3 border-t border-border/25 pt-4 sm:space-x-0 [&>button]:min-h-11 max-[360px]:[&>button]:w-full">
+          <Button
+            type="button"
+            variant="outline"
+            className="bg-card shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
           <Button type="button" variant="destructive" onClick={onConfirm}>
             <Trash2 className="h-4 w-4" />
             {copy.confirmLabel}

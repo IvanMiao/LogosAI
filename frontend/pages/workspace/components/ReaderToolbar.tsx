@@ -11,6 +11,7 @@ import {
   PanelRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger } from '@/components/ui/select';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type {
@@ -189,23 +190,15 @@ export function ReaderToolbar({
       >
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden @min-[900px]:gap-2">
           <div className="hidden shrink-0 @min-[900px]:block"><WorkspaceBrandButton compact /></div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-11 w-11 shrink-0 border-0 hover:shadow-none active:translate-none"
+          <IconButton
             aria-label={isSessionsNavigationPinned
               ? 'Collapse sessions sidebar'
               : 'Open reading sessions'}
             title={isSessionsNavigationPinned ? 'Collapse sessions' : 'Reading sessions'}
             onClick={onOpenLibrary}
           >
-            {isSessionsNavigationPinned ? (
-              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-            )}
-          </Button>
+            {isSessionsNavigationPinned ? <PanelLeftClose /> : <BookOpen />}
+          </IconButton>
           <EditableDocumentTitle
             key={activeDocument.id}
             document={activeDocument}
@@ -237,13 +230,12 @@ export function ReaderToolbar({
               onAnalysisLanguageChange={onAnalysisLanguageChange}
             />
             <ReadingAppearanceDialog preferences={preferences} onPreferenceChange={onPreferenceChange}>
-              <Button
-                type="button" variant="ghost" size="icon"
-                className="hidden h-11 w-11 border-0 hover:shadow-none active:translate-none @min-[900px]:inline-flex"
-                aria-label="Reading appearance" title="Reading appearance"
+              <IconButton
+                className="hidden @min-[900px]:inline-flex"
+                aria-label="Reading appearance"
               >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              </Button>
+                <SlidersHorizontal />
+              </IconButton>
             </ReadingAppearanceDialog>
           </div>
         </div>

@@ -3,6 +3,15 @@
 React + Vite + TypeScript frontend (`frontend/`), Cloudflare Worker with Hono +
 Better Auth + D1 and Gemini (`backend/`), shared TypeScript contracts (`packages/shared/`).
 
+## UI changes and design exploration
+
+- For UI changes and design exploration, present the proposal using an isolated
+  preview outside the project. Show Before and After side by side in one image.
+- Wait for explicit user approval before implementing UI changes in the project.
+  Implement only the approved parts. Requests for suggestions, previews, or
+  further iterations do not authorize implementation.
+- Non-UI work follows the normal engineering workflow without this approval step.
+
 ## Verification
 
 Run npm commands from the repository root. Use `npm ci` on a fresh checkout or
