@@ -17,7 +17,7 @@ export function WorkspaceSyncRecovery({ conflicts, onResolve }: Props) {
     <Dialog open={open} onOpenChange={setOpen}>
       <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 font-sans text-sm">
         <p>Some changes need review. Your local version stays on this device until you choose.</p>
-        <DialogTrigger asChild><Button variant="outline" size="sm">Review sync changes</Button></DialogTrigger>
+        <DialogTrigger asChild><Button type="button" variant="outline" size="sm">Review sync changes</Button></DialogTrigger>
       </div>
       <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto font-sans">
         <DialogHeader>
@@ -62,15 +62,15 @@ function ReadingRecovery({ conflict, onResolve }: { conflict: ReadingConflict; o
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {canKeepBoth(conflict) && <Button variant="outline" onClick={() => resolve('both')}>Keep both versions</Button>}
-        <Button variant="outline" onClick={() => resolve('local')}>
+        {canKeepBoth(conflict) && <Button type="button" variant="outline" onClick={() => resolve('both')}>Keep both versions</Button>}
+        <Button type="button" variant="outline" onClick={() => resolve('local')}>
           {localActionLabel(conflict)}
         </Button>
-        <Button variant="outline" onClick={() => resolve('remote')}>
+        <Button type="button" variant="outline" onClick={() => resolve('remote')}>
           {conflict.remoteDeleted ? 'Accept cloud deletion' : 'Use cloud changes'}
         </Button>
         {!conflict.localDeleted && !conflict.remoteDeleted && (
-          <Button variant="ghost" onClick={() => resolve('copy')}>Save local version as a new reading</Button>
+          <Button type="button" variant="ghost" onClick={() => resolve('copy')}>Save local version as a new reading</Button>
         )}
       </div>
     </section>

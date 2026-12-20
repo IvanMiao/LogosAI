@@ -79,7 +79,7 @@ function ArtifactError({ artifact, showRecoveryHint }: { artifact: Artifact; sho
           variant="ghost"
           className="mt-2"
           onClick={() => {
-            void navigator.clipboard.writeText(artifact.traceId ?? '');
+            navigator.clipboard.writeText(artifact.traceId ?? '').catch(() => undefined);
           }}
         >
           <Copy className="h-4 w-4" />

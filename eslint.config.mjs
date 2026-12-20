@@ -47,6 +47,7 @@ export default defineConfig(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     rules: {
+      '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false }],
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/no-shadow': 'error',
@@ -86,7 +87,25 @@ export default defineConfig(
           selector: 'JSXOpeningElement[name.name="input"]:not(:has(JSXAttribute[name.name="type"])), JSXOpeningElement[name.name="input"]:has(JSXAttribute[name.name="type"][value.value=/^(text|email|password|search|tel|url)$/i])',
           message: 'Use Input or SearchField from @/components/ui for text entry.',
         },
+        {
+          selector: 'JSXOpeningElement[name.name="button"]:not(:has(JSXAttribute[name.name="type"])):not(:has(JSXSpreadAttribute))',
+          message: 'Specify an explicit button type (for example type="button" or type="submit").',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="Button"]:not(:has(JSXAttribute[name.name="type"])):not(:has(JSXAttribute[name.name="asChild"])):not(:has(JSXSpreadAttribute))',
+          message: 'Specify an explicit type on Button (or use asChild for links/triggers).',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="Button"]:has(JSXAttribute[name.name="size"][value.value="icon"]):not(:has(JSXAttribute[name.name="aria-label"])):not(:has(JSXAttribute[name.name="aria-labelledby"])):not(:has(JSXSpreadAttribute))',
+          message: 'Icon buttons require an accessible name via aria-label or aria-labelledby.',
+        },
       ],
+    },
+  },
+  {
+    files: ['backend/src/ai/**/*.ts'],
+    rules: {
+      'no-console': 'error',
     },
   },
 );

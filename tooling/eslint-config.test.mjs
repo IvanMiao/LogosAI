@@ -46,3 +46,50 @@ test('views use shared text fields while specialized native inputs remain availa
     assert.equal(result.messages.filter(message => message.ruleId === 'no-restricted-syntax').length, count);
   }
 });
+
+test('Button and native button rules enforce explicit type and icon accessible names', async () => {
+  const code = `
+    import type { ComponentProps } from 'react';
+    import { Button } from '@/components/ui/button';
+    export const Controls = (props: ComponentProps<'button'>) => <>
+      <button>Bad native</button>
+      <Button>Bad button</Button>
+      <Button type="button" size="icon"><span>x</span></Button>
+      <button type="button">Good native</button>
+      <Button type="submit">Good submit</Button>
+      <Button asChild><a href="/">Good link</a></Button>
+      <Button type="button" size="icon" aria-label="Close"><span>x</span></Button>
+      <Button type="button" size="icon" aria-labelledby="close-id"><span>x</span></Button>
+      <button {...props}>Spread native</button>
+      <Button {...props}>Spread button</Button>
+    </>;
+  `;
+  const [view] = await eslint.lintText(code, { filePath: 'frontend/app/App.tsx' });
+  const [primitive] = await eslint.lintText(code, { filePath: 'frontend/components/ui/button.tsx' });
+  assert.equal(view.messages.filter((m) => m.ruleId === 'no-restricted-syntax').length, 3);
+  assert.equal(primitive.messages.filter((m) => m.ruleId === 'no-restricted-syntax').length, 0);
+});
+
+test('floating promises require explicit rejection handling even with void', async () => {
+  const code = `
+    export async function run(task: () => Promise<void>) {
+      void task();
+      void task().then(() => undefined);
+      await task();
+      task().catch(() => undefined);
+      task().then(() => undefined, () => undefined);
+      return task();
+    }
+  `;
+  const [result] = await eslint.lintText(code, { filePath: 'frontend/utils/formatters.ts' });
+  const floating = result.messages.filter((m) => m.ruleId === '@typescript-eslint/no-floating-promises');
+  assert.equal(floating.length, 2);
+});
+
+test('AI pipeline modules forbid console logging while HTTP error handling allows it', async () => {
+  const code = `export function log(value: string) { console.error(value); }`;
+  const [ai] = await eslint.lintText(code, { filePath: 'backend/src/ai/pipeline.ts' });
+  const [http] = await eslint.lintText(code, { filePath: 'backend/src/http/error-response.ts' });
+  assert.equal(ai.messages.filter((m) => m.ruleId === 'no-console').length, 1);
+  assert.equal(http.messages.filter((m) => m.ruleId === 'no-console').length, 0);
+});

@@ -154,7 +154,7 @@ export function CloseReadingActions({
         aria-label={copyButtonLabel}
         disabled={!artifact.content}
         onClick={() => {
-          void handleCopy();
+          handleCopy().catch(() => undefined);
         }}
       >
         <CopyStatusIcon status={copyStatus} />
