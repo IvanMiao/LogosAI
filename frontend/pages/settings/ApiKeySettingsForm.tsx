@@ -70,7 +70,7 @@ export function ApiKeySettingsForm({
           disabled={settings.isLoading}
           onValueChange={(value) => settings.setModel(value as AnalysisModel)}
         >
-          <SelectTrigger id={MODEL_TRIGGER_ID} className="h-11 shadow-hard-sm">
+          <SelectTrigger id={MODEL_TRIGGER_ID}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

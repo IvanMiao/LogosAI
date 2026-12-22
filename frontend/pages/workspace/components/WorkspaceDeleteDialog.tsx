@@ -87,9 +87,9 @@ export function WorkspaceDeleteDialog({
   const copy = getDialogCopy(target);
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onCancel(); }}>
-      <DialogContent confirmation className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md gap-5 overflow-y-auto bg-card p-5 shadow-[4px_4px_0px_0px_var(--border)] sm:p-6">
-        <DialogHeader className="space-y-0 gap-2 text-start">
-          <DialogTitle className="pe-9 text-xl font-bold leading-tight">{copy.title}</DialogTitle>
+      <DialogContent confirmation className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md gap-5 overflow-y-auto p-5 sm:p-6">
+        <DialogHeader className="space-y-0 gap-2">
+          <DialogTitle className="text-xl font-bold leading-tight">{copy.title}</DialogTitle>
           <DialogDescription className="font-sans leading-6">
             <span className="mb-2 line-clamp-3 text-base font-semibold text-foreground [overflow-wrap:anywhere]">
               {target.label}
