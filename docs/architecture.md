@@ -79,7 +79,7 @@ a quiet paper surface and respect the user's reading preferences.
 | Single or multiline text | `Input` or `Textarea` | Label, value, validation, `aria-invalid` and error association via `aria-describedby` |
 | Filter a collection | `SearchField` | Required `label`, query, event handler and optional ref. Use `wrapperClassName` for layout |
 | Bordered panel | `Card`, optionally with `CardHeader`, `CardContent` and `CardFooter` | Width, placement and padding. Preserve native form, list and article semantics |
-| Status or divider | `Badge` or `Separator` | Status text and any live region |
+| Status or divider | `Badge` (`default`, `secondary`, `success`, `warning`, `destructive`, `outline`, `flat`) or `Separator` | Status text and any live region |
 | Focus-managed overlay | `Dialog`, `DropdownMenu` or `Select` | Trigger, names, options and callbacks |
 
 ```tsx
@@ -95,9 +95,12 @@ import { SearchField } from '@/components/ui/search-field';
 
 [Frontend CSS](../frontend/index.css) owns the Tailwind theme. Pair surface and
 foreground tokens, e.g. `bg-paper text-paper-foreground`. Use `background` for
-the shell, `card` for panels, `popover` for menus and `input` for fields. Reserve
-`primary` for the main action, `secondary` for supporting actions, `accent` for
-emphasis, `destructive` for destructive actions and `error-foreground` for errors.
+the shell, `surface-chrome` for toolbars and sidebars, `card` for panels,
+`popover` for menus and `input` for fields. Reserve `primary` for the main
+action, `secondary` for supporting actions, `accent` for emphasis, `success` for
+confirmations, `destructive` for destructive actions and `error-foreground` for
+errors; `success-subtle`, `warning-subtle`, `danger-subtle` and `info-subtle`
+provide low-contrast semantic status washes.
 
 - Use square corners and `border-2 border-border` on controls. Use `shadow-hard-sm`
   (2px) for compact controls, `shadow-hard` (4px) for standard actions and panels,
