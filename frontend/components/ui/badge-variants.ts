@@ -1,17 +1,17 @@
 import { cva } from "class-variance-authority"
 
 export const badgeVariants = cva(
-  "inline-flex items-center border-2 border-border px-2.5 py-0.5 text-xs font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-hard-sm font-mono",
+  "inline-flex items-center border-2 border-border px-2.5 py-0.5 font-mono text-xs font-bold shadow-hard-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground bg-background",
+        default: "bg-primary text-primary-foreground",
+        secondary: "bg-secondary text-secondary-foreground",
+        success: "bg-success text-success-foreground",
+        warning: "bg-accent text-accent-foreground",
+        destructive: "bg-destructive text-destructive-foreground",
+        outline: "bg-background text-foreground",
+        flat: "border bg-background px-2 text-[10px] uppercase tracking-wide text-muted-foreground shadow-none",
       },
     },
     defaultVariants: {
