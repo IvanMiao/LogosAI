@@ -48,7 +48,7 @@ export function ImportPanel(props: ImportPanelProps): ReactElement {
   const { importState, onImportPastedText, onImportTextFile } = props;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    void onImportTextFile(event.target.files?.[0] ?? null);
+    onImportTextFile(event.target.files?.[0] ?? null).catch(() => undefined);
     event.target.value = '';
   };
 

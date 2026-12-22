@@ -159,7 +159,7 @@ function ParagraphActions({
         aria-label="Explain paragraph"
         title="Explain paragraph"
         onClick={() => {
-          void onExplainParagraph();
+          onExplainParagraph().catch(() => undefined);
         }}
         className="hidden h-6 w-6 items-center justify-center border-2 border-border bg-background opacity-0 shadow-hard-sm transition-opacity hover:bg-primary focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
       >

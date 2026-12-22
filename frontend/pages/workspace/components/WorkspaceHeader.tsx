@@ -88,9 +88,8 @@ export function WorkspaceAppActions({
   readingMenuItems,
 }: WorkspaceAppActionsProps): ReactElement {
   const navigate = useNavigate();
-  const signOut = async () => {
-    await onSignOut();
-    navigate('/');
+  const signOut = () => {
+    onSignOut().then(() => navigate('/'), () => undefined);
   };
 
   return (
@@ -103,6 +102,7 @@ export function WorkspaceAppActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            type="button"
             aria-label="Open app menu"
             variant={compact ? "ghost" : "secondary"}
             size="icon"
@@ -142,7 +142,7 @@ export function WorkspaceAppActions({
             <span>Legacy analysis</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => void signOut()} className="gap-2 text-error-foreground">
+          <DropdownMenuItem onClick={signOut} className="gap-2 text-error-foreground">
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>Sign out</span>
           </DropdownMenuItem>

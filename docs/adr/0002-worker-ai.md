@@ -11,7 +11,7 @@ TypeScript 模块，省去独立 AI 服务和跨服务密钥转发。
 `@google/genai/web`，由 SDK 负责生成请求和解析流式响应，Worker 保留
 每次请求的密钥隔离、传输控制和业务事件转换。
 共享代码放在 `packages/shared/src`，由 Vite 和 Wrangler 直接打包，各应用通过 npm workspaces 共用根目录的
-锁文件。协议见[架构文档](../architecture.md)，发布验证与回退见[运维文档](../ops.md#worker-ai-release-checks)。
+锁文件。协议见[共享 AI 事件定义](../../packages/shared/src/ai-events.ts)及[后端路由测试](../../backend/tests/ai-routes.test.ts)，发布验证与回退见[运维文档](../ops.md#worker-ai-release-checks)。
 
 当前任务以网络等待和文本处理为主。HTTP 流式响应在客户端保持连接期间没有固定的
 总时长上限，CPU、内存和断线仍会限制任务。发布前需实测长推理的流式响应。

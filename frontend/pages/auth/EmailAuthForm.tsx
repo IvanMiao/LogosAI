@@ -94,7 +94,7 @@ export function EmailAuthForm({
   };
 
   return (
-    <form noValidate className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
+    <form noValidate className="space-y-4" onSubmit={(event) => { handleSubmit(event).catch(() => undefined); }}>
       {mode === 'sign-up' ? (
         <AuthInput
           inputRef={nameRef}

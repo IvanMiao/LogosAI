@@ -162,7 +162,7 @@ export function ReaderWorkspace({
     navigation.clearArtifactAddress();
     view.closeExplain();
     view.selectCloseReading(null);
-    void actions.runCloseReadDocument();
+    actions.runCloseReadDocument().catch(() => undefined);
   };
 
   const analysisDetail = (
