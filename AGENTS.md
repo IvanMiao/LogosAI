@@ -50,4 +50,3 @@ or migration tooling changes, also run `npm run test:db:migrations -w backend`.
 - React components: `PascalCase.tsx` (`frontend/components/ui/` primitives keep `kebab-case`).
 - React hooks: `useCamelCase.ts` / `useCamelCase.tsx`.
 - Other TS/JS modules: `kebab-case`.
-

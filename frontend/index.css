@@ -13,6 +13,8 @@
   --color-foreground: var(--foreground);
   --color-paper: var(--paper);
   --color-paper-foreground: var(--paper-foreground);
+  --color-surface-chrome: var(--surface-chrome);
+  --color-surface-chrome-foreground: var(--surface-chrome-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -25,6 +27,12 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-info-subtle: var(--info-subtle);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-error-foreground: var(--error-foreground);
@@ -43,6 +51,8 @@
 
   --paper: #fbfbf8;
   --paper-foreground: #171717;
+  --surface-chrome: #f4f2ea;
+  --surface-chrome-foreground: #000000;
   --card: #fffdf5;
   /* Off-white/Cream */
   --card-foreground: #000000;
@@ -65,6 +75,13 @@
   /* Bright Yellow */
   --accent-foreground: #000000;
 
+  --success: #86efac;
+  --success-foreground: #000000;
+  --success-subtle: #eafce8;
+  --warning-subtle: #fff8d6;
+  --danger-subtle: #fee4e4;
+  --info-subtle: #e0fbff;
+
   --destructive: #ff4d4d;
   /* Bright Red */
   --destructive-foreground: #000000;
@@ -75,6 +92,8 @@
   /* Pure Black Border */
   --input: #ffffff;
   --ring: #000000;
+  --selection: #ffe46b;
+  --selection-foreground: #000000;
 
   --radius: 0px;
   /* No rounded corners usually, or very slight */
@@ -87,6 +106,8 @@
 
   --paper: #1f1f1d;
   --paper-foreground: #ecebe6;
+  --surface-chrome: #242422;
+  --surface-chrome-foreground: #ffffff;
 
   --card: #2a2a2a;
   --card-foreground: #ffffff;
@@ -106,6 +127,13 @@
   --accent: #ffc900;
   --accent-foreground: #000000;
 
+  --success: #4ade80;
+  --success-foreground: #000000;
+  --success-subtle: #143321;
+  --warning-subtle: #382e0a;
+  --danger-subtle: #3b1518;
+  --info-subtle: #103238;
+
   --destructive: #ff4d4d;
   --destructive-foreground: #000000;
   --error-foreground: #ffa3a3;
@@ -113,6 +141,8 @@
   --border: #ffffff;
   --input: #333333;
   --ring: #ffffff;
+  --selection: #ffc900;
+  --selection-foreground: #000000;
 }
 
 @layer base {
@@ -124,9 +154,15 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
+    caret-color: var(--foreground);
     font-family: var(--font-mono);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--selection);
+    color: var(--selection-foreground);
   }
 
   /* Default thick borders for structural elements if needed, 
@@ -175,22 +211,28 @@
 }
 
 /* Custom scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) var(--surface-chrome);
+}
+
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-  border-radius: 3px;
+  background: var(--surface-chrome);
+  border-inline-start: 1px solid var(--border);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: var(--border);
+  border-radius: 0;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--muted-foreground);
 }
 
 .reader-surface {
