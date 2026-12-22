@@ -67,7 +67,7 @@ cache and debounces aggregate writes. A local sync journal records dirty IDs
 and deletion tombstones before the debounce window; failed sync is visible and
 retryable. This journal preserves local intent across reloads, not cross-device
 conflict resolution. Reading view snapshots remain device-local; see
-[Architecture & Contracts](../architecture.md#routes--core-ux-invariants).
+[workspace journey tests](../../frontend/tests/workspace/workspace-journey.test.tsx).
 
 ## Consequences
 
@@ -89,7 +89,7 @@ Costs and limits:
   added conditional writes and conflict copies. The browser now merges independent
   content edits against a saved baseline and asks for a decision on overlapping
   edits; D1 writes still replace the aggregate conditionally. The current protocol
-  is maintained in [Architecture & Contracts](../architecture.md#data-sync--privacy-invariants).
+  is maintained in [reading sync tests](../../frontend/tests/reading/reading-sync.test.ts) and [backend concurrency tests](../../backend/tests/reading-concurrency.test.ts).
 - Source text and notes rely on Cloudflare's platform encryption at rest; only
   the Gemini credential has additional application-level encryption. This is
   not end-to-end encryption.

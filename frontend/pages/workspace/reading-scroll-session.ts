@@ -26,7 +26,7 @@ export function connectReadingScroll(
   restore();
   restoreReadingFocus(pane, saved?.focus ?? null);
   const frame = window.requestAnimationFrame(restore);
-  void document.fonts?.ready.then(restore);
+  document.fonts?.ready.then(restore, () => undefined);
   const onResize = () => restoreReadingPosition(pane, restoring && saved ? saved : position);
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
   observer?.observe(pane);

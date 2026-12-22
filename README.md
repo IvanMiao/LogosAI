@@ -32,8 +32,8 @@ is seeded only in Docker. See [Operations](./docs/ops.md) for secrets and deploy
 
 ## Docs
 
-- [AGENTS.md](./AGENTS.md): engineering rules, architecture boundaries, and verification commands.
-- [Architecture](./docs/architecture.md): domain glossary, system topology, API/sync contracts, and UX invariants.
+- [AGENTS.md](./AGENTS.md): engineering workflow and verification commands.
 - [Operations](./docs/ops.md): local Worker setup, secrets, OAuth callbacks, D1 migrations, and deployment.
 - [Roadmap](./docs/roadmap.md): current priorities, planned slices, and deferred scope.
 - [ADRs](./docs/adr/): lasting architecture decisions.
+- UI: [theme tokens](./frontend/index.css) define paired surface/foreground colors (use `surface-chrome` for toolbars and sidebars, `paper` for reading, `card` for panels; `*-subtle` for status washes). See [Badge variants](./frontend/components/ui/badge-variants.ts) for status styles.
