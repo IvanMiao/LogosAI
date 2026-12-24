@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Brain, Code, ExternalLink, Info, Layers, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { cn } from '@/utils/class-name';
 
@@ -23,7 +24,6 @@ function StackBadges(): ReactElement {
               <Badge
                 key={item}
                 variant="outline"
-                className="border-2 border-border bg-card text-xs font-bold text-foreground"
               >
                 {item}
               </Badge>
@@ -70,8 +70,8 @@ export function AboutPage(): ReactElement {
       <Card className="mx-auto max-w-3xl">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary shadow-hard-sm">
-              <Info className="h-5 w-5 text-foreground" aria-hidden="true" />
+            <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary text-secondary-foreground shadow-hard-sm">
+              <Info className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <h1 className="font-mono text-xl font-semibold leading-none tracking-tight text-foreground">
@@ -113,19 +113,20 @@ export function AboutPage(): ReactElement {
 
           <AboutSection
             icon={Code}
-            iconClassName="bg-green-400"
-            iconColorClassName="text-black"
+            iconClassName="bg-success"
+            iconColorClassName="text-success-foreground"
             title="OPEN_SOURCE"
           >
-            <a
-              href="https://github.com/IvanMiao/LogosAI"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border-2 border-transparent bg-foreground px-4 py-2 text-sm font-bold text-background shadow-hard-sm transition-colors hover:bg-foreground/90 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-            >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              View on GitHub
-            </a>
+            <Button asChild variant="secondary">
+              <a
+                href="https://github.com/IvanMiao/LogosAI"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                View on GitHub
+              </a>
+            </Button>
           </AboutSection>
 
           <div className="flex items-center justify-between border-t-2 border-border pt-5 font-mono text-xs text-muted-foreground">

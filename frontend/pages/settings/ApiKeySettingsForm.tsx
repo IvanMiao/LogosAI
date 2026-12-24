@@ -85,13 +85,13 @@ export function ApiKeySettingsForm({
         <p
           id={SETTINGS_ERROR_ID}
           role={hasApiKeyError ? undefined : 'alert'}
-          className="border-2 border-destructive bg-destructive/10 p-3 font-mono text-sm font-bold text-error-foreground"
+          className="border-2 border-destructive bg-danger-subtle p-3 font-mono text-sm font-bold text-error-foreground"
         >
           {settings.error}
         </p>
       ) : null}
       {settings.saveSuccess ? (
-        <div role="status" aria-live="polite" className="flex items-center gap-2 border-2 border-border bg-secondary p-3 text-secondary-foreground shadow-hard-sm">
+        <div role="status" aria-live="polite" className="flex items-center gap-2 border-2 border-border bg-success-subtle p-3 text-foreground shadow-hard-sm">
           <CheckCircle className="h-4 w-4" aria-hidden="true" />
           <p className="font-mono text-sm font-bold">Settings saved.</p>
         </div>
@@ -181,7 +181,7 @@ function ClearKeyConfirmation({
   onConfirm: () => void;
 }): ReactElement {
   return (
-    <div className="border-2 border-destructive bg-destructive/5 p-3 shadow-hard-sm">
+    <div className="border-2 border-destructive bg-danger-subtle p-3 text-foreground shadow-hard-sm">
       <p className="mb-3 font-mono text-sm font-bold">
         Remove the saved API key? AI actions will stop until you add another key.
       </p>

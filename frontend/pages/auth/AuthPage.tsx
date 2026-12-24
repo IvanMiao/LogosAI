@@ -27,11 +27,11 @@ export function AuthPage({ mode }: AuthPageProps): ReactElement {
         id="main-content"
         data-route-focus
         tabIndex={-1}
-        className="mx-auto grid w-full min-w-0 max-w-5xl flex-1 overflow-hidden border-4 border-border bg-card shadow-hard-lg lg:grid-cols-[1.05fr_0.95fr]"
+        className="mx-auto grid w-full min-w-0 max-w-5xl flex-1 overflow-hidden border-4 border-border bg-card text-card-foreground shadow-hard-lg lg:grid-cols-[1.05fr_0.95fr]"
       >
         <section className="min-w-0 border-b-4 border-border bg-secondary p-6 text-secondary-foreground lg:border-b-0 lg:border-r-4 lg:p-10">
           <Link to="/" className="inline-flex items-center gap-3 font-brand text-2xl font-black">
-            <span className="flex h-11 w-11 items-center justify-center border-2 border-border bg-primary shadow-hard-sm">
+            <span className="flex h-11 w-11 items-center justify-center border-2 border-border bg-primary text-primary-foreground shadow-hard-sm">
               <Brain className="h-6 w-6" aria-hidden="true" />
             </span>
             LogosAI

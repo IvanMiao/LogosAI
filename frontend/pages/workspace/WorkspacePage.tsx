@@ -1,4 +1,5 @@
 import { useContext, useRef, useState, type ReactElement } from 'react';
+import { Button } from '@/components/ui/button';
 import { SiteFooter } from '@/components/SiteFooter';
 import { useAuth } from '@/features/auth';
 import { useUserSettings } from '@/features/user-settings';
@@ -185,8 +186,10 @@ function WorkspaceBody({
     return (
       <div className="p-6" role="status">
         <p>This reading is unavailable on this device. It may have been deleted or belong to another account.</p>
-        <button type="button" className="mt-4 underline" onClick={() => onOpenLibrary()}>Open reading sessions</button>
-        <button type="button" className="ms-4 underline" onClick={workspace.retryCloudSync}>Retry cloud sync</button>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button type="button" variant="outline" onClick={() => onOpenLibrary()}>Open reading sessions</Button>
+          <Button type="button" variant="secondary" onClick={workspace.retryCloudSync}>Retry cloud sync</Button>
+        </div>
       </div>
     );
   }

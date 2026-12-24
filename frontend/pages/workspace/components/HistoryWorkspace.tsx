@@ -1,4 +1,11 @@
 import { SearchField } from '@/components/ui/search-field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useMemo, type ReactElement } from 'react';
 import { ArrowUpRight, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -73,11 +80,11 @@ function HistoryList({
   }
 
   return (
-    <ul className="divide-y-2 divide-border border-2 border-border bg-card shadow-hard">
+    <ul className="divide-y-2 divide-border border-2 border-border bg-card text-card-foreground shadow-hard">
       {entries.map(({ artifact, anchor }) => {
         const isActive = artifact.id === activeArtifactId;
         return (
-          <li data-reading-block key={artifact.id} className={isActive ? 'bg-secondary/30' : ''}>
+          <li data-reading-block key={artifact.id} className={isActive ? 'bg-info-subtle text-foreground' : ''}>
             <button
               type="button"
               data-reading-focus={`history:${artifact.id}`}
@@ -147,32 +154,34 @@ export function HistoryWorkspace({
           placeholder="Search source or result…"
           onChange={(event) => setQuery(event.target.value)}
         />
-        <label>
-          <span className="sr-only">Filter history by type</span>
-          <select
-            value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value as ArtifactFilter)}
-            className="h-11 w-full border-2 border-border bg-card px-3 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-          >
-            <option value="all">All types</option>
-            <option value="explanation">Explanations</option>
-            <option value="translation">Translations</option>
-            <option value="vocabulary">Vocabulary</option>
-            <option value="note">Notes</option>
-            <option value="close_read">Close Readings</option>
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Sort session history</span>
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as HistorySort)}
-            className="h-11 w-full border-2 border-border bg-card px-3 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-          >
-            <option value="recent">Newest first</option>
-            <option value="source">Source order</option>
-          </select>
-        </label>
+        <Select
+          value={typeFilter}
+          onValueChange={(value) => setTypeFilter(parseFilter(value))}
+        >
+          <SelectTrigger aria-label="Filter history by type">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All types</SelectItem>
+            <SelectItem value="explanation">Explanations</SelectItem>
+            <SelectItem value="translation">Translations</SelectItem>
+            <SelectItem value="vocabulary">Vocabulary</SelectItem>
+            <SelectItem value="note">Notes</SelectItem>
+            <SelectItem value="close_read">Close Readings</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
+          value={sort}
+          onValueChange={(value) => setSort(value === 'source' ? 'source' : 'recent')}
+        >
+          <SelectTrigger aria-label="Sort session history">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="recent">Newest first</SelectItem>
+            <SelectItem value="source">Source order</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
@@ -183,7 +192,7 @@ export function HistoryWorkspace({
         />
         {selectedEntry ? (
           <article className="min-w-0 border-2 border-border bg-paper text-paper-foreground shadow-hard-lg">
-            <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-border bg-card p-4 font-mono">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-border bg-surface-chrome p-4 font-mono text-surface-chrome-foreground">
               <div className="min-w-0">
                 <p className="text-xs font-black uppercase tracking-wide text-muted-foreground">
                   {getArtifactLabel(selectedEntry.artifact)}
@@ -217,7 +226,7 @@ export function HistoryWorkspace({
             </div>
           </article>
         ) : (
-          <div className="border-2 border-dashed border-border bg-card p-8 text-center">
+          <div className="border-2 border-dashed border-border bg-card p-8 text-center text-card-foreground">
             <h3 className="text-lg font-black">No saved work yet</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Explain a passage or start a Close Reading to build this session history.

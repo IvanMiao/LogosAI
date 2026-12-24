@@ -175,17 +175,6 @@
     font-family: inherit;
   }
 
-  /* Markdown Code Styling */
-  .prose code {
-    font-weight: bold;
-    color: var(--foreground) !important;
-    background-color: var(--secondary);
-    padding: 0.1rem 0.3rem;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    font-family: var(--font-mono);
-  }
-
   .prose code::before,
   .prose code::after {
     content: "" !important;
@@ -345,6 +334,39 @@
 
 .prose a:hover {
   color: #334155;
+}
+
+.dark .prose {
+  color: #d6d5ce;
+}
+
+.dark .prose code {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--paper-foreground);
+}
+
+.dark .prose pre {
+  background: #141413;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dark .prose pre code {
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.dark .prose blockquote {
+  border-left-color: #737373;
+  color: #a8a7a0;
+}
+
+.dark .prose strong,
+.dark .prose a {
+  color: var(--paper-foreground);
+}
+
+.dark .prose a:hover {
+  color: #d6d5ce;
 }
 
 .close-reading-prose > :first-child {

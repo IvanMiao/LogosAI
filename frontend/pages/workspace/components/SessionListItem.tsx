@@ -53,7 +53,7 @@ export function SessionListItem({
   return (
     <article className={cn(
       'min-w-0 overflow-hidden border-s-2',
-      isActive ? 'border-primary bg-accent' : 'border-transparent hover:bg-muted/50',
+      isActive ? 'border-border bg-accent text-accent-foreground' : 'border-transparent hover:bg-muted/50',
     )}>
       <div className="flex min-w-0 items-center">
         <button
@@ -93,7 +93,10 @@ export function SessionListItem({
             <DropdownMenuItem onSelect={() => { setDraftTitle(document.title); setIsRenaming(true); }}>
               <Pencil className="me-2 h-4 w-4" aria-hidden="true" />Rename
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onDelete}>
+            <DropdownMenuItem
+              onSelect={onDelete}
+              className="text-error-foreground focus:bg-destructive focus:text-destructive-foreground"
+            >
               <Trash2 className="me-2 h-4 w-4" aria-hidden="true" />Delete
             </DropdownMenuItem>
           </DropdownMenuContent>

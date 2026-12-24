@@ -82,7 +82,7 @@ function ReaderLayoutControl({
 
   return (
     <div
-      className="flex shrink-0 border border-border/40 bg-background"
+      className="flex shrink-0 border-2 border-border bg-input shadow-hard-sm"
       role="group"
       aria-label="Reader layout"
     >
@@ -97,8 +97,10 @@ function ReaderLayoutControl({
             aria-pressed={isActive}
             title={option.label}
             className={cn(
-              'flex h-11 w-11 touch-manipulation items-center justify-center border-e border-border/30 last:border-e-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-              isActive ? 'bg-secondary/40 text-foreground shadow-[inset_0_-2px_0_var(--border)]' : 'bg-card hover:bg-secondary/40',
+              'flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center border-e-2 border-border last:border-e-0 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              isActive
+                ? 'bg-secondary text-secondary-foreground'
+                : 'bg-input text-foreground hover:bg-accent hover:text-accent-foreground',
             )}
             onClick={() => onReaderLayoutChange(option.value)}
           >
@@ -117,7 +119,7 @@ function ReadingLanguageSelect({
   return (
     <Select value={analysisLanguage} onValueChange={(value) => onAnalysisLanguageChange(value as AnalysisLanguage)}>
       <SelectTrigger
-        className="h-11 w-auto gap-1.5 border border-border/40 px-2 shadow-none @min-[600px]:px-3"
+        className="h-11 w-auto gap-1.5 px-2 @min-[600px]:px-3"
         aria-label="Analysis language"
         title="AI output language for your next request"
       >
@@ -126,7 +128,7 @@ function ReadingLanguageSelect({
           <span className="hidden @min-[600px]:inline">{languageLabel}</span>
         </span>
       </SelectTrigger>
-      <SelectContent align="end" className="border shadow-sm">
+      <SelectContent align="end">
         <SelectGroup>
           <SelectLabel>AI output language</SelectLabel>
           <p className="px-2 pb-2 font-sans text-xs text-muted-foreground">Applies to your next request.</p>
@@ -184,7 +186,7 @@ export function ReaderToolbar({
 }: ReaderToolbarProps): ReactElement {
   const { toolbarRef, isToolbarCondensed } = useReaderToolbarLayout();
   return (
-    <header ref={toolbarRef} className="@container z-20 shrink-0 border-b-2 border-border bg-card px-3 py-2 sm:px-4">
+    <header ref={toolbarRef} className="@container z-20 shrink-0 border-b-2 border-border bg-surface-chrome px-3 py-2 text-surface-chrome-foreground sm:px-4">
       <div
         className="mx-auto flex max-w-[1800px] items-center gap-1 font-mono @min-[900px]:gap-3"
       >

@@ -9,6 +9,7 @@ import {
 import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { authClient, useAuth } from '@/features/auth';
 import {
   getAuthErrorMessage,
@@ -207,14 +208,13 @@ function PasswordInput({ inputRef, mode, value, error, onBlur, onChange }: Passw
           onChange={(event) => onChange(event.target.value)}
           className="pe-12 shadow-hard-sm"
         />
-        <button
-          type="button"
-          className="absolute end-0 top-0 flex h-11 w-11 items-center justify-center"
+        <IconButton
+          className="absolute end-0 top-0"
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           onClick={() => setShowPassword((visible) => !visible)}
         >
-          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </button>
+          {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </IconButton>
       </div>
       <p id="auth-password-help" className="mt-1 text-xs text-muted-foreground">
         {mode === 'sign-up' ? 'Use at least 10 characters.' : 'Use the password for this account.'}

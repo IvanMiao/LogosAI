@@ -48,7 +48,7 @@ export function App() {
     <BrowserRouter>
       <a
         href="#main-content"
-        className="sr-only fixed left-3 top-3 z-50 border-2 border-border bg-card p-3 font-mono font-bold shadow-hard focus:not-sr-only"
+        className="sr-only fixed left-3 top-3 z-50 border-2 border-border bg-card p-3 font-mono font-bold text-card-foreground shadow-hard focus:not-sr-only"
       >
         Skip to main content
       </a>

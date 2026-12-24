@@ -22,7 +22,7 @@ export function Header() {
 
   return (
     <header className="mb-6 sm:mb-8">
-      <Card className="p-3 sm:p-6">
+      <Card className="bg-surface-chrome p-3 text-surface-chrome-foreground sm:p-6">
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -57,7 +57,7 @@ export function Header() {
                 <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
                   onClick={() => navigate('/app/settings')}
-                  className="gap-2 focus:bg-primary focus:text-primary-foreground rounded-none"
+                  className="gap-2"
                 >
                   <Settings className="w-4 h-4" />
                   <span>Settings</span>
@@ -65,7 +65,7 @@ export function Header() {
                 <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
                   onClick={() => navigate('/app/about')}
-                  className="gap-2 rounded-none focus:bg-primary focus:text-primary-foreground"
+                  className="gap-2"
                 >
                   <Info className="h-4 w-4" />
                   <span>About</span>
@@ -73,7 +73,7 @@ export function Header() {
                 <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
                   onClick={signOut}
-                  className="gap-2 rounded-none text-error-foreground focus:bg-destructive"
+                  className="gap-2 text-error-foreground focus:bg-destructive focus:text-destructive-foreground"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Sign out</span>

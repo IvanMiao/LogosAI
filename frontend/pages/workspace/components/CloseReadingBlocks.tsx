@@ -71,7 +71,7 @@ function BlockLabel({
       aria-label={`Show paragraph ${paragraphNumber} in source`}
       title="Show in source"
       onClick={() => onShowParagraph(paragraphNumber)}
-      className={`${LABEL_CLASS_NAME} inline-flex min-h-8 items-center gap-1.5 border-2 border-border bg-background px-2 text-foreground hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+      className={`${LABEL_CLASS_NAME} inline-flex min-h-8 cursor-pointer items-center gap-1.5 border-2 border-border bg-background px-2 text-foreground hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       <CornerUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
       Paragraph {paragraphNumber}
@@ -94,7 +94,7 @@ export function CloseReadingBlocks({
           className={cn(
             'mt-8 scroll-mt-14 border-s-4 border-t-2 border-border/20 border-s-transparent ps-3 pt-5 transition-colors duration-300 first:mt-0 first:border-t-0 first:pt-0',
             block.kind === 'paragraph' && block.paragraphNumber === highlightedParagraphNumber
-              ? 'border-s-secondary bg-secondary/10'
+              ? 'border-s-secondary bg-info-subtle'
               : '',
           )}
         >

@@ -64,7 +64,7 @@ export function LegalDocument({ title, introduction, sections }: LegalDocumentPr
           <NavLink to="/terms">Terms</NavLink>
         </nav>
       </header>
-      <article className="mt-7 border-2 border-border bg-card p-5 font-sans shadow-hard sm:p-10">
+      <article className="mt-7 border-2 border-border bg-card p-5 font-sans text-card-foreground shadow-hard sm:p-10">
         <h1 className="font-brand text-3xl font-black tracking-tight sm:text-5xl">{title}</h1>
         <p className="mt-2 font-mono text-xs text-muted-foreground">Last updated <time dateTime="2026-12-13">December 13, 2026</time></p>
         <div className="mt-6 max-w-[65ch] space-y-3 text-lg leading-7">{introduction}</div>

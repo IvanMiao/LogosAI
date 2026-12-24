@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import {
   ArrowLeft,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { TextAnchor } from '@/features/anchors';
 import type { Artifact } from '@/features/artifacts';
@@ -88,16 +89,16 @@ export function CloseReadingPane({
       aria-label="Close Reading"
       className="h-full min-h-0 overflow-y-auto border-border bg-paper text-paper-foreground"
     >
-      <header data-reading-sticky className="sticky top-0 z-10 flex min-h-10 items-center border-b-2 border-border bg-card px-3 py-1 font-mono sm:px-4">
+      <header data-reading-sticky className="sticky top-0 z-10 flex min-h-10 items-center border-b-2 border-border bg-surface-chrome px-3 py-1 font-mono text-surface-chrome-foreground sm:px-4">
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <ArtifactStatusIcon artifact={artifact} />
             <h2 className="truncate text-xs font-black uppercase tracking-[0.1em] sm:text-sm">
               Close Reading
             </h2>
-            <span className="hidden shrink-0 border-2 border-border bg-background px-2 py-1 text-[10px] font-black uppercase tracking-wide text-muted-foreground sm:inline-flex">
+            <Badge variant="flat" className="hidden shrink-0 sm:inline-flex">
               {sourceScopeLabel}
-            </span>
+            </Badge>
           </div>
           <div className="flex items-center gap-1">
             <SourceViewControl

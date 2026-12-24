@@ -54,7 +54,7 @@ export function PinnedSessionsSidebar({
     <>
       <nav
         aria-label="Reading sessions"
-        className="h-full min-h-0 w-80 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain border-e-2 border-border bg-background p-4"
+        className="h-full min-h-0 w-80 shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain border-e-2 border-border bg-surface-chrome p-4 text-surface-chrome-foreground"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-mono text-sm font-black uppercase tracking-wide">

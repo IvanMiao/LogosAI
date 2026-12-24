@@ -63,7 +63,7 @@ describe('paragraph-aligned Close Reading', () => {
     const target = scrollIntoView.mock.contexts[scrollIntoView.mock.contexts.length - 1] as HTMLElement;
     expect(target).toHaveAttribute('data-paragraph-number', '2');
     expect(target).toHaveTextContent('Second passage.');
-    expect(target).toHaveClass('bg-secondary/10');
+    expect(target).toHaveClass('bg-info-subtle');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -110,7 +110,7 @@ describe('paragraph-aligned Close Reading', () => {
     const target = scrollIntoView.mock.contexts[scrollIntoView.mock.contexts.length - 1] as HTMLElement;
     expect(target).toHaveAttribute('data-close-reading-block', 'paragraph');
     expect(target).toHaveTextContent('Second notes.');
-    expect(target).toHaveClass('bg-secondary/10');
+    expect(target).toHaveClass('bg-info-subtle');
     expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'start' });
     expect(fetch).not.toHaveBeenCalled();
   });

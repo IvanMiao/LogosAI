@@ -19,7 +19,7 @@ export function SettingsPage({ settings }: SettingsPageProps): ReactElement {
       <Card className="mx-auto max-w-5xl">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary shadow-hard-sm">
+            <div className="flex h-9 w-9 items-center justify-center border-2 border-border bg-secondary text-secondary-foreground shadow-hard-sm">
               <SettingsIcon className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -33,7 +33,7 @@ export function SettingsPage({ settings }: SettingsPageProps): ReactElement {
         <CardContent>
           <section
             aria-labelledby="gemini-settings-heading"
-            className="max-w-3xl border-2 border-border bg-card p-5 shadow-hard"
+            className="max-w-3xl border-2 border-border bg-card p-5 text-card-foreground shadow-hard"
           >
             <div className="mb-5 flex items-center gap-3">
               <Key className="h-5 w-5" aria-hidden="true" />
