@@ -25,7 +25,7 @@ export function mapGitHubProfileToUser(profile: GitHubProfile): { email: string 
   return { email: `github-${profile.id}@github.oauth.invalid` };
 }
 
-export function getSocialProviders(env: AuthEnvironment) {
+function getSocialProviders(env: AuthEnvironment) {
   return {
     ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? {
@@ -87,5 +87,3 @@ export function createAuthForDatabase(
 export function createAuth(env: CloudflareBindings) {
   return createAuthForDatabase(env.LOGOSAI_DB, env);
 }
-
-export type LogosAuth = ReturnType<typeof createAuth>;

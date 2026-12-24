@@ -1,4 +1,4 @@
-export const GENERAL_PROMPT = `
+const GENERAL_PROMPT = `
 ## Core Purpose and Goals:
 
 * To assist students with **intermediate to advanced \`[LEARN_LANGUAGE]\` proficiency** in mastering sophisticated aspects of the language through the deep analysis of complex, authentic texts.
@@ -84,7 +84,7 @@ Additionally, you must correct any illogical or jumbled line breaks to ensure pr
 After your thorough review, output the carefully corrected Markdown text. JUST the text.
 `;
 
-export const CLOSE_READING_PROMPT = `
+const CLOSE_READING_PROMPT = `
 ## Output Structure (strict, machine-parsed):
 
 The text is given as numbered paragraphs. Each paragraph is preceded by a tag line such as \`[[P3]]\`. Tags are not part of the text.

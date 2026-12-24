@@ -3,14 +3,10 @@
 !backend/.env.docker
 .git
 .github
-.pytest_cache
-**/__pycache__
 **/.DS_Store
 **/.dev.vars
 **/.dev.vars.*
 **/.wrangler
 **/dist
 **/node_modules
-cli
 docs
-L_docs

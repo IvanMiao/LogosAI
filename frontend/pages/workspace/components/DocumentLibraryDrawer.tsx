@@ -87,7 +87,7 @@ export function DocumentLibraryDrawer({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="left-0 right-auto top-0 flex h-dvh max-h-dvh w-80 max-w-full min-w-0 flex-col gap-0 translate-x-0 translate-y-0 overflow-x-hidden overflow-y-auto overscroll-contain p-4 data-[state=open]:animate-none data-[state=closed]:animate-none">
+        <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="left-0 right-auto top-0 flex h-dvh max-h-dvh w-80 max-w-full min-w-0 flex-col gap-0 translate-x-0 translate-y-0 overflow-x-hidden overflow-y-auto overscroll-contain p-4">
           <DialogHeader className="min-w-0 pe-11 text-start">
             <div className="flex min-h-11 min-w-0 items-center justify-between gap-2">
               <DialogTitle className="flex min-w-0 items-center gap-2 text-sm font-black uppercase tracking-wide">

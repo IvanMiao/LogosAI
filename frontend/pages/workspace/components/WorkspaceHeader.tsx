@@ -5,7 +5,6 @@ import {
   Brain,
   Check,
   CloudOff,
-  FileText,
   FilePlus2,
   History,
   Info,
@@ -135,11 +134,6 @@ export function WorkspaceAppActions({
           <DropdownMenuItem onClick={() => navigate('/app/about')} className="gap-2">
             <Info className="h-4 w-4" aria-hidden="true" />
             <span>About</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate('/app/analysis')} className="gap-2">
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            <span>Legacy analysis</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={signOut} className="gap-2 text-error-foreground">
