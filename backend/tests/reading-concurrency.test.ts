@@ -3,7 +3,7 @@ import guards from '../migrations/0003_reading_revision_guards.sql?raw';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Miniflare } from 'miniflare';
 import { deleteReadingSession, listReadingSessions, saveReadingSession } from '../src/reading/reading-repository';
-import type { ReadingSessionSnapshot } from '../src/reading/reading-types';
+import type { ReadingSessionSnapshot } from '@logosai/shared/reading';
 
 const runtime = new Miniflare({ modules: true, script: 'export default { fetch() { return new Response(); } }',
   compatibilityDate: '2026-08-08', d1Databases: ['DB'] });

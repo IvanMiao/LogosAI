@@ -56,13 +56,6 @@ export function createWorkspaceDocument(
   };
 }
 
-export function splitDocumentParagraphs(text: string): string[] {
-  return text
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
-}
-
 export interface DocumentParagraph {
   text: string;
   startOffset: number;

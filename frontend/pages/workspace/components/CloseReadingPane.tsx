@@ -10,7 +10,6 @@ import type { TextAnchor } from '@/features/anchors';
 import type { Artifact } from '@/features/artifacts';
 import type { ReaderPreferences } from '@/features/reading';
 import type { AnalysisLanguage } from '@/features/reading';
-import { cn } from '@/utils/class-name';
 import {
   ArtifactBody,
   ArtifactStatusIcon,
@@ -40,10 +39,6 @@ interface CloseReadingPaneProps {
 
 function getSourceScopeLabel(activeAnchor: TextAnchor): string {
   return activeAnchor.scope.charAt(0).toUpperCase() + activeAnchor.scope.slice(1);
-}
-
-function getPaneSizeClassName(mode: CloseReadingPaneMode): string {
-  return mode === 'mobile' ? 'h-full min-h-0' : 'h-full min-h-0';
 }
 
 function SourceViewControl({
@@ -86,13 +81,13 @@ export function CloseReadingPane({
   );
   const sourceScopeLabel = getSourceScopeLabel(activeAnchor);
   const showTaskControls = artifact.status !== 'complete';
-  const paneClassName = cn(
-    'overflow-y-auto border-border bg-paper text-paper-foreground',
-    getPaneSizeClassName(mode),
-  );
 
   return (
-    <aside ref={paneRef} aria-label="Close Reading" className={paneClassName}>
+    <aside
+      ref={paneRef}
+      aria-label="Close Reading"
+      className="h-full min-h-0 overflow-y-auto border-border bg-paper text-paper-foreground"
+    >
       <header data-reading-sticky className="sticky top-0 z-10 flex min-h-10 items-center border-b-2 border-border bg-card px-3 py-1 font-mono sm:px-4">
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">

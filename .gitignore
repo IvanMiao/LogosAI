@@ -1,10 +1,7 @@
-.venv/
-**/.uv-cache/
 .wrangler/
 
 **/.vscode
 
-L_docs/
 docs/plans/
 
 node_modules/
@@ -12,18 +9,12 @@ node_modules/
 **/.env.*
 !**/.env.example
 !backend/.env.docker
-backend/history.db
-
-**/__pycache__/
 
 **/test.md
 **/note.md
 
-**/.ruff_cache/
-
 .agents/
 skills-lock.json
-docs/gtm-cofounder
 
 # Local working notes, QA logs, and historical documentation
 docs/local/
