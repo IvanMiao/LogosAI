@@ -1,3 +1,5 @@
+import { CLOSE_LIMIT, exceedsCloseLimit } from '@/features/pdf/pdf-selection';
+import { getPdfPages, splitDocumentParagraphsWithOffsets } from '@/features/reading/reading-core';
 import { Card } from '@/components/ui/card';
 import type { ReactElement } from 'react';
 import { ScanText } from 'lucide-react';
@@ -28,7 +30,13 @@ interface ReaderAnalysisPanelProps extends Pick<ReaderWorkspaceProps,
   requestDeleteArtifact: (artifact: Artifact) => void;
 }
 
-function CloseReadingEmptyState({ onStart }: { onStart: () => void }): ReactElement {
+function CloseReadingEmptyState({
+  onStart,
+  closeLimitBlocked,
+}: {
+  onStart: () => void;
+  closeLimitBlocked: boolean;
+}): ReactElement {
   return (
     <section className="flex h-full min-h-0 flex-col bg-paper text-paper-foreground">
       <header className="flex min-h-10 items-center border-b-2 border-border bg-surface-chrome px-4 py-1 font-mono text-surface-chrome-foreground">
@@ -43,9 +51,15 @@ function CloseReadingEmptyState({ onStart }: { onStart: () => void }): ReactElem
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Close Reading builds a structured, in-depth interpretation of the entire document.
           </p>
-          <Button type="button" className="mt-5" onClick={onStart}>
-            Start Close Reading
-          </Button>
+          {closeLimitBlocked ? (
+            <p className="mt-4 border-2 border-border bg-warning-subtle p-3 text-start font-sans text-sm leading-5 text-foreground">
+              {CLOSE_LIMIT}
+            </p>
+          ) : (
+            <Button type="button" className="mt-5" onClick={onStart}>
+              Start Close Reading
+            </Button>
+          )}
         </Card>
       </div>
     </section>
@@ -135,8 +149,12 @@ export function ReaderAnalysisPanel({
     : renderCloseReadingPane(
       getPaneMode(isDesktopViewport, visibleReaderLayout),
     );
+  const closeLimitBlocked = Boolean(getPdfPages(reading.activeDocument)) && exceedsCloseLimit(
+    reading.activeDocument.text,
+    splitDocumentParagraphsWithOffsets(reading.activeDocument.text).length,
+  );
   return closeReadingDetail ?? (
-    <CloseReadingEmptyState onStart={onStartCloseReading} />
+    <CloseReadingEmptyState onStart={onStartCloseReading} closeLimitBlocked={closeLimitBlocked} />
   );
 }
 

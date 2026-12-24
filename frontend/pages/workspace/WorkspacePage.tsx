@@ -215,6 +215,7 @@ function WorkspaceBody({
         onPasteTextChange={workspace.setPasteText}
         onSessionTitleChange={workspace.setSessionTitle}
         onImportPastedText={workspace.importPastedText}
+        onImportPdf={workspace.importPdf}
         onImportTextFile={workspace.importTextFile}
       />
       <SiteFooter source="workspace" />

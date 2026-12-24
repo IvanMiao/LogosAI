@@ -84,6 +84,7 @@ export function useWorkspace(props: WorkspacePageProps): WorkspaceController {
     setPasteText: library.setPasteText,
     setSessionTitle: library.setSessionTitle,
     importPastedText: actions.importPastedText,
+    importPdf: actions.importPdf,
     importTextFile: actions.importTextFile,
     showSelectionActions: selection.showSelectionActions,
     dismissSelectionToolbar: selection.dismissSelectionToolbar,
