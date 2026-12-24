@@ -110,7 +110,7 @@ it('trims an oversized selection via the suggested range before committing', asy
   expect(screen.queryByRole('region', { name: 'Reading surface' })).toBeNull();
 });
 
-it('filters long chapter lists, clears selections, and reveals file details on demand', async () => {
+it('clears chapter selections and reveals file details on demand', async () => {
   const user = userEvent.setup();
   mockLongBook(14);
   const book = new File(['placeholder'], 'Book name -- Author -- Publisher.pdf', { type: 'application/pdf' });
@@ -120,7 +120,7 @@ it('filters long chapter lists, clears selections, and reveals file details on d
   await user.click(screen.getByText('File details'));
   expect(screen.getByText(book.name)).toBeVisible();
 
-  await user.type(screen.getByRole('searchbox', { name: 'Filter chapters' }), 'Transcendental');
+  expect(screen.queryByRole('searchbox')).toBeNull();
   await user.click(screen.getByRole('checkbox', { name: /Transcendental Aesthetic/ }));
   expect(screen.getByText('1 selected')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Clear' }));

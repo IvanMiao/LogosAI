@@ -1,7 +1,6 @@
 import { useMemo, type ReactElement } from 'react';
 import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SearchField } from '@/components/ui/search-field';
 import { cn } from '@/utils/class-name';
 import type { PdfReadProgress } from '@/features/pdf/pdf-reader';
 import type { PdfBook } from '@/features/pdf/pdf-sections';
@@ -111,26 +110,15 @@ export function PdfFileDetails({ book, file }: { book: PdfBook; file: File }): R
 
 interface PdfChapterListProps {
   book: PdfBook;
-  query: string;
-  onQueryChange: (value: string) => void;
   selected: Set<number>;
   onChange: (selection: Set<number>) => void;
 }
 
 export function PdfChapterList({
   book,
-  query,
-  onQueryChange,
   selected,
   onChange,
 }: PdfChapterListProps): ReactElement {
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visibleSections = useMemo(() => (
-    normalizedQuery
-      ? book.sections.filter((section) => section.title.toLocaleLowerCase().includes(normalizedQuery))
-      : book.sections
-  ), [book.sections, normalizedQuery]);
-
   const toggle = (start: number) => {
     const next = new Set(selected);
     if (next.has(start)) next.delete(start);
@@ -140,21 +128,11 @@ export function PdfChapterList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {book.sections.length >= 12 ? (
-        <div className="border-b-2 border-border bg-surface-chrome px-3 py-2">
-          <SearchField
-            label="Filter chapters"
-            value={query}
-            placeholder="Filter chapters…"
-            onChange={(event) => onQueryChange(event.target.value)}
-          />
-        </div>
-      ) : null}
       <div className="flex items-center justify-between border-b border-border/25 px-3 py-1.5 font-mono text-[11px] font-bold text-muted-foreground tabular-nums">
         <span>
           {selected.size > 0
             ? `${selected.size} selected`
-            : `${visibleSections.length} ${book.inferred ? 'detected sections' : 'sections'}`}
+            : `${book.sections.length} ${book.inferred ? 'detected sections' : 'sections'}`}
         </span>
         {selected.size > 0 ? (
           <button
@@ -168,7 +146,7 @@ export function PdfChapterList({
       </div>
       <fieldset className="custom-scrollbar min-w-0 max-h-[34vh] overflow-y-auto md:max-h-[min(46vh,26rem)]">
         <legend className="sr-only">Select chapters</legend>
-        {visibleSections.length > 0 ? visibleSections.map((section) => {
+        {book.sections.map((section) => {
           const isChecked = selected.has(section.start);
           return (
             <label
@@ -196,9 +174,7 @@ export function PdfChapterList({
               </span>
             </label>
           );
-        }) : (
-          <p className="p-4 font-sans text-sm text-muted-foreground">No chapters match.</p>
-        )}
+        })}
       </fieldset>
     </div>
   );

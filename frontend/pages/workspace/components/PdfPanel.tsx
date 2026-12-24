@@ -132,7 +132,6 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
   });
   const [selected, setSelected] = useState(() => new Set<number>());
   const [pages, setPages] = useState(() => (autoWhole ? fullPageRange(book.pageCount) : ''));
-  const [chapterQuery, setChapterQuery] = useState('');
 
   const result = useMemo(() => {
     if (mode === 'Chapters') return selected.size ? selectPdf(book, selected) : null;
@@ -150,8 +149,6 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
           {mode === 'Chapters' && book.sections.length > 0 ? (
             <PdfChapterList
               book={book}
-              query={chapterQuery}
-              onQueryChange={setChapterQuery}
               selected={selected}
               onChange={setSelected}
             />
