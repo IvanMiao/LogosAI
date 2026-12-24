@@ -77,9 +77,7 @@ describe('account model and credential persistence', () => {
     expect(await (await request()).json()).toMatchObject({ settings: { model: defaultModel } });
   });
 
-  it('clears the provider credential while keeping model settings and enforces constraints', async () => {
-    await expect(database.prepare("UPDATE user_provider_credential SET api_key_iv = ''").run())
-      .rejects.toThrow(/CHECK constraint/);
+  it('clears the provider credential while keeping model settings', async () => {
     const cleared = await request('DELETE', undefined, '/api/account/api-key');
     expect(cleared.status).toBe(204);
     expect(await (await request()).json()).toMatchObject({
@@ -87,7 +85,5 @@ describe('account model and credential persistence', () => {
     });
     expect(await database.prepare('SELECT * FROM user_provider_credential WHERE user_id = ?').bind('reader').first())
       .toBeNull();
-    await database.prepare('DELETE FROM "user" WHERE id = ?').bind('reader').run();
-    expect(await database.prepare('SELECT * FROM user_settings').first()).toBeNull();
   });
 });

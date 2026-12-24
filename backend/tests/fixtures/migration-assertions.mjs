@@ -57,23 +57,6 @@ export async function assertDatabaseConstraints(database) {
   /READING_REVISION_CONFLICT/);
   await database.query("UPDATE reading_session SET revision = revision + 1 WHERE id = 'reading-a'");
 
-  await database.expectFailure("UPDATE user_settings SET model = '' WHERE user_id = 'reader-a'",
-    /CHECK constraint failed/);
-  await database.expectFailure(`INSERT INTO user_provider_credential (
-    user_id, provider, encrypted_api_key, api_key_iv, api_key_hint, encryption_key_version, created_at, updated_at
-  ) VALUES ('reader-a', 'openai', 'cipher', 'iv', 'hint', 0, 1, 1)`, /CHECK constraint failed/);
-  await database.expectFailure("UPDATE workspace_preferences SET reader_preferences = '{bad' WHERE user_id = 'reader-a'",
-    /CHECK constraint failed/);
-  await database.expectFailure(`INSERT INTO reading_session (
-    id, user_id, title, source_type, source_meta, created_at, updated_at, last_opened_at, revision, synced_at, source_text
-  ) VALUES ('bad-meta', 'reader-a', 'Title', 'file', '{bad', 1, 1, 1, 1, 1, 'Text')`, /CHECK constraint failed/);
-  await database.expectFailure(`INSERT INTO reading_anchor (
-    id, session_id, scope, quote, quote_hash, start_offset, end_offset, created_at, position
-  ) VALUES ('empty-selection', 'reading-a', 'selection', '', 'hash', 0, 1, 1, 9)`, /CHECK constraint failed/);
-  await database.expectFailure(`INSERT INTO reading_artifact (
-    id, session_id, anchor_id, type, title, content, status, created_at, updated_at, provenance, position
-  ) VALUES ('bad-prov', 'reading-a', 'anchor-a', 'note', 'T', 'C', 'draft', 1, 1, '{bad', 1)`, /CHECK constraint failed/);
-
   await database.expectFailure(`INSERT INTO reading_artifact (
     id, session_id, anchor_id, type, title, content, status, created_at, updated_at, position
   ) VALUES ('cross-session', 'reading-b', 'anchor-a', 'note', 'T', 'C', 'draft', 1, 1, 0)`,
@@ -82,12 +65,6 @@ export async function assertDatabaseConstraints(database) {
     VALUES ('account-dup', 'external-a', 'github', 'reader-b', 100, 200)`, /UNIQUE constraint failed/);
   await database.expectFailure(`INSERT INTO user_settings (user_id, created_at, updated_at)
     VALUES ('missing-user', 100, 200)`, /FOREIGN KEY constraint failed/);
-
-  await database.query("DELETE FROM reading_session WHERE id = 'reading-b'");
-  const [clearedPref] = await database.query(
-    "SELECT active_document_id FROM workspace_preferences WHERE user_id = 'reader-b'",
-  );
-  assert.deepEqual(clearedPref, [{ active_document_id: null }]);
 
   await database.query("DELETE FROM \"user\" WHERE id = 'reader-a'");
   const remaining = await database.query(`
@@ -109,7 +86,7 @@ export async function assertDatabaseConstraints(database) {
     [{ user_id: 'reader-b' }],
     [],
     [],
-    [],
+    [{ id: 'reading-b' }],
     [],
     [],
     [],

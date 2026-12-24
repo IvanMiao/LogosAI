@@ -34,7 +34,7 @@ describe('atomic reading revisions and persistence', () => {
     const earlier = snapshot('tz-earlier');
     earlier.document.sourceType = 'file';
     earlier.document.sourceMeta = { kind: 'pdf', pages: '2-7, 10', totalPages: 42 };
-    earlier.document.lastOpenedAt = '2026-09-13T10:00:00+02:00'; // 08:00 UTC
+    earlier.document.lastOpenedAt = '2026-09-13T10:00:00+02:00';
     earlier.artifacts[0].provenance = {
       model: 'gemini-2.5-pro',
       promptVersion: 'v1',
@@ -42,7 +42,7 @@ describe('atomic reading revisions and persistence', () => {
       usage: { inputTokens: 120, outputTokens: 80 },
     };
     const later = snapshot('tz-later');
-    later.document.lastOpenedAt = '2026-09-13T09:00:00Z'; // 09:00 UTC (later than 10:00+02:00)
+    later.document.lastOpenedAt = '2026-09-13T09:00:00Z';
 
     await saveReadingSession(database, 'reader', earlier, 0);
     await saveReadingSession(database, 'reader', later, 0);

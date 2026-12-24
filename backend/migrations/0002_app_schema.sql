@@ -1,7 +1,5 @@
 PRAGMA foreign_keys = ON;
 
--- Application-owned account preferences. Evolving model IDs are validated at
--- the Worker boundary against the shared registry.
 CREATE TABLE user_settings (
   user_id TEXT NOT NULL PRIMARY KEY
     REFERENCES "user" (id) ON DELETE CASCADE,
@@ -11,8 +9,6 @@ CREATE TABLE user_settings (
   updated_at INTEGER NOT NULL
 );
 
--- Encrypted per-provider BYOK credentials. Plaintext never reaches D1; only the
--- final four characters are persisted as a display hint.
 CREATE TABLE user_provider_credential (
   user_id TEXT NOT NULL
     REFERENCES "user" (id) ON DELETE CASCADE,
@@ -31,8 +27,6 @@ CREATE TABLE user_provider_credential (
   PRIMARY KEY (user_id, provider)
 );
 
--- A reading session is the durable aggregate root of a document. Keep large
--- source_text as the last column so metadata and revision reads stay compact.
 CREATE TABLE reading_session (
   id TEXT NOT NULL PRIMARY KEY
     CHECK (length(trim(id)) > 0),
@@ -73,7 +67,6 @@ BEGIN
   SELECT RAISE(ABORT, 'READING_REVISION_CONFLICT');
 END;
 
--- Reader UI preferences stay isolated from encrypted credentials.
 CREATE TABLE workspace_preferences (
   user_id TEXT NOT NULL PRIMARY KEY
     REFERENCES "user" (id) ON DELETE CASCADE,
@@ -92,7 +85,6 @@ CREATE INDEX workspace_preferences_active_document_idx
   ON workspace_preferences (active_document_id)
   WHERE active_document_id IS NOT NULL;
 
--- Anchors preserve source positions for passages and whole-document close reads.
 CREATE TABLE reading_anchor (
   id TEXT NOT NULL PRIMARY KEY
     CHECK (length(trim(id)) > 0),
@@ -117,7 +109,6 @@ CREATE TABLE reading_anchor (
 CREATE INDEX reading_anchor_session_position_idx
   ON reading_anchor (session_id, position);
 
--- Artifacts cover notes and AI-produced entries linked to an anchor in the same session.
 CREATE TABLE reading_artifact (
   id TEXT NOT NULL PRIMARY KEY
     CHECK (length(trim(id)) > 0),

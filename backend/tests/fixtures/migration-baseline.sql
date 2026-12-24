@@ -1,4 +1,3 @@
--- Synthetic data compatible with the baseline schema; never use a production export here.
 INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES
   ('reader-a', 'Reader A', 'a@example.invalid', 0, 100, 200),
   ('reader-b', 'Reader B', 'b@example.invalid', 0, 100, 200);

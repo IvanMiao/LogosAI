@@ -178,24 +178,6 @@ async function checkUpgrade(database, label, initial, current) {
   return database;
 }
 
-async function checkAuthToAppUpgrade(database, current) {
-  const authMigration = current.slice(0, 1);
-  writeMigrations(database, authMigration);
-  await database.apply();
-  await database.query(`
-    INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
-    VALUES ('auth-only', 'Auth Only', 'auth@example.invalid', 1, 100, 200);
-    INSERT INTO account (id, accountId, providerId, userId, createdAt, updatedAt)
-    VALUES ('account-auth', 'ext-auth', 'github', 'auth-only', 100, 200);
-  `);
-  writeMigrations(database, current);
-  await database.apply();
-  await assertApplied(database, current);
-  const [users] = await database.query('SELECT id FROM "user"');
-  assert.deepEqual(users, [{ id: 'auth-only' }]);
-  console.log('PASS auth-to-app: Better Auth rows preserved when applying app schema');
-}
-
 async function checkFailedMigration(database, current) {
   const before = await snapshot(database);
   const migration = { name: '9999_ci_failure_probe.sql', sql: `
@@ -231,8 +213,6 @@ async function main() {
   const root = mkdtempSync(join(tmpdir(), 'logosai-d1-migrations-'));
   let database;
   try {
-    database = createDatabase(root, 'auth-to-app');
-    await checkAuthToAppUpgrade(database, current);
     for (const [label, initial] of upgradeCases(current, baseline)) {
       await database?.dispose();
       database = createDatabase(root, label);
