@@ -65,7 +65,7 @@ export function useAnchorSkillActions({
     text: string,
     title: string,
   ) => {
-    if (exceedsRowBudget(anchor.quote, anchor.normalizedQuote)) return setActionError(ROW_SIZE_ERROR);
+    if (exceedsRowBudget(anchor.quote)) return setActionError(ROW_SIZE_ERROR);
     activateAnchor(anchor);
     if (!hasApiKey) return;
     setActionError('');
@@ -89,7 +89,7 @@ export function useAnchorSkillActions({
 
   const runAnchorSkillForAnchor = useCallback(async (anchor: TextAnchor, skill: AnchorSkill) => {
     if (!activeDocument) return;
-    if (exceedsRowBudget(anchor.quote, anchor.normalizedQuote)) return setActionError(ROW_SIZE_ERROR);
+    if (exceedsRowBudget(anchor.quote)) return setActionError(ROW_SIZE_ERROR);
     activateAnchor(anchor);
     const artifact = ARTIFACT_BY_SKILL[skill];
     if (!hasApiKey) return;

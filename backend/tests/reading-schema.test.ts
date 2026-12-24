@@ -23,7 +23,6 @@ function createSnapshot() {
       documentId: 'document-1',
       scope: 'selection',
       quote: 'difficult sentence',
-      normalizedQuote: 'difficult sentence',
       quoteHash: 'hash',
       startOffset: 2,
       endOffset: 20,
@@ -54,21 +53,43 @@ describe('reading session validation', () => {
 
     expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
   });
+
+  it('rejects duplicate anchor or artifact IDs and validates sourceMeta and provenance', () => {
+    const duplicateAnchors = createSnapshot();
+    duplicateAnchors.anchors.push({ ...duplicateAnchors.anchors[0] });
+    expect(ReadingSessionSnapshotSchema.safeParse(duplicateAnchors).success).toBe(false);
+
+    const validMeta = createSnapshot();
+    Object.assign(validMeta.document, { sourceType: 'file', sourceMeta: { kind: 'pdf', pages: '1-3, 8', totalPages: 20 } });
+    Object.assign(validMeta.artifacts[0], { provenance: { model: 'gemini-2.5-pro', usage: { inputTokens: 10 } } });
+    expect(ReadingSessionSnapshotSchema.safeParse(validMeta).success).toBe(true);
+
+    const invalidMeta = createSnapshot();
+    Object.assign(invalidMeta.document, { sourceMeta: { kind: 'pdf', pages: 'invalid' } });
+    expect(ReadingSessionSnapshotSchema.safeParse(invalidMeta).success).toBe(false);
+  });
 });
 
-it('reserves D1 row overhead and measures UTF-8 bytes including both quote columns', () => {
+it('reserves D1 row overhead and measures UTF-8 bytes on text, quote, and content', () => {
   const snapshot = createSnapshot();
   snapshot.document.text = '读'.repeat(660_000);
   expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(true);
   snapshot.document.text += 'a';
   expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
   snapshot.document.text = 'ok';
-  snapshot.anchors[0].quote = '字'.repeat(340_000);
-  snapshot.anchors[0].normalizedQuote = snapshot.anchors[0].quote;
+  snapshot.anchors[0].quote = '字'.repeat(660_001);
   expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
-  snapshot.anchors[0].normalizedQuote = 'ok';
+  snapshot.anchors[0].quote = 'ok';
   snapshot.artifacts[0].content = '😀'.repeat(500_000);
   expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
+});
+
+it('allows empty quotes only on document-scope anchors', () => {
+  const snapshot = createSnapshot();
+  snapshot.anchors[0].quote = '';
+  expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
+  snapshot.anchors[0].scope = 'document';
+  expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(true);
 });
 
 it('returns actionable 413 errors before persistence, including for streamed input', async () => {

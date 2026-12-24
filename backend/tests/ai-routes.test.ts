@@ -24,8 +24,9 @@ beforeEach(async () => {
   session.mockResolvedValue({ user: { id: 'reader' } });
   const { ciphertext, iv } = await encryptUserSecret(apiKey, env.CREDENTIALS_ENCRYPTION_KEY, 'reader');
   vi.mocked(findUserSettings).mockResolvedValue({
-    userId: 'reader', model: 'gemini-2.5-flash', encryptedApiKey: ciphertext,
-    apiKeyIv: iv, apiKeyHint: 'alue', updatedAt: 0,
+    userId: 'reader', model: 'gemini-2.5-flash', provider: 'gemini',
+    encryptedApiKey: ciphertext, apiKeyIv: iv, apiKeyHint: 'alue',
+    encryptionKeyVersion: 1, updatedAt: 0,
   });
   vi.stubGlobal('fetch', provider);
 });

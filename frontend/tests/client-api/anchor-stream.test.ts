@@ -10,7 +10,7 @@ const request: RunAnchorExplainRequest = {
   },
   anchor: {
     id: 'anchor-1', documentId: 'document-1', scope: 'selection', quote: 'Source',
-    normalizedQuote: 'source', quoteHash: 'hash', startOffset: 0, endOffset: 6,
+    quoteHash: 'hash', startOffset: 0, endOffset: 6,
     createdAt: '2026-09-06',
   },
 };

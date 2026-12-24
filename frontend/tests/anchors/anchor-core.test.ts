@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createAnchorFromRange,
   createAnchorFromSelection,
   getActiveAnchorIdForDocument,
   normalizeAnchorQuote,
@@ -23,12 +24,36 @@ describe('anchor core', () => {
     expect(anchor).toMatchObject({
       documentId: 'document-1',
       quote: 'beta',
-      normalizedQuote: 'beta',
       startOffset: 6,
       endOffset: 10,
       scope: 'selection',
     });
     expect(anchor?.quoteHash).toBeTruthy();
+  });
+
+  it('does not duplicate source text on document-scope anchors and resolves against the document', () => {
+    const text = 'Paragraph one.\n\nParagraph two.';
+    const anchor = createAnchorFromRange({
+      documentId: 'document-1',
+      documentText: text,
+      startOffset: 0,
+      endOffset: text.length,
+      scope: 'document',
+    });
+
+    expect(anchor).toMatchObject({
+      documentId: 'document-1',
+      scope: 'document',
+      quote: '',
+      startOffset: 0,
+      endOffset: text.length,
+    });
+    expect(anchor ? resolveAnchor(anchor, text) : null).toEqual({
+      startOffset: 0,
+      endOffset: text.length,
+      quote: text,
+    });
+    expect(anchor ? resolveAnchor(anchor, '   ') : null).toBeNull();
   });
 
   it('uses the provided offsets for a repeated selected passage', () => {

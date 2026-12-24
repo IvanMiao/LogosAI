@@ -9,10 +9,11 @@ import {
 } from '../security/secret-encryption';
 import {
   clearUserApiKey,
+  CURRENT_ENCRYPTION_KEY_VERSION,
   findUserSettings,
   saveUserSettings,
 } from './account-repository';
-import type { UserSettings } from './account-types';
+import type { StoredUserCredential, UserSettings } from './account-types';
 
 const SettingsInputSchema = z
   .object({
@@ -41,21 +42,21 @@ function toPublicSettings(
   };
 }
 
-async function credentialsForUpdate(env: CloudflareBindings, userId: string, apiKey?: string) {
-  if (apiKey) {
-    const encrypted = await encryptUserSecret(apiKey, env.CREDENTIALS_ENCRYPTION_KEY, userId);
-    return {
-      encryptedApiKey: encrypted.ciphertext,
-      apiKeyIv: encrypted.iv,
-      apiKeyHint: createSecretHint(apiKey),
-    };
+async function credentialForUpdate(
+  env: CloudflareBindings,
+  userId: string,
+  apiKey?: string,
+): Promise<StoredUserCredential | undefined> {
+  if (!apiKey) {
+    return undefined;
   }
 
-  const current = await findUserSettings(env.LOGOSAI_DB, userId);
+  const encrypted = await encryptUserSecret(apiKey, env.CREDENTIALS_ENCRYPTION_KEY, userId);
   return {
-    encryptedApiKey: current?.encryptedApiKey ?? null,
-    apiKeyIv: current?.apiKeyIv ?? null,
-    apiKeyHint: current?.apiKeyHint ?? null,
+    encryptedApiKey: encrypted.ciphertext,
+    apiKeyIv: encrypted.iv,
+    apiKeyHint: createSecretHint(apiKey),
+    encryptionKeyVersion: CURRENT_ENCRYPTION_KEY_VERSION,
   };
 }
 
@@ -85,12 +86,12 @@ accountRoutes.put('/settings', async (context) => {
   }
 
   const user = context.get('user');
-  const credentials = await credentialsForUpdate(context.env, user.id, parsed.data.apiKey);
+  const credential = await credentialForUpdate(context.env, user.id, parsed.data.apiKey);
   await saveUserSettings({
     database: context.env.LOGOSAI_DB,
     userId: user.id,
     model: parsed.data.model,
-    ...credentials,
+    credential,
   });
 
   const saved = await findUserSettings(context.env.LOGOSAI_DB, user.id);

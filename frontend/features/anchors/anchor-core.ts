@@ -124,8 +124,15 @@ function resolveSelectedOffsets({
 }
 
 export function resolveAnchor(anchor: TextAnchor, documentText: string): ResolvedAnchor | null {
+  if (anchor.scope === 'document') {
+    if (!normalizeAnchorQuote(documentText)) {
+      return null;
+    }
+    return { startOffset: 0, endOffset: documentText.length, quote: documentText };
+  }
+
   const exactQuote = documentText.slice(anchor.startOffset, anchor.endOffset);
-  if (normalizeAnchorQuote(exactQuote) === anchor.normalizedQuote) {
+  if (normalizeAnchorQuote(exactQuote) === normalizeAnchorQuote(anchor.quote)) {
     return {
       startOffset: anchor.startOffset,
       endOffset: anchor.endOffset,
@@ -169,7 +176,6 @@ export function createAnchorFromSelection({
     documentId,
     scope,
     quote: resolvedAnchor.quote,
-    normalizedQuote,
     quoteHash,
     startOffset: resolvedAnchor.startOffset,
     endOffset: resolvedAnchor.endOffset,
@@ -184,8 +190,8 @@ export function createAnchorFromRange({
   endOffset,
   scope,
 }: CreateRangeAnchorInput): TextAnchor | null {
-  const quote = documentText.slice(startOffset, endOffset).trim();
-  const normalizedQuote = normalizeAnchorQuote(quote);
+  const slicedQuote = documentText.slice(startOffset, endOffset).trim();
+  const normalizedQuote = normalizeAnchorQuote(slicedQuote);
   if (!normalizedQuote) {
     return null;
   }
@@ -196,8 +202,7 @@ export function createAnchorFromRange({
     id: `anchor-${documentId}-${scope}-${quoteHash}-${startOffset}`,
     documentId,
     scope,
-    quote,
-    normalizedQuote,
+    quote: scope === 'document' ? '' : slicedQuote,
     quoteHash,
     startOffset,
     endOffset,

@@ -13,6 +13,8 @@ const PROJECT = fileURLToPath(new URL('../', import.meta.url));
 const REPOSITORY = resolve(PROJECT, '..');
 const MIGRATIONS_PATH = 'backend/migrations';
 const LEGACY_PATH = 'cloudflare/migrations';
+const LEGACY_BASELINE_MIGRATION = '0001_auth_and_reading.sql';
+const CURRENT_BASELINE_MIGRATION = '0001_better_auth.sql';
 const DATABASE = 'migration-check';
 const WRANGLER = fileURLToPath(new URL('./bin/wrangler.js', import.meta.resolve('wrangler/package.json')));
 const FIXTURE = fileURLToPath(new URL('../tests/fixtures/migration-baseline.sql', import.meta.url));
@@ -40,6 +42,11 @@ function readBaseMigrations(ref) {
   }));
 }
 
+export function isIntentionalBaselineReset(current, baseline) {
+  return baseline[0]?.name === LEGACY_BASELINE_MIGRATION
+    && current[0]?.name === CURRENT_BASELINE_MIGRATION;
+}
+
 export function assertMigrationHistory(current, baseline) {
   assert.ok(current.length > 0, 'No D1 migrations found.');
   let previous = -1;
@@ -50,7 +57,8 @@ export function assertMigrationHistory(current, baseline) {
     assert.ok(number > previous, `Duplicate or out-of-order migration number: ${name}`);
     previous = number;
   }
-  for (const [index, migration] of baseline.entries()) {
+  const effectiveBaseline = isIntentionalBaselineReset(current, baseline) ? [] : baseline;
+  for (const [index, migration] of effectiveBaseline.entries()) {
     assert.equal(current[index]?.name, migration.name,
       `Migration history must be append-only; missing, renamed, or displaced: ${migration.name}`);
     assert.equal(current[index].sql, migration.sql,
@@ -130,14 +138,6 @@ function writeMigrations(database, migrations) {
   }
 }
 
-async function seedDatabase(database, migrations) {
-  await database.seed();
-  if (migrations.some(({ name }) => name === '0002_reader_appearance.sql')) {
-    await database.query(`UPDATE workspace_preferences SET reader_font_linked =
-      CASE WHEN reader_font_family = close_reading_font_family THEN 1 ELSE 0 END`);
-  }
-}
-
 async function snapshot(database) {
   const [schema] = await database.query(`
     SELECT type, name, tbl_name, sql FROM sqlite_schema
@@ -163,11 +163,11 @@ async function checkUpgrade(database, label, initial, current) {
   writeMigrations(database, initial);
   if (initial.length) {
     await database.apply();
-    await seedDatabase(database, initial);
+    await database.seed();
   }
   writeMigrations(database, current);
   await database.apply();
-  if (!initial.length) await seedDatabase(database, current);
+  if (!initial.length) await database.seed();
   await assertApplied(database, current);
   await assertMigratedFixture(database);
   const before = await snapshot(database);
@@ -194,12 +194,9 @@ async function checkFailedMigration(database, current) {
 
 function upgradeCases(current, baseline) {
   const cases = new Map([['fresh', []]]);
-  for (const checkpoint of ['0001_auth_and_reading.sql', '0003_reading_revision_guards.sql']) {
-    const end = current.findIndex(({ name }) => name === checkpoint);
-    assert.ok(end >= 0, `Missing historical regression checkpoint: ${checkpoint}`);
-    cases.set(`after-${checkpoint.slice(0, 4)}`, current.slice(0, end + 1));
+  if (baseline.length && !isIntentionalBaselineReset(current, baseline)) {
+    cases.set('base-ref', baseline);
   }
-  if (baseline.length) cases.set('base-ref', baseline);
   return cases;
 }
 
@@ -208,8 +205,11 @@ async function main() {
   const baseRef = values['base-ref'] ?? process.env.MIGRATION_BASE_REF ?? 'origin/main';
   const current = readCurrentMigrations();
   const baseline = readBaseMigrations(baseRef);
+  const reset = isIntentionalBaselineReset(current, baseline);
   assertMigrationHistory(current, baseline);
-  console.log(`PASS append-only migration history against ${baseRef}`);
+  console.log(reset
+    ? `PASS intentional baseline reset against ${baseRef} (${LEGACY_BASELINE_MIGRATION} -> ${CURRENT_BASELINE_MIGRATION})`
+    : `PASS append-only migration history against ${baseRef}`);
   const root = mkdtempSync(join(tmpdir(), 'logosai-d1-migrations-'));
   let database;
   try {

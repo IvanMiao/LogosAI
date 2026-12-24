@@ -33,8 +33,7 @@ describe('local test account seeding guard', () => {
     });
 
     expect(fixture.session.anchors[0]).toMatchObject({
-      quote: 'A complete document.',
-      normalizedQuote: 'a complete document.',
+      quote: '',
       startOffset: 0,
       endOffset: 20,
     });
