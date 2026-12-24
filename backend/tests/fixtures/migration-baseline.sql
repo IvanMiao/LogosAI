@@ -22,20 +22,16 @@ INSERT INTO user_provider_credential (
 
 INSERT INTO reading_session (
   id, user_id, title, source_type, source_meta, active_anchor_id,
-  revision, created_at, updated_at, last_opened_at, synced_at
+  revision, created_at, updated_at, last_opened_at, synced_at, source_text
 ) VALUES (
   'reading-a', 'reader-a', 'Original title', 'file',
   '{"kind":"pdf","pages":"2-7, 10"}', 'anchor-a',
-  1, 1767225600000, 1767312000000, 1767398400000, 100
+  1, 1767225600000, 1767312000000, 1767398400000, 100, 'Original source text'
 ), (
   'reading-b', 'reader-b', 'Other reader title', 'paste',
   NULL, NULL,
-  1, 1767225600000, 1767312000000, 1767398400000, 100
+  1, 1767225600000, 1767312000000, 1767398400000, 100, 'Other source text'
 );
-
-INSERT INTO reading_document_content (session_id, source_text) VALUES
-  ('reading-a', 'Original source text'),
-  ('reading-b', 'Other source text');
 
 INSERT INTO workspace_preferences (
   user_id, active_document_id, analysis_language, reader_preferences, created_at, updated_at

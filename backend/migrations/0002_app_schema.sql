@@ -31,9 +31,8 @@ CREATE TABLE user_provider_credential (
   PRIMARY KEY (user_id, provider)
 );
 
--- A reading session is the durable metadata and concurrency root of a document.
--- Large source text lives in reading_document_content so metadata and revision
--- queries never traverse overflow pages.
+-- A reading session is the durable aggregate root of a document. Keep large
+-- source_text as the last column so metadata and revision reads stay compact.
 CREATE TABLE reading_session (
   id TEXT NOT NULL PRIMARY KEY
     CHECK (length(trim(id)) > 0),
@@ -51,18 +50,13 @@ CREATE TABLE reading_session (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   last_opened_at INTEGER NOT NULL,
-  synced_at INTEGER NOT NULL
+  synced_at INTEGER NOT NULL,
+  source_text TEXT NOT NULL
+    CHECK (length(source_text) > 0)
 );
 
 CREATE INDEX reading_session_user_recency_idx
   ON reading_session (user_id, last_opened_at DESC, updated_at DESC);
-
-CREATE TABLE reading_document_content (
-  session_id TEXT NOT NULL PRIMARY KEY
-    REFERENCES reading_session (id) ON DELETE CASCADE,
-  source_text TEXT NOT NULL
-    CHECK (length(source_text) > 0)
-);
 
 -- Abort the entire aggregate-replacement batch when another writer won.
 CREATE TRIGGER reading_session_revision_update

@@ -158,7 +158,6 @@ rm -rf backend/.wrangler/state/v3/d1
   PRAGMA foreign_keys = OFF;
   DROP TABLE IF EXISTS reading_artifact;
   DROP TABLE IF EXISTS reading_anchor;
-  DROP TABLE IF EXISTS reading_document_content;
   DROP TABLE IF EXISTS reading_session;
   DROP TABLE IF EXISTS workspace_preferences;
   DROP TABLE IF EXISTS user_provider_credential;

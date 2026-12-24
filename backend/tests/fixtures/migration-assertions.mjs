@@ -8,10 +8,9 @@ export async function assertMigratedFixture(database) {
       FROM user_provider_credential ORDER BY user_id, provider;
     SELECT user_id, active_document_id, analysis_language, reader_preferences
       FROM workspace_preferences ORDER BY user_id;
-    SELECT s.id, s.title, c.source_text, s.source_meta, s.active_anchor_id, s.revision
-      FROM reading_session AS s
-      JOIN reading_document_content AS c ON c.session_id = s.id
-      ORDER BY s.id;
+    SELECT id, title, source_text, source_meta, active_anchor_id, revision
+      FROM reading_session
+      ORDER BY id;
     SELECT id, session_id, scope, quote, start_offset, end_offset
       FROM reading_anchor ORDER BY id;
     SELECT id, session_id, anchor_id, content, status, provenance
@@ -53,8 +52,8 @@ export async function assertDatabaseConstraints(database) {
   await database.expectFailure("UPDATE reading_session SET revision = revision WHERE id = 'reading-a'",
     /READING_REVISION_CONFLICT/);
   await database.expectFailure(`INSERT INTO reading_session (
-    id, user_id, title, source_type, created_at, updated_at, last_opened_at, revision, synced_at
-  ) VALUES ('invalid-revision', 'reader-a', 'Title', 'paste', 1, 1, 1, 2, 100)`,
+    id, user_id, title, source_type, created_at, updated_at, last_opened_at, revision, synced_at, source_text
+  ) VALUES ('invalid-revision', 'reader-a', 'Title', 'paste', 1, 1, 1, 2, 100, 'Text')`,
   /READING_REVISION_CONFLICT/);
   await database.query("UPDATE reading_session SET revision = revision + 1 WHERE id = 'reading-a'");
 
@@ -66,8 +65,8 @@ export async function assertDatabaseConstraints(database) {
   await database.expectFailure("UPDATE workspace_preferences SET reader_preferences = '{bad' WHERE user_id = 'reader-a'",
     /CHECK constraint failed/);
   await database.expectFailure(`INSERT INTO reading_session (
-    id, user_id, title, source_type, source_meta, created_at, updated_at, last_opened_at, revision, synced_at
-  ) VALUES ('bad-meta', 'reader-a', 'Title', 'file', '{bad', 1, 1, 1, 1, 1)`, /CHECK constraint failed/);
+    id, user_id, title, source_type, source_meta, created_at, updated_at, last_opened_at, revision, synced_at, source_text
+  ) VALUES ('bad-meta', 'reader-a', 'Title', 'file', '{bad', 1, 1, 1, 1, 1, 'Text')`, /CHECK constraint failed/);
   await database.expectFailure(`INSERT INTO reading_anchor (
     id, session_id, scope, quote, quote_hash, start_offset, end_offset, created_at, position
   ) VALUES ('empty-selection', 'reading-a', 'selection', '', 'hash', 0, 1, 1, 9)`, /CHECK constraint failed/);
@@ -99,7 +98,6 @@ export async function assertDatabaseConstraints(database) {
     SELECT id FROM "session";
     SELECT id FROM account;
     SELECT id FROM reading_session;
-    SELECT session_id FROM reading_document_content;
     SELECT id FROM reading_anchor;
     SELECT id FROM reading_artifact;
     PRAGMA foreign_key_check;
@@ -109,7 +107,6 @@ export async function assertDatabaseConstraints(database) {
     [{ user_id: 'reader-b' }],
     [],
     [{ user_id: 'reader-b' }],
-    [],
     [],
     [],
     [],

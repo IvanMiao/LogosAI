@@ -6,7 +6,6 @@ import {
 import {
   createAnchorStatement,
   createArtifactStatement,
-  createDocumentContentStatement,
   createSessionStatement,
 } from './reading-statements';
 import type {
@@ -143,13 +142,12 @@ export async function listReadingSessions(
 ): Promise<StoredReadingSession[]> {
   const sessionResult = await database
     .prepare(
-      `SELECT s.id, s.title, c.source_text, s.source_type, s.source_meta,
-              s.created_at, s.updated_at, s.last_opened_at,
-              s.active_anchor_id, s.revision, s.synced_at
-         FROM reading_session AS s
-         JOIN reading_document_content AS c ON c.session_id = s.id
-        WHERE s.user_id = ?
-        ORDER BY s.last_opened_at DESC, s.updated_at DESC`,
+      `SELECT id, title, source_text, source_type, source_meta,
+              created_at, updated_at, last_opened_at,
+              active_anchor_id, revision, synced_at
+         FROM reading_session
+        WHERE user_id = ?
+        ORDER BY last_opened_at DESC, updated_at DESC`,
     )
     .bind(userId)
     .all<SessionRow>();
@@ -245,7 +243,6 @@ export async function saveReadingSession(
   const sessionId = snapshot.document.id;
   const statements = [
     createSessionStatement(database, userId, snapshot, { revision, syncedAt }),
-    createDocumentContentStatement(database, sessionId, snapshot.document.text),
     database.prepare(
       `DELETE FROM reading_artifact
         WHERE session_id IN (

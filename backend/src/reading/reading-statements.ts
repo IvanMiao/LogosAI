@@ -22,8 +22,8 @@ export function createSessionStatement(
     .prepare(
       `INSERT INTO reading_session (
          id, user_id, title, source_type, source_meta, active_anchor_id,
-         revision, created_at, updated_at, last_opened_at, synced_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         revision, created_at, updated_at, last_opened_at, synced_at, source_text
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title,
          source_type = excluded.source_type,
@@ -32,7 +32,8 @@ export function createSessionStatement(
          revision = excluded.revision,
          updated_at = excluded.updated_at,
          last_opened_at = excluded.last_opened_at,
-         synced_at = excluded.synced_at
+         synced_at = excluded.synced_at,
+         source_text = excluded.source_text
        WHERE reading_session.user_id = excluded.user_id`,
     )
     .bind(
@@ -47,22 +48,8 @@ export function createSessionStatement(
       updatedAt,
       lastOpenedAt,
       syncedAt,
+      document.text,
     );
-}
-
-export function createDocumentContentStatement(
-  database: D1Database,
-  sessionId: string,
-  sourceText: string,
-): D1PreparedStatement {
-  return database
-    .prepare(
-      `INSERT INTO reading_document_content (session_id, source_text)
-       VALUES (?, ?)
-       ON CONFLICT(session_id) DO UPDATE SET
-         source_text = excluded.source_text`,
-    )
-    .bind(sessionId, sourceText);
 }
 
 export function createAnchorStatement(
