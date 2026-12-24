@@ -56,7 +56,7 @@ export function createAnchorStatement(
       anchor.documentId,
       anchor.scope,
       anchor.quote,
-      anchor.normalizedQuote,
+      '',
       anchor.quoteHash,
       anchor.startOffset,
       anchor.endOffset,

@@ -112,6 +112,11 @@ function mergeEntities<T extends { id: string }>(
   });
 }
 
+function describeAnchor(anchor: Session['anchors'][number] | undefined): string {
+  if (!anchor) return 'Deleted';
+  return anchor.scope === 'document' ? 'Entire document' : anchor.quote;
+}
+
 function describeArtifact(value: Artifact | undefined): string {
   return value ? `${value.title}\n\n${value.content}` : 'Deleted';
 }
@@ -129,7 +134,9 @@ function mergeReadingBody(context: MergeContext, local: Session, remote: Session
   // A source change can invalidate every offset; never mix passages from different texts.
   if (sourceChanged(context)) return mergeWholeBody(context, local, remote);
   const anchors = mergeEntities(context, local.anchors, remote.anchors, {
-    key: 'anchor', label: 'Selected passage', describe: (anchor) => anchor?.quote ?? 'Deleted',
+    key: 'anchor',
+    label: 'Selected passage',
+    describe: describeAnchor,
   });
   const artifacts = mergeEntities(context, local.artifacts, remote.artifacts, {
     key: 'artifact', label: 'Note or reading result', describe: describeArtifact,

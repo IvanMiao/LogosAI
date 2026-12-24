@@ -30,7 +30,6 @@ interface AnchorRow {
   session_id: string;
   scope: ReadingAnchor['scope'];
   quote: string;
-  normalized_quote: string;
   quote_hash: string;
   start_offset: number;
   end_offset: number;
@@ -70,7 +69,6 @@ function mapAnchor(row: AnchorRow): ReadingAnchor {
     documentId: row.session_id,
     scope: row.scope,
     quote: row.quote,
-    normalizedQuote: row.normalized_quote,
     quoteHash: row.quote_hash,
     startOffset: row.start_offset,
     endOffset: row.end_offset,
@@ -149,7 +147,7 @@ async function listAnchors(
 ): Promise<AnchorRow[]> {
   const result = await database
     .prepare(
-      `SELECT a.id, a.session_id, a.scope, a.quote, a.normalized_quote,
+      `SELECT a.id, a.session_id, a.scope, a.quote,
               a.quote_hash, a.start_offset, a.end_offset, a.created_at
          FROM reading_anchor AS a
          JOIN reading_session AS s ON s.id = a.session_id

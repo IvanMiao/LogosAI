@@ -27,7 +27,6 @@ const savedSelectionAnchor: TextAnchor = {
   documentId: journeyDocument.id,
   scope: 'selection',
   quote: 'paragraph for close reading',
-  normalizedQuote: 'paragraph for close reading',
   quoteHash: 'saved-selection-hash',
   startOffset: 6,
   endOffset: 33,
@@ -38,7 +37,6 @@ const secondSelectionAnchor: TextAnchor = {
   documentId: journeyDocument.id,
   scope: 'selection',
   quote: 'paragraph for comparison',
-  normalizedQuote: 'paragraph for comparison',
   quoteHash: 'second-selection-hash',
   startOffset: 43,
   endOffset: 67,
@@ -48,8 +46,7 @@ const documentAnchor: TextAnchor = {
   id: 'document-anchor',
   documentId: journeyDocument.id,
   scope: 'document',
-  quote: journeyDocument.text,
-  normalizedQuote: journeyDocument.text,
+  quote: '',
   quoteHash: 'document-hash',
   startOffset: 0,
   endOffset: journeyDocument.text.length,
@@ -609,7 +606,7 @@ describe('workspace journey contract', () => {
 
   it('keeps an unresolvable saved quote readable and disables source navigation', async () => {
     const user = userEvent.setup();
-    const anchor = { ...savedSelectionAnchor, quote: 'A removed passage.', normalizedQuote: 'a removed passage.' };
+    const anchor = { ...savedSelectionAnchor, quote: 'A removed passage.' };
     const artifact = createArtifact('unresolved-output', anchor.id, 'explanation', 'Saved explanation.', '2026-07-21T12:00:00.000Z');
     seedReadingWork([anchor], { [anchor.id]: [artifact] });
     const fetchMock = vi.fn();

@@ -32,7 +32,6 @@ function anchor(id: string, documentId: string): TextAnchor {
     documentId,
     scope: 'selection',
     quote: `Quote ${id}`,
-    normalizedQuote: `quote ${id}`,
     quoteHash: id,
     startOffset: 0,
     endOffset: 5,

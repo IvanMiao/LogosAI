@@ -76,7 +76,7 @@ export function useReadingSelection({
       endOffset: pendingSelection.endOffset,
     });
     if (!anchor) return null;
-    if (exceedsRowBudget(anchor.quote, anchor.normalizedQuote)) {
+    if (exceedsRowBudget(anchor.quote)) {
       onError(ROW_SIZE_ERROR);
       return null;
     }

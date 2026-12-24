@@ -22,7 +22,6 @@ export interface ReadingAnchor {
   documentId: string;
   scope: AnchorScope;
   quote: string;
-  normalizedQuote: string;
   quoteHash: string;
   startOffset: number;
   endOffset: number;

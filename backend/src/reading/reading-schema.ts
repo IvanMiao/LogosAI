@@ -26,15 +26,16 @@ const ReadingAnchorSchema = z
     id: IdSchema,
     documentId: IdSchema,
     scope: z.enum(anchorScopes),
-    quote: z.string().min(1),
-    normalizedQuote: z.string(),
+    quote: rowText,
     quoteHash: z.string().min(1).max(128),
     startOffset: z.number().int().nonnegative(),
     endOffset: z.number().int().positive(),
     createdAt: IsoDateSchema,
   })
   .strict()
-  .refine(anchor => bytes(anchor.quote) + bytes(anchor.normalizedQuote) <= MAX_ROW_TEXT_BYTES, ROW_SIZE_ERROR)
+  .refine((anchor) => anchor.scope === 'document' || anchor.quote.length > 0, {
+    message: 'Non-document anchors must include a quote.',
+  })
   .refine((anchor) => anchor.endOffset > anchor.startOffset, {
     message: 'Anchor end offset must follow its start offset.',
   });

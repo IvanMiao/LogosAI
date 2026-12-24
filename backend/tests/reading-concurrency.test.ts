@@ -12,7 +12,7 @@ const now = '2026-09-13T00:00:00.000Z';
 function snapshot(id: string, content = 'Original note'): ReadingSessionSnapshot {
   return { document: { id, title: 'Reading', text: 'Read this sentence.', sourceType: 'paste', createdAt: now, updatedAt: now },
     activeAnchorId: `${id}-anchor`, anchors: [{ id: `${id}-anchor`, documentId: id, scope: 'paragraph',
-      quote: 'Read this sentence.', normalizedQuote: 'read this sentence.', quoteHash: 'hash',
+      quote: 'Read this sentence.', quoteHash: 'hash',
       startOffset: 0, endOffset: 19, createdAt: now }],
     artifacts: [{ id: `${id}-note`, anchorId: `${id}-anchor`, documentId: id, type: 'note', title: 'Note',
       content, status: 'draft', createdAt: now, updatedAt: now }] };

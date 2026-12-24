@@ -29,7 +29,7 @@ export function isReadingDocument(value: unknown): value is ReadingDocument {
 }
 
 export function isReadingAnchor(value: unknown): value is ReadingAnchor {
-  return record(value) && strings(value, ['id', 'documentId', 'quote', 'normalizedQuote', 'quoteHash', 'createdAt'])
+  return record(value) && strings(value, ['id', 'documentId', 'quote', 'quoteHash', 'createdAt'])
     && oneOf(value.scope, anchorScopes)
     && Number.isSafeInteger(value.startOffset) && Number.isSafeInteger(value.endOffset);
 }
