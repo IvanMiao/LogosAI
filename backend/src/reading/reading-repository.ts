@@ -1,10 +1,16 @@
 import { ApiError } from '../http/api-error';
 import {
+  ArtifactProvenanceSchema,
+  DocumentSourceMetaSchema,
+} from './reading-schema';
+import {
   createAnchorStatement,
   createArtifactStatement,
   createSessionStatement,
 } from './reading-statements';
 import type {
+  ArtifactProvenance,
+  DocumentSourceMeta,
   ReadingAnchor,
   ReadingArtifact,
   ReadingDocument,
@@ -17,9 +23,10 @@ interface SessionRow {
   title: string;
   source_text: string;
   source_type: ReadingDocument['sourceType'];
-  created_at: string;
-  updated_at: string;
-  last_opened_at: string | null;
+  source_meta: string | null;
+  created_at: number;
+  updated_at: number;
+  last_opened_at: number;
   active_anchor_id: string | null;
   revision: number;
   synced_at: number;
@@ -30,11 +37,10 @@ interface AnchorRow {
   session_id: string;
   scope: ReadingAnchor['scope'];
   quote: string;
-  normalized_quote: string;
   quote_hash: string;
   start_offset: number;
   end_offset: number;
-  created_at: string;
+  created_at: number;
 }
 
 interface ArtifactRow {
@@ -45,22 +51,41 @@ interface ArtifactRow {
   title: string;
   content: string;
   status: ReadingArtifact['status'];
-  created_at: string;
-  updated_at: string;
+  created_at: number;
+  updated_at: number;
   request_id: string | null;
   trace_id: string | null;
   error_message: string | null;
+  provenance: string | null;
+}
+
+function parseJsonField<T>(
+  raw: string | null,
+  parse: (value: unknown) => { success: true; data: T } | { success: false },
+): T | undefined {
+  if (!raw) return undefined;
+  try {
+    const result = parse(JSON.parse(raw));
+    return result.success ? result.data : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function mapDocument(row: SessionRow): ReadingDocument {
+  const sourceMeta: DocumentSourceMeta | undefined = parseJsonField(
+    row.source_meta,
+    (value) => DocumentSourceMetaSchema.safeParse(value),
+  );
   return {
     id: row.id,
     title: row.title,
     text: row.source_text,
     sourceType: row.source_type,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    ...(row.last_opened_at ? { lastOpenedAt: row.last_opened_at } : {}),
+    ...(sourceMeta ? { sourceMeta } : {}),
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    lastOpenedAt: new Date(row.last_opened_at).toISOString(),
   };
 }
 
@@ -70,15 +95,18 @@ function mapAnchor(row: AnchorRow): ReadingAnchor {
     documentId: row.session_id,
     scope: row.scope,
     quote: row.quote,
-    normalizedQuote: row.normalized_quote,
     quoteHash: row.quote_hash,
     startOffset: row.start_offset,
     endOffset: row.end_offset,
-    createdAt: row.created_at,
+    createdAt: new Date(row.created_at).toISOString(),
   };
 }
 
 function mapArtifact(row: ArtifactRow): ReadingArtifact {
+  const provenance: ArtifactProvenance | undefined = parseJsonField(
+    row.provenance,
+    (value) => ArtifactProvenanceSchema.safeParse(value),
+  );
   return {
     id: row.id,
     documentId: row.session_id,
@@ -87,11 +115,12 @@ function mapArtifact(row: ArtifactRow): ReadingArtifact {
     title: row.title,
     content: row.content,
     status: row.status === 'running' ? 'stopped' : row.status,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
     ...(row.request_id ? { requestId: row.request_id } : {}),
     ...(row.trace_id ? { traceId: row.trace_id } : {}),
     ...(row.error_message ? { errorMessage: row.error_message } : {}),
+    ...(provenance ? { provenance } : {}),
   };
 }
 
@@ -113,11 +142,12 @@ export async function listReadingSessions(
 ): Promise<StoredReadingSession[]> {
   const sessionResult = await database
     .prepare(
-      `SELECT id, title, source_text, source_type, created_at, updated_at,
-              last_opened_at, active_anchor_id, revision, synced_at
+      `SELECT id, title, source_text, source_type, source_meta,
+              created_at, updated_at, last_opened_at,
+              active_anchor_id, revision, synced_at
          FROM reading_session
         WHERE user_id = ?
-        ORDER BY COALESCE(last_opened_at, updated_at) DESC`,
+        ORDER BY last_opened_at DESC, updated_at DESC`,
     )
     .bind(userId)
     .all<SessionRow>();
@@ -149,7 +179,7 @@ async function listAnchors(
 ): Promise<AnchorRow[]> {
   const result = await database
     .prepare(
-      `SELECT a.id, a.session_id, a.scope, a.quote, a.normalized_quote,
+      `SELECT a.id, a.session_id, a.scope, a.quote,
               a.quote_hash, a.start_offset, a.end_offset, a.created_at
          FROM reading_anchor AS a
          JOIN reading_session AS s ON s.id = a.session_id
@@ -169,7 +199,7 @@ async function listArtifacts(
     .prepare(
       `SELECT e.id, e.session_id, e.anchor_id, e.type, e.title, e.content,
               e.status, e.created_at, e.updated_at, e.request_id, e.trace_id,
-              e.error_message
+              e.error_message, e.provenance
          FROM reading_artifact AS e
          JOIN reading_session AS s ON s.id = e.session_id
         WHERE s.user_id = ?
@@ -236,7 +266,11 @@ export async function saveReadingSession(
   try {
     await database.batch(statements);
   } catch (error) {
-    if (String(error).includes('READING_REVISION_CONFLICT')) throw revisionConflict();
+    const message = String(error);
+    if (message.includes('READING_REVISION_CONFLICT')) throw revisionConflict();
+    if (message.includes('UNIQUE constraint failed')) {
+      throw new ApiError(409, 'READING_ID_CONFLICT', 'An anchor or entry ID is already used by another reading.');
+    }
     throw error;
   }
   return { revision, syncedAt: new Date(syncedAt).toISOString() };

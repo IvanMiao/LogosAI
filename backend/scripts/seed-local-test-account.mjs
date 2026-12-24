@@ -30,8 +30,7 @@ export function prepareWorkspaceFixture(fixture) {
       anchors: fixture.session.anchors.map((anchor) => anchor.scope === 'document'
         ? {
             ...anchor,
-            quote: document.text,
-            normalizedQuote: document.text.toLowerCase(),
+            quote: '',
             startOffset: 0,
             endOffset: document.text.length,
           }

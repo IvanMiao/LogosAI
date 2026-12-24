@@ -36,7 +36,6 @@ function createLocalState(): LocalWorkspaceState {
           documentId: 'document-1',
           scope: 'selection',
           quote: 'sentence',
-          normalizedQuote: 'sentence',
           quoteHash: 'hash',
           startOffset: 10,
           endOffset: 18,

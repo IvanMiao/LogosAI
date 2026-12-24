@@ -12,7 +12,7 @@ function reading(): ReadingSessionSnapshot {
   return {
     document: { id: 'reading', title: 'Reading', text: 'Read this.', sourceType: 'paste', createdAt: now, updatedAt: now },
     activeAnchorId: 'anchor',
-    anchors: [{ id: 'anchor', documentId: 'reading', scope: 'selection', quote: 'Read', normalizedQuote: 'read',
+    anchors: [{ id: 'anchor', documentId: 'reading', scope: 'selection', quote: 'Read',
       quoteHash: 'hash', startOffset: 0, endOffset: 4, createdAt: now }],
     artifacts: ['one', 'two'].map((id) => ({ id, anchorId: 'anchor', documentId: 'reading', type: 'note',
       title: id, content: `Note ${id}`, status: 'draft', createdAt: now, updatedAt: now })),

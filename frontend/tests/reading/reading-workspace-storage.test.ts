@@ -26,7 +26,6 @@ const anchor: TextAnchor = {
   documentId: document.id,
   scope: 'selection',
   quote: 'Target',
-  normalizedQuote: 'target',
   quoteHash: 'target',
   startOffset: 0,
   endOffset: 6,

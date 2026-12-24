@@ -94,7 +94,6 @@ export function formatDocumentMeta(document: WorkspaceDocument): string {
   const wordCount = document.text.trim().split(/\s+/).filter(Boolean).length;
   const sourceLabelByType: Record<WorkspaceDocument['sourceType'], string> = {
     file: 'Local file',
-    history: 'History',
     paste: 'Pasted text',
   };
   const sourceLabel = sourceLabelByType[document.sourceType];
