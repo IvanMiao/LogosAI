@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { BookOpen, Brain, Cloud, Languages, Zap, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { SiteFooter } from '@/components/SiteFooter';
 import { useAuth } from '@/features/auth';
 import { cn } from '@/utils/class-name';
@@ -23,20 +24,20 @@ const LANDING_FEATURES: LandingFeature[] = [
     title: 'Deep breakdown',
     description: 'Syntax, rhetoric, context. Examine each passage.',
     icon: BookOpen,
-    iconSurface: 'bg-secondary text-black',
+    iconSurface: 'bg-secondary text-secondary-foreground',
   },
   {
     title: 'Saved readings',
     description: 'Texts, notes, explanations. Synced across devices.',
     icon: Cloud,
-    iconSurface: 'bg-accent text-black',
+    iconSurface: 'bg-accent text-accent-foreground',
   },
 ];
 
 function FeatureCard({ feature }: { feature: LandingFeature }): ReactElement {
   const Icon = feature.icon;
   return (
-    <article className="border-4 border-border bg-card p-8 shadow-hard-lg">
+    <article className="border-4 border-border bg-card p-8 text-card-foreground shadow-hard-lg">
       <div className={cn(
         'mb-6 flex h-14 w-14 items-center justify-center border-2 border-border shadow-hard',
         feature.iconSurface,
@@ -80,10 +81,10 @@ function LandingHero({
 
       <Link
         to={isAuthenticated ? '/app' : '/register'}
-        className="relative mt-12 inline-flex max-w-full items-center justify-center border-4 border-border bg-secondary px-6 py-5 font-brand text-lg font-black uppercase tracking-wide text-black shadow-hard-lg transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:bg-primary active:translate-x-2 active:translate-y-2 active:shadow-none motion-reduce:transition-none sm:px-12 sm:py-6 sm:text-2xl sm:tracking-wider"
+        className="relative mt-12 inline-flex max-w-full items-center justify-center border-4 border-border bg-secondary px-6 py-5 font-brand text-lg font-black uppercase tracking-wide text-secondary-foreground shadow-hard-lg transition-[background-color,color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:bg-primary hover:text-primary-foreground active:translate-x-2 active:translate-y-2 active:shadow-none motion-reduce:transition-none sm:px-12 sm:py-6 sm:text-2xl sm:tracking-wider"
       >
         {isAuthenticated ? 'Continue reading' : 'Start reading'}
-        <Zap className="ml-4 h-7 w-7 fill-black text-black sm:h-8 sm:w-8" aria-hidden="true" />
+        <Zap className="ml-4 h-7 w-7 fill-current sm:h-8 sm:w-8" aria-hidden="true" />
       </Link>
     </section>
   );
@@ -96,12 +97,11 @@ export function LandingPage(): ReactElement {
   return (
     <div className="relative flex min-h-dvh flex-col items-center overflow-x-hidden bg-background p-6 font-mono text-foreground sm:p-12">
       <nav aria-label="Account" className="absolute right-4 top-4 z-20 sm:right-8 sm:top-8">
-        <Link
-          to={isAuthenticated ? '/app' : '/login'}
-          className="inline-flex min-h-11 items-center border-2 border-border bg-card px-4 text-sm font-black shadow-hard-sm transition-transform active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none"
-        >
-          {isAuthenticated ? 'Open workspace' : 'Sign in'}
-        </Link>
+        <Button asChild variant="outline" className="min-h-11 bg-card font-black text-card-foreground shadow-hard-sm">
+          <Link to={isAuthenticated ? '/app' : '/login'}>
+            {isAuthenticated ? 'Open workspace' : 'Sign in'}
+          </Link>
+        </Button>
       </nav>
 
       <div
