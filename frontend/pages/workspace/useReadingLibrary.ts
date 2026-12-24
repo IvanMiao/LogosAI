@@ -1,3 +1,4 @@
+import type { PdfImport } from '@/features/pdf/pdf-selection';
 import { exceedsRowBudget } from '@/features/reading/reading-capacity';
 import { ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
 import { useCallback, useMemo, useState } from 'react';
@@ -25,6 +26,7 @@ interface ReadingLibrary {
   importState: ImportState;
   setPasteText: (text: string) => void;
   setSessionTitle: (title: string) => void;
+  importPdf: (selection: PdfImport) => boolean;
   importPastedText: () => boolean;
   importTextFile: (file: File | null) => Promise<boolean>;
   openDocument: (documentId: string) => boolean;
@@ -59,6 +61,13 @@ export function useReadingLibrary(store: ReadingWorkspaceStore): ReadingLibrary 
     setImportState((current) => ({ ...current, sessionTitle: title, importError: '' }));
   }, []);
 
+  const importPdf = useCallback(({ text, title, pages }: PdfImport): boolean => {
+    const document = createWorkspaceDocument(text, 'file', title, importState.sessionTitle);
+    const added = addDocument({ ...document, sourceMeta: { kind: 'pdf', pages } });
+    if (added) setImportState({ pasteText: '', sessionTitle: '', importError: '' });
+    return added;
+  }, [addDocument, importState.sessionTitle]);
+
   const importPastedText = useCallback((): boolean => {
     const text = importState.pasteText.trim();
     if (!text) {
@@ -80,7 +89,7 @@ export function useReadingLibrary(store: ReadingWorkspaceStore): ReadingLibrary 
     if (!isSupportedTextFile(file.name)) {
       setImportState((current) => ({
         ...current,
-        importError: `Could not import ${file.name}. Only .txt and .md files are supported. Choose another file, or paste the text above.`,
+        importError: `Could not import ${file.name}. Only .txt, .md, and .pdf files are supported. Choose another file, or paste the text above.`,
       }));
       return false;
     }
@@ -130,6 +139,7 @@ export function useReadingLibrary(store: ReadingWorkspaceStore): ReadingLibrary 
     setPasteText,
     setSessionTitle,
     importPastedText,
+    importPdf,
     importTextFile,
     openDocument,
     renameDocument,

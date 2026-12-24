@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ReadingSessionStats, WorkspaceDocument } from '@/features/reading';
-import { formatDocumentMeta } from '@/features/reading/reading-core';
+import { formatDocumentMeta, getPdfPages } from '@/features/reading/reading-core';
 import { formatDate, formatDateTime } from '@/utils/formatters';
 import { cn } from '@/utils/class-name';
 
@@ -67,8 +67,8 @@ export function SessionListItem({
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{document.title}</span>
             {isActive ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
           </span>
-          <span className="mt-1 block text-xs text-muted-foreground" title={formatDateTime(openedAt)}>
-            Opened {formatDate(openedAt)}
+          <span className="mt-1 block text-xs tabular-nums text-muted-foreground" title={formatDateTime(openedAt)}>
+            {getPdfPages(document) ? `PDF pp. ${getPdfPages(document)} · ` : ''}Opened {formatDate(openedAt)}
           </span>
           {searchContext ? (
             <span className="mt-1 block line-clamp-2 break-words font-sans text-xs leading-5 text-muted-foreground">

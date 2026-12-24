@@ -1,3 +1,4 @@
+import { CLOSE_LIMIT, exceedsCloseLimit } from '@/features/pdf/pdf-selection';
 import { exceedsRowBudget } from '@/features/reading/reading-capacity';
 import { ROW_SIZE_ERROR } from '@logosai/shared/reading-limits';
 import { useCallback } from 'react';
@@ -14,6 +15,7 @@ import type { Artifact } from '@/features/artifacts';
 import type { WorkspaceDocument } from '@/features/reading';
 import type { AnalysisLanguage } from '@/features/reading';
 import {
+  getPdfPages,
   splitDocumentParagraphsWithOffsets,
   type DocumentParagraph,
 } from '@/features/reading/reading-core';
@@ -66,13 +68,16 @@ export function useAnchorSkillActions({
     title: string,
   ) => {
     if (exceedsRowBudget(anchor.quote)) return setActionError(ROW_SIZE_ERROR);
-    activateAnchor(anchor);
-    if (!hasApiKey) return;
-    setActionError('');
     // Whole-document readings are aligned to the same paragraphs the reader sees.
     const paragraphs = anchor.scope === 'document'
       ? splitDocumentParagraphsWithOffsets(text).map((paragraph) => paragraph.text)
       : undefined;
+    if (activeDocument && getPdfPages(activeDocument) && paragraphs && exceedsCloseLimit(text, paragraphs.length)) {
+      return setActionError(CLOSE_LIMIT);
+    }
+    activateAnchor(anchor);
+    if (!hasApiKey) return;
+    setActionError('');
     await runArtifactTask({
       documentId: anchor.documentId,
       anchorId: anchor.id,
@@ -85,7 +90,7 @@ export function useAnchorSkillActions({
         return { content };
       },
     });
-  }, [activateAnchor, analysisLanguage, hasApiKey, model, runArtifactTask, setActionError]);
+  }, [activeDocument, activateAnchor, analysisLanguage, hasApiKey, model, runArtifactTask, setActionError]);
 
   const runAnchorSkillForAnchor = useCallback(async (anchor: TextAnchor, skill: AnchorSkill) => {
     if (!activeDocument) return;

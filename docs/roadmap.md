@@ -22,6 +22,6 @@ fast, reliable, and simple to evolve.
 
 ## Deferred (wait for evidence)
 
-- PDF, EPUB, and web import (build only once a format demonstrably blocks real readers).
+- EPUB and web import (build only once a format demonstrably blocks real readers).
 - RAG, vector DBs, knowledge graphs, proactive memory/agents (E6), collaboration, and public feeds.
 - Pricing and broad acquisition (wait until core value and repeat use are evidenced).

@@ -1,3 +1,4 @@
+import type { PdfImport } from '@/features/pdf/pdf-selection';
 import { useCallback, useState } from 'react';
 import { getAnchorsForDocument, type TextAnchor } from '@/features/anchors';
 import type { AnalysisLanguage, ReaderPreferences } from '@/features/reading';
@@ -133,6 +134,9 @@ export function useWorkspaceActions({
   return {
     workspaceError: workspaceActionError || store.error || sync.error,
     importPastedText,
+    importPdf: (selectionToImport: PdfImport) => {
+      if (library.importPdf(selectionToImport)) resetTransientDocumentState();
+    },
     importTextFile,
     runAnchorSkillForPendingSelection: skillActions.runAnchorSkillForPendingSelection,
     startNoteForPendingSelection,

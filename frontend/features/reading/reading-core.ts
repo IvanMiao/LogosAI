@@ -90,13 +90,18 @@ export function isSupportedTextFile(fileName: string): boolean {
   return SUPPORTED_TEXT_FILE_EXTENSIONS.some((extension) => lowerFileName.endsWith(extension));
 }
 
+export function getPdfPages(document: Pick<WorkspaceDocument, 'sourceMeta'>): string | undefined {
+  return document.sourceMeta?.kind === 'pdf' ? document.sourceMeta.pages : undefined;
+}
+
 export function formatDocumentMeta(document: WorkspaceDocument): string {
   const wordCount = document.text.trim().split(/\s+/).filter(Boolean).length;
   const sourceLabelByType: Record<WorkspaceDocument['sourceType'], string> = {
     file: 'Local file',
     paste: 'Pasted text',
   };
-  const sourceLabel = sourceLabelByType[document.sourceType];
+  const pdfPages = getPdfPages(document);
+  const sourceLabel = pdfPages ? `PDF pp. ${pdfPages}` : sourceLabelByType[document.sourceType];
   return `${sourceLabel} · ${wordCount} words`;
 }
 

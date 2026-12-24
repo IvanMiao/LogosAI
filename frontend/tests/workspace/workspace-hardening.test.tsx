@@ -120,7 +120,7 @@ describe('workspace hardening', () => {
     renderWorkspace();
     await user.type(screen.getByRole('textbox', { name: 'Source text' }), 'Keep this passage.');
     await user.type(screen.getByRole('textbox', { name: /Session title/ }), 'Keep this title');
-    const file = new File(['content'], failure === 'unsupported' ? 'chapter.pdf' : 'chapter.txt');
+    const file = new File(['content'], failure === 'unsupported' ? 'chapter.docx' : 'chapter.txt');
     Object.defineProperty(file, 'text', { value: failure === 'unreadable'
       ? () => Promise.reject(new Error('Read failed'))
       : () => Promise.resolve('') });
