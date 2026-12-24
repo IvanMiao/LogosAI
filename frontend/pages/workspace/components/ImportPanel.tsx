@@ -55,7 +55,7 @@ export function ImportPanel(props: ImportPanelProps): ReactElement {
   return (
     <section aria-labelledby="import-heading" className="px-4 py-8 sm:py-12">
       <form
-        className="mx-auto max-w-3xl border-2 border-border bg-card p-5 shadow-hard sm:p-8"
+        className="mx-auto max-w-3xl border-2 border-border bg-card p-5 text-card-foreground shadow-hard sm:p-8"
         onSubmit={(event) => { event.preventDefault(); onImportPastedText(); }}
       >
         <h1 id="import-heading" className="text-2xl font-black">Start with a text</h1>
@@ -64,7 +64,7 @@ export function ImportPanel(props: ImportPanelProps): ReactElement {
         </p>
         <ImportFields {...props} />
         {importState.importError ? (
-          <div role="alert" className="mt-5 border-s-4 border-destructive bg-destructive/5 p-3 font-sans text-sm">
+          <div role="alert" className="mt-5 border-s-4 border-destructive bg-danger-subtle p-3 font-sans text-sm text-foreground">
             <p className="font-bold text-error-foreground">{importState.importError}</p>
             <p className="mt-1 text-muted-foreground">Your pasted text and title are still here.</p>
           </div>
