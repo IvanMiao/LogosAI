@@ -109,9 +109,6 @@ schema issues with a reviewed forward migration.
 - Verify model access for both new and existing Google projects. Google documents
   [redirected model IDs and access limits on Flash Lite](https://ai.google.dev/gemini-api/docs/deprecations).
   Check the detector as well as the model selected in Settings.
-- For `0007`, verify the user settings row count and key presence before and
-  after migration without dumping credentials. Existing IDs and ciphertext
-  remain unchanged. Keep the existing encryption key.
 - If streams regress, revert the failing change via a PR to `main` to restore the last
   verified Worker implementation that calls Gemini directly. Push a new
   version tag and repeat the stream checks. Preserve applied
@@ -144,3 +141,36 @@ Use `https://logosai.ymiao.dev` as homepage URL and these exact callback URLs:
 
 Run `npm run check:db` from the root (see `backend/scripts/check-d1-migrations.mjs`).
 Local checks do not replace a staging/remote check before production.
+
+### One-time baseline reset (`0001_better_auth.sql` + `0002_app_schema.sql`)
+
+When upgrading an existing pre-launch database from the legacy `0001_auth_and_reading.sql`
+through `0007_model_registry.sql` history to the clean baseline, clear the old tables and
+`d1_migrations` history before applying the new baseline:
+
+```bash
+# Local development: wipe local Miniflare state and reapply migrations
+rm -rf backend/.wrangler/state/v3/d1
+(cd backend && npm run db:migrate:local)
+
+# Remote production (pre-launch reset only — drops all existing rows)
+(cd backend && npx wrangler d1 execute logosai-users --remote --command "
+  PRAGMA foreign_keys = OFF;
+  DROP TABLE IF EXISTS reading_artifact;
+  DROP TABLE IF EXISTS reading_anchor;
+  DROP TABLE IF EXISTS reading_document_content;
+  DROP TABLE IF EXISTS reading_session;
+  DROP TABLE IF EXISTS workspace_preferences;
+  DROP TABLE IF EXISTS user_provider_credential;
+  DROP TABLE IF EXISTS user_settings;
+  DROP TABLE IF EXISTS verification;
+  DROP TABLE IF EXISTS account;
+  DROP TABLE IF EXISTS \"session\";
+  DROP TABLE IF EXISTS \"user\";
+  DROP TABLE IF EXISTS d1_migrations;
+  PRAGMA foreign_keys = ON;
+")
+(cd backend && npm run db:migrate:remote)
+(cd backend && npx wrangler d1 migrations list logosai-users --remote)
+gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:backend/migrations)"
+```
