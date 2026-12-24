@@ -4,7 +4,6 @@ import type {
   ReadingSessionSnapshot,
   WorkspacePreferencesPayload,
 } from '@/features/reading';
-import type { CloudWorkspacePort } from '@/features/reading/reading-sync';
 import { requestCloudEmpty, requestCloudJson } from './cloud-api';
 
 function validated<T>(body: unknown, guard: (value: unknown) => value is T): T {
@@ -44,10 +43,3 @@ export async function saveCloudWorkspacePreferences(
   });
   return validated(body, isPreferencesResponse);
 }
-
-export const httpCloudWorkspace: CloudWorkspacePort = {
-  load: getCloudWorkspace,
-  saveSession: saveCloudReadingSession,
-  deleteSession: deleteCloudReadingSession,
-  savePreferences: saveCloudWorkspacePreferences,
-};
