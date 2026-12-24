@@ -36,7 +36,7 @@ test('validateRepoPath accepts valid naming conventions and standard exemptions'
     'frontend/tests/workspace/workspace-journey.test.tsx',
     'backend/tests/d1-migration-history.test.mjs',
     'backend/migrations/0008_add_index.sql',
-    'docs/architecture.md',
+    'docs/ops.md',
     'docs/adr/0001-cloud-auth-and-reading-sessions.md',
     'docs/evals/workspace_alpha.jsonl',
     'README.md',
