@@ -59,8 +59,8 @@ function LandingHero({
   isAuthenticated: boolean;
 }): ReactElement {
   return (
-    <section className="mb-20 flex flex-col items-center space-y-8 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-8 motion-safe:duration-300">
-      <div className="mb-4 flex h-24 w-24 items-center justify-center border-4 border-border bg-primary shadow-hard-lg motion-safe:animate-in motion-safe:zoom-in motion-safe:delay-100 motion-safe:duration-300 motion-safe:fill-mode-both sm:h-32 sm:w-32">
+    <section className="mb-20 flex flex-col items-center space-y-8 text-center">
+      <div className="mb-4 flex h-24 w-24 items-center justify-center border-4 border-border bg-primary shadow-hard-lg sm:h-32 sm:w-32">
         <Brain className="h-14 w-14 text-primary-foreground sm:h-20 sm:w-20" aria-hidden="true" />
       </div>
 
@@ -122,7 +122,7 @@ export function LandingPage(): ReactElement {
         <LandingHero isAuthenticated={isAuthenticated} />
         <section
           aria-label="What LogosAI keeps together"
-          className="mt-12 grid w-full grid-cols-1 gap-8 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-12 motion-safe:delay-150 motion-safe:duration-300 motion-safe:fill-mode-both md:grid-cols-3"
+          className="mt-12 grid w-full grid-cols-1 gap-8 md:grid-cols-3"
         >
           {LANDING_FEATURES.map((feature) => (
             <FeatureCard key={feature.title} feature={feature} />
