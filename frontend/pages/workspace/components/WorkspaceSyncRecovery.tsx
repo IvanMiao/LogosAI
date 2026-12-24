@@ -15,7 +15,7 @@ export function WorkspaceSyncRecovery({ conflicts, onResolve }: Props) {
   if (!conflicts.length) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 font-sans text-sm">
+      <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-warning-subtle px-4 py-2 font-sans text-sm text-foreground">
         <p>Some changes need review. Your local version stays on this device until you choose.</p>
         <DialogTrigger asChild><Button type="button" variant="outline" size="sm">Review sync changes</Button></DialogTrigger>
       </div>
@@ -57,7 +57,10 @@ function ReadingRecovery({ conflict, onResolve }: { conflict: ReadingConflict; o
         </div>
       ))}
       {copyFailed && (
-        <p role="alert">
+        <p
+          role="alert"
+          className="border-2 border-destructive bg-danger-subtle p-3 font-mono text-sm font-bold text-error-foreground"
+        >
           A linked passage is missing. Your local reading is unchanged. Copy any notes you need before choosing another version.
         </p>
       )}

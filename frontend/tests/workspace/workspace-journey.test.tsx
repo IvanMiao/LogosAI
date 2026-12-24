@@ -164,7 +164,7 @@ describe('workspace journey contract', () => {
 
     await user.click(screen.getByRole('button', { name: 'History' }));
     expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Sort session history' })).toHaveValue('recent');
+    expect(screen.getByRole('combobox', { name: 'Sort session history' })).toHaveTextContent('Newest first');
   });
 
   it('treats paragraph actions as saved Explain work', async () => {
@@ -351,10 +351,10 @@ describe('workspace journey contract', () => {
     const historyList = screen.getByRole('list');
     expect(within(historyList).getAllByRole('button')[0]).toHaveTextContent(savedSelectionAnchor.quote);
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Sort session history' }),
-      'source',
-    );
+    const sortTrigger = screen.getByRole('combobox', { name: 'Sort session history' });
+    sortTrigger.focus();
+    await user.keyboard(' ');
+    await user.click(await screen.findByRole('option', { name: 'Source order' }));
     expect(within(historyList).getAllByRole('button')[0]).toHaveTextContent(savedSelectionAnchor.quote);
     expect(within(historyList).getAllByRole('button')[1]).toHaveTextContent(secondSelectionAnchor.quote);
   });

@@ -161,7 +161,7 @@ function ParagraphActions({
         onClick={() => {
           onExplainParagraph().catch(() => undefined);
         }}
-        className="hidden h-6 w-6 items-center justify-center border-2 border-border bg-background opacity-0 shadow-hard-sm transition-opacity hover:bg-primary focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
+        className="hidden h-6 w-6 cursor-pointer items-center justify-center border-2 border-border bg-background text-foreground opacity-0 shadow-hard-sm transition-opacity hover:bg-primary hover:text-primary-foreground focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100 lg:flex"
       >
         <Brain className="h-3 w-3" />
       </button>
@@ -283,7 +283,7 @@ export function ReadingSurface({
               data-paragraph-number={index + 1}
               className={cn(
                 'group grid scroll-mt-36 grid-cols-[1rem_minmax(0,1fr)] gap-2 border-s-4 border-s-transparent transition-colors duration-300 lg:grid-cols-[1.5rem_minmax(0,1fr)] lg:gap-3',
-                isRevealedSource ? 'border-l-secondary bg-secondary/10' : '',
+                isRevealedSource ? 'border-l-secondary bg-info-subtle' : '',
               )}
             >
               <ParagraphActions

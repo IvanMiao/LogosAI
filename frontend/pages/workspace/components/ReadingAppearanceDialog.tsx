@@ -50,8 +50,8 @@ function FontPicker({
             type="button"
             aria-pressed={value === option.value}
             className={cn(
-              'min-h-16 border-2 border-border bg-card p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              value === option.value ? 'bg-secondary shadow-hard-sm' : '',
+              'min-h-16 cursor-pointer border-2 border-border bg-card p-2 text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              value === option.value ? 'bg-secondary text-secondary-foreground shadow-hard-sm' : '',
             )}
             onClick={() => onChange(option.value)}
           >
