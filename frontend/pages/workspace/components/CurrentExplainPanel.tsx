@@ -152,7 +152,7 @@ export function CurrentExplainPanel(props: CurrentExplainPanelProps): ReactEleme
       <div className="mx-auto max-w-[68ch] px-5 py-5 sm:px-7 sm:py-6">
         <ExplainSourceQuote key={activeAnchor.id} anchor={activeAnchor} canShowSource={canShowSource} onShowSource={onShowSource} />
         {isNoteEditorOpen ? (
-          <label className="my-6 block border-2 border-l-[8px] border-border border-l-accent bg-card p-3 text-xs font-black shadow-hard-sm">
+          <label className="my-6 block border-2 border-l-[8px] border-border border-l-accent bg-card p-3 text-xs font-black text-card-foreground shadow-hard-sm">
             Note
             <Textarea
               autoFocus
@@ -169,7 +169,7 @@ export function CurrentExplainPanel(props: CurrentExplainPanelProps): ReactEleme
         {activeArtifact ? (
           <ExplainOutput {...props} activeArtifact={activeArtifact} />
         ) : (
-          <div className="mt-6 border-2 border-dashed border-border bg-card p-5">
+          <div className="mt-6 border-2 border-dashed border-border bg-card p-5 text-card-foreground">
             <h2 className="text-sm font-black">Choose how to explore this text</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Explain the meaning, translate it, collect vocabulary, or attach a note.
@@ -192,7 +192,7 @@ function ExplainHeader({
   onOpenNoteEditor, onRequestDeleteAnchor, onRunSkill, onStopArtifact, onRetryArtifact,
 }: CurrentExplainPanelProps): ReactElement {
   return (
-    <header data-reading-sticky className="sticky top-0 z-10 border-b border-border/30 bg-card px-3 py-2 font-mono sm:px-4">
+    <header data-reading-sticky className="sticky top-0 z-10 border-b-2 border-border bg-surface-chrome px-3 py-2 font-mono text-surface-chrome-foreground sm:px-4">
       <div className="flex min-h-10 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {onBack ? (

@@ -31,7 +31,7 @@ interface ReaderAnalysisPanelProps extends Pick<ReaderWorkspaceProps,
 function CloseReadingEmptyState({ onStart }: { onStart: () => void }): ReactElement {
   return (
     <section className="flex h-full min-h-0 flex-col bg-paper text-paper-foreground">
-      <header className="flex min-h-10 items-center border-b-2 border-border bg-card px-4 py-1 font-mono">
+      <header className="flex min-h-10 items-center border-b-2 border-border bg-surface-chrome px-4 py-1 font-mono text-surface-chrome-foreground">
         <h2 className="text-xs font-black uppercase tracking-[0.1em] sm:text-sm">
           Close Reading
         </h2>

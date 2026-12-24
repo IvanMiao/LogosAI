@@ -59,7 +59,7 @@ export function WorkspaceBrandButton({
       title={compact ? 'LogosAI home' : undefined}
       className="flex min-h-10 min-w-0 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
     >
-      <span className={cn("flex shrink-0 items-center justify-center border-2 border-border bg-primary", compact ? "h-8 w-8 shadow-hard-sm" : "h-10 w-10 shadow-hard")}>
+      <span className={cn("flex shrink-0 items-center justify-center border-2 border-border bg-primary text-primary-foreground", compact ? "h-8 w-8 shadow-hard-sm" : "h-10 w-10 shadow-hard")}>
         <Brain className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className={compact ? 'hidden min-w-0 @min-[1100px]:block' : 'min-w-0'}>
@@ -136,7 +136,7 @@ export function WorkspaceAppActions({
             <span>About</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={signOut} className="gap-2 text-error-foreground">
+          <DropdownMenuItem onClick={signOut} className="gap-2 text-error-foreground focus:bg-destructive focus:text-destructive-foreground">
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>Sign out</span>
           </DropdownMenuItem>
@@ -170,7 +170,7 @@ function WorkspaceStatusActions({
 export function WorkspaceHeader(props: WorkspaceAppChromeProps): ReactElement {
   return (
     <header className="border-b-2 border-border bg-background px-3 py-3 font-mono sm:px-4">
-      <Card className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-3 sm:px-4">
+      <Card className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 bg-surface-chrome px-3 text-surface-chrome-foreground sm:px-4">
         <WorkspaceBrandButton />
         <WorkspaceAppActions {...props} />
       </Card>
@@ -194,7 +194,7 @@ function ApiKeyShortcutButton({
       variant="outline"
       size={isMissing && !compact ? 'default' : 'icon'}
       className={cn(
-        isMissing ? 'bg-accent' : 'h-10 w-10 bg-secondary',
+        isMissing ? 'bg-accent text-accent-foreground' : 'h-10 w-10 bg-secondary text-secondary-foreground',
         compact ? 'hidden @min-[900px]:inline-flex' : '',
       )}
       aria-label={viewModel.apiKeyStatusLabel}
@@ -229,7 +229,7 @@ function CloudSyncIndicator({
         type="button"
         variant="outline"
         size="icon"
-        className="h-10 w-10 bg-accent"
+        className="h-10 w-10 bg-accent text-accent-foreground"
         aria-label={label}
         title={label}
         onClick={onRetry}
@@ -244,7 +244,7 @@ function CloudSyncIndicator({
       role="status"
       aria-label={label}
       title={label}
-      className="flex h-10 w-10 items-center justify-center border-2 border-border bg-card"
+      className="flex h-10 w-10 items-center justify-center border-2 border-border bg-card text-card-foreground"
     >
       <SyncIcon tone={tone} />
     </span>

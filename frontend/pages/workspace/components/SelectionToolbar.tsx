@@ -62,7 +62,7 @@ export function SelectionToolbar({
     <>
       <Card
         data-selection-actions="true"
-        className="fixed z-40 hidden -translate-y-full gap-1 p-1 sm:flex"
+        className="fixed z-40 hidden -translate-y-full gap-1 bg-surface-chrome p-1 text-surface-chrome-foreground sm:flex"
         style={{ top: placement.top, left: placement.left }}
         role="toolbar"
         aria-label="Selection actions"
@@ -71,7 +71,7 @@ export function SelectionToolbar({
       </Card>
       <div
         data-selection-actions="true"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t-2 border-border bg-card p-2 shadow-[0_-4px_0px_0px_var(--border)] sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t-2 border-border bg-surface-chrome p-2 text-surface-chrome-foreground sm:hidden"
         role="toolbar"
         aria-label="Selection actions"
       >
