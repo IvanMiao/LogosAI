@@ -1,3 +1,4 @@
+import type { PdfImport } from '@/features/pdf/pdf-selection';
 import type { AnalysisModel } from '@/types';
 import type { AnchorSkill, TextAnchor } from '@/features/anchors';
 import type { Artifact } from '@/features/artifacts';
@@ -74,6 +75,7 @@ export interface WorkspaceController {
   setPasteText: (text: string) => void;
   setSessionTitle: (title: string) => void;
   importPastedText: () => void;
+  importPdf: (selection: PdfImport) => void;
   importTextFile: (file: File | null) => Promise<void>;
   showSelectionActions: (
     selection: PendingSelection,
