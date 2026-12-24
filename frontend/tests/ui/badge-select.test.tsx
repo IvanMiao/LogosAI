@@ -4,6 +4,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Badge } from '@/components/ui/badge';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -84,5 +90,23 @@ describe('Select primitive', () => {
 
     await user.click(betaOption);
     expect(onValueChange).toHaveBeenCalledWith('beta');
+  });
+});
+
+describe('DropdownMenu primitive', () => {
+  it('aligns focused menu items with accent tokens', async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger type="button">Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Settings</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const item = await screen.findByRole('menuitem', { name: 'Settings' });
+    expect(item).toHaveClass('focus:bg-accent', 'focus:text-accent-foreground');
   });
 });

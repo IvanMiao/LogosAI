@@ -107,7 +107,10 @@ describe('reading addresses and scene restoration', () => {
     mount('/app/readings/reading-a');
     await user.click(screen.getByRole('button', { name: 'History' }));
     await user.type(screen.getByRole('searchbox'), 'earlier');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort session history' }), { target: { value: 'source' } });
+    const sortTrigger = screen.getByRole('combobox', { name: 'Sort session history' });
+    sortTrigger.focus();
+    await user.keyboard(' ');
+    await user.click(await screen.findByRole('option', { name: 'Source order' }));
     const history = screen.getByRole('region', { name: 'History' });
     history.scrollTop = 340;
     fireEvent.scroll(history);
@@ -116,7 +119,7 @@ describe('reading addresses and scene restoration', () => {
     expect(screen.queryByRole('button', { name: 'Back to History' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'History' }));
     expect(screen.getByRole('searchbox')).toHaveValue('earlier');
-    expect(screen.getByRole('combobox', { name: 'Sort session history' })).toHaveValue('source');
+    expect(screen.getByRole('combobox', { name: 'Sort session history' })).toHaveTextContent('Source order');
     expect(screen.getByRole('region', { name: 'History' }).scrollTop).toBe(340);
     expect(screen.queryByText(newResult.content)).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
