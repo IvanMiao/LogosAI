@@ -2,7 +2,7 @@ import {
   documentSourceTypes, anchorScopes, artifactTypes, artifactStatuses, readerFontFamilies, analysisLanguages,
 } from './reading';
 import type {
-  CloudWorkspaceState, ReadingDocument, ReadingAnchor, ReadingArtifact,
+  ArtifactProvenance, CloudWorkspaceState, DocumentSourceMeta, ReadingDocument, ReadingAnchor, ReadingArtifact,
   WorkspacePreferences, StoredReadingSession, SessionReceipt,
 } from './reading';
 
@@ -18,13 +18,40 @@ function optionalStrings(value: Record<string, unknown>, fields: string[]) {
   return fields.every(field => value[field] === undefined || typeof value[field] === 'string');
 }
 
+function optionalNonNegativeIntegers(value: Record<string, unknown>, fields: string[]) {
+  return fields.every(field => value[field] === undefined
+    || (typeof value[field] === 'number' && Number.isSafeInteger(value[field]) && value[field] >= 0));
+}
+
 function oneOf(value: unknown, choices: readonly string[]) {
   return typeof value === 'string' && choices.includes(value);
+}
+
+export function isDocumentSourceMeta(value: unknown): value is DocumentSourceMeta {
+  if (!record(value)) return false;
+  if (value.kind === 'pdf') {
+    return optionalStrings(value, ['pages', 'fileName'])
+      && optionalNonNegativeIntegers(value, ['totalPages']);
+  }
+  if (value.kind === 'file') {
+    return optionalStrings(value, ['fileName', 'mimeType']);
+  }
+  return false;
+}
+
+export function isArtifactProvenance(value: unknown): value is ArtifactProvenance {
+  if (!record(value)) return false;
+  if (!optionalStrings(value, ['model', 'promptVersion', 'contextPolicy'])) return false;
+  if (!optionalNonNegativeIntegers(value, ['latencyMs'])) return false;
+  if (value.usage === undefined) return true;
+  return record(value.usage)
+    && optionalNonNegativeIntegers(value.usage, ['inputTokens', 'outputTokens', 'thinkingTokens']);
 }
 
 export function isReadingDocument(value: unknown): value is ReadingDocument {
   return record(value) && strings(value, ['id', 'title', 'text', 'createdAt', 'updatedAt'])
     && optionalStrings(value, ['lastOpenedAt'])
+    && (value.sourceMeta === undefined || isDocumentSourceMeta(value.sourceMeta))
     && oneOf(value.sourceType, documentSourceTypes);
 }
 
@@ -38,7 +65,8 @@ export function isReadingArtifact(value: unknown): value is ReadingArtifact {
   return record(value) && strings(value, ['id', 'documentId', 'anchorId', 'title', 'content', 'createdAt', 'updatedAt'])
     && oneOf(value.type, artifactTypes)
     && oneOf(value.status, artifactStatuses)
-    && optionalStrings(value, ['requestId', 'traceId', 'errorMessage']);
+    && optionalStrings(value, ['requestId', 'traceId', 'errorMessage'])
+    && (value.provenance === undefined || isArtifactProvenance(value.provenance));
 }
 
 function isReaderPreferences(value: unknown) {

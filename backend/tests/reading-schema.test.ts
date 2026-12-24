@@ -53,6 +53,21 @@ describe('reading session validation', () => {
 
     expect(ReadingSessionSnapshotSchema.safeParse(snapshot).success).toBe(false);
   });
+
+  it('rejects duplicate anchor or artifact IDs and validates sourceMeta and provenance', () => {
+    const duplicateAnchors = createSnapshot();
+    duplicateAnchors.anchors.push({ ...duplicateAnchors.anchors[0] });
+    expect(ReadingSessionSnapshotSchema.safeParse(duplicateAnchors).success).toBe(false);
+
+    const validMeta = createSnapshot();
+    Object.assign(validMeta.document, { sourceType: 'file', sourceMeta: { kind: 'pdf', pages: '1-3, 8', totalPages: 20 } });
+    Object.assign(validMeta.artifacts[0], { provenance: { model: 'gemini-2.5-pro', usage: { inputTokens: 10 } } });
+    expect(ReadingSessionSnapshotSchema.safeParse(validMeta).success).toBe(true);
+
+    const invalidMeta = createSnapshot();
+    Object.assign(invalidMeta.document, { sourceMeta: { kind: 'pdf', pages: 'invalid' } });
+    expect(ReadingSessionSnapshotSchema.safeParse(invalidMeta).success).toBe(false);
+  });
 });
 
 it('reserves D1 row overhead and measures UTF-8 bytes on text, quote, and content', () => {

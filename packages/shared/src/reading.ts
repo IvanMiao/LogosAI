@@ -1,4 +1,4 @@
-export const documentSourceTypes = ['paste', 'file', 'history'] as const;
+export const documentSourceTypes = ['paste', 'file'] as const;
 export type DocumentSourceType = typeof documentSourceTypes[number];
 export const anchorScopes = ['document', 'paragraph', 'selection'] as const;
 export type AnchorScope = typeof anchorScopes[number];
@@ -7,11 +7,27 @@ export type ArtifactType = typeof artifactTypes[number];
 export const artifactStatuses = ['draft', 'running', 'stopped', 'failed', 'complete'] as const;
 export type ArtifactStatus = typeof artifactStatuses[number];
 
+export interface PdfSourceMeta {
+  kind: 'pdf';
+  pages?: string;
+  totalPages?: number;
+  fileName?: string;
+}
+
+export interface FileSourceMeta {
+  kind: 'file';
+  fileName?: string;
+  mimeType?: string;
+}
+
+export type DocumentSourceMeta = PdfSourceMeta | FileSourceMeta;
+
 export interface ReadingDocument {
   id: string;
   title: string;
   text: string;
   sourceType: DocumentSourceType;
+  sourceMeta?: DocumentSourceMeta;
   createdAt: string;
   updatedAt: string;
   lastOpenedAt?: string;
@@ -28,6 +44,20 @@ export interface ReadingAnchor {
   createdAt: string;
 }
 
+export interface ArtifactUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+  thinkingTokens?: number;
+}
+
+export interface ArtifactProvenance {
+  model?: string;
+  promptVersion?: string;
+  contextPolicy?: string;
+  latencyMs?: number;
+  usage?: ArtifactUsage;
+}
+
 export interface ReadingArtifact {
   id: string;
   documentId: string;
@@ -41,6 +71,7 @@ export interface ReadingArtifact {
   requestId?: string;
   traceId?: string;
   errorMessage?: string;
+  provenance?: ArtifactProvenance;
 }
 
 export interface ReadingSessionSnapshot {

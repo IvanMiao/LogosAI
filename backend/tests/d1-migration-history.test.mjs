@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertMigrationHistory } from '../scripts/check-d1-migrations.mjs';
+import { assertMigrationHistory, isIntentionalBaselineReset } from '../scripts/check-d1-migrations.mjs';
 
 const first = { name: '0001_initial.sql', sql: 'CREATE TABLE example (id TEXT);\n' };
 const second = { name: '0002_column.sql', sql: 'ALTER TABLE example ADD COLUMN title TEXT;\n' };
@@ -8,6 +8,18 @@ describe('D1 migration history guard', () => {
   it('accepts unchanged history and appended migrations', () => {
     expect(() => assertMigrationHistory([first], [first])).not.toThrow();
     expect(() => assertMigrationHistory([first, second], [first])).not.toThrow();
+  });
+
+  it('recognizes only the explicit pre-launch baseline reset epoch', () => {
+    const legacy = [{ name: '0001_auth_and_reading.sql', sql: 'SELECT 1;' }];
+    const reset = [
+      { name: '0001_better_auth.sql', sql: 'SELECT 1;' },
+      { name: '0002_app_schema.sql', sql: 'SELECT 2;' },
+    ];
+    expect(isIntentionalBaselineReset(reset, legacy)).toBe(true);
+    expect(() => assertMigrationHistory(reset, legacy)).not.toThrow();
+    expect(isIntentionalBaselineReset([first], legacy)).toBe(false);
+    expect(() => assertMigrationHistory([first], legacy)).toThrow(/append-only/);
   });
 
   it('rejects edits including whitespace to existing migrations', () => {

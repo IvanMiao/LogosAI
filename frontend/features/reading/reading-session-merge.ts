@@ -47,9 +47,11 @@ export function readingContentFingerprint(session: Session): string {
 }
 
 export function readingBaseline(session: Session): ReadingBaseline {
+  const source: unknown[] = [session.document.text, session.document.sourceType];
+  if (session.document.sourceMeta) source.push(session.document.sourceMeta);
   const parts: Record<string, string> = {
     title: contentHash(stableFingerprint(session.document.title)),
-    source: contentHash(stableFingerprint([session.document.text, session.document.sourceType])),
+    source: contentHash(stableFingerprint(source)),
   };
   for (const anchor of session.anchors) parts[`anchor:${anchor.id}`] = contentHash(stableFingerprint(anchor));
   for (const artifact of session.artifacts) parts[`artifact:${artifact.id}`] = contentHash(stableFingerprint(artifactContent(artifact)));
