@@ -1,3 +1,4 @@
+import { PdfSkipNotice } from './PdfSkippedPages';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -160,8 +161,10 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
               onChange={setPages}
             />
           )}
+          <PdfSkipNotice file={file} result={result} />
         </div>
         <PdfPreviewPane
+          file={file}
           result={result}
           onSuggest={(range) => {
             setMode('Page range');
@@ -191,7 +194,7 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
             if (result?.text) onImport({ title: fallback, pages: result.pages, text: result.text });
           }}
         >
-          Import reading
+          {result?.text ? `Import ${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}` : 'Import reading'}
         </Button>
       </footer>
     </>
