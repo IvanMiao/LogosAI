@@ -1,3 +1,4 @@
+import { chapterRows, selectChapters, selectedChapterTitle, toggleChapter } from '@/features/pdf/pdf-chapters';
 import { describe, expect, it } from 'vitest';
 import { cleanMargins } from '@/features/pdf/pdf-margins';
 import { joinWrapped, type Line } from '@/features/pdf/pdf-layout';
@@ -123,4 +124,26 @@ it('places gaps before, within and after the requested text without splitting co
       { pages: [4] }, { pages: [6], text: 'End.' }, { pages: [7] },
     ],
   });
+});
+
+it('excludes a nested section on a shared page without losing parent text or including its sibling twice', () => {
+  const names = ['Parent', 'Child', 'Nested', 'Sibling'];
+  const pages = [names.map((name, i) => line(1, name, 660 - i * 32))];
+  const book = buildSections(pages, names.map((title, i) => ({ title, page: 1, level: [0, 1, 2, 1][i] })), pages);
+  const { sections } = book;
+  const full = toggleChapter(sections, new Set(), sections[0]);
+  expect(selectedChapterTitle(sections, full)).toBe('Parent');
+  const partial = toggleChapter(sections, full, sections[1]);
+  expect(chapterRows(sections, partial).map((row) => row.count)).toEqual([2, 0, 0, 1]);
+  expect(selectChapters(book, partial)).toMatchObject({ text: 'Parent\n\nSibling', missing: [], pageCount: 1 });
+  expect(selectedChapterTitle(sections, partial)).toBeUndefined();
+  expect(toggleChapter(sections, partial, sections[0])).toEqual(full);
+});
+
+it('keeps genuine missing pages in a fully selected parent scope', () => {
+  const pages = [[line(1, 'Parent')], [line(2, 'First')], [], [line(4, 'Last')]];
+  const book = buildSections(pages, [
+    { title: 'Parent', page: 1, level: 0 }, { title: 'First', page: 2, level: 1 }, { title: 'Last', page: 4, level: 1 },
+  ], pages);
+  expect(selectChapters(book, new Set([0, 1, 2]))).toMatchObject({ missing: [3] });
 });
