@@ -1,4 +1,5 @@
-import { cleanMargins, type Line } from './pdf-layout';
+import type { Line } from './pdf-layout';
+import { cleanMargins } from './pdf-margins';
 import type { Bookmark } from './pdf-sections';
 
 function key(text: string): string {
@@ -58,7 +59,7 @@ function openings(pages: Line[][], heads: (Line | undefined)[]) {
   const entries = new Map<number, { title: string; lines: Line[] }>();
   for (const [index, page] of pages.entries()) {
     const block = headingBlock(page);
-    if (!block) continue;
+    if (!block || block.first === heads[index]) continue;
     const title = corroborate(block.title, heads.slice(index + 1, index + 10));
     if (title) entries.set(index, { title, lines: [{ ...block.first, text: title }, ...block.body] });
   }
@@ -100,16 +101,7 @@ function noisyPages(pages: Line[][], starts: Set<number>): Set<number> {
   return rejected;
 }
 
-function headerLabels(heads: (Line | undefined)[]): Set<string> {
-  const labels = new Set<string>();
-  for (const head of heads) {
-    if (head && /(?:^\d+\s|\s\d+$)/.test(head.text)) labels.add(key(head.text));
-  }
-  return labels;
-}
-
 function isRunningLabel(text: string, labels: Set<string>): boolean {
-  if (/(?:^\d+\s|\s\d+$)/.test(text)) return true;
   // A misread folio can be a short alphabetic fragment at either end.
   return labels.has(key(text))
     || labels.has(key(text.replace(/^\S{1,4}\s+/, '')))
@@ -120,7 +112,7 @@ export function runningChapters(raw: Line[][]) {
   const heads = raw.map(runningHead);
   const starts = openings(raw, heads);
   if (starts.size < 3) return undefined;
-  const labels = headerLabels(heads);
+  const labels = new Set([...starts.values()].map(({ title }) => key(title)));
   const rejected = noisyPages(raw, new Set(starts.keys()));
   const entries: Bookmark[] = [];
   const pages = raw.map((page, index) => {
@@ -131,7 +123,7 @@ export function runningChapters(raw: Line[][]) {
     }
     if (rejected.has(index)) return [];
     const head = heads[index];
-    if (!head || !isRunningLabel(head.text, labels)) {
+    if (!head || head.block !== undefined || !isRunningLabel(head.text, labels)) {
       return cleanReferences(page);
     }
     return cleanReferences(page.filter((line) => line !== head));
