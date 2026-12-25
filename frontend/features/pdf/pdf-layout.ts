@@ -1,4 +1,6 @@
-import type { TextItem } from 'pdfjs-dist/types/src/display/api';
+import type { PageViewport } from 'pdfjs-dist/types/src/display/page_viewport';
+import { columnOrder } from './pdf-columns';
+import type { Fragment } from './pdf-structure';
 
 export interface Line {
   text: string;
@@ -9,62 +11,100 @@ export interface Line {
   size: number;
   font: string;
   edge: boolean;
+  pageHeight?: number;
+  artifact?: boolean;
+  block?: number;
+  role?: string;
 }
 
-export function pageLines(items: TextItem[], page: number, height: number): Line[] {
-  const lines: Line[] = [];
-  let baseline = 0;
-  for (const item of items) {
-    const text = item.str.replace(/\s+/gu, ' ');
-    if (!text.trim()) continue;
-    const x = Number(item.transform[4]);
-    const y = Number(item.transform[5]);
-    const size = item.height || 10;
-    const last = lines[lines.length - 1];
-    const aligned = Math.abs(baseline - y) < size * 0.35;
-    baseline = y;
-    if (last && aligned && x >= last.x - 1) {
-      const space = x - last.right > size * 0.15 ? ' ' : '';
-      last.text += space + text;
-      last.right = x + item.width;
+interface Run extends Line {
+  order?: number;
+  eol: boolean;
+  direction: string;
+}
+
+function place(fragment: Fragment, page: number, viewport: PageViewport): Run {
+  const { item, position } = fragment;
+  const point = viewport.convertToViewportPoint(Number(item.transform[4]), Number(item.transform[5])).map(Number);
+  const [x, top] = point;
+  const y = viewport.height - top;
+  return {
+    text: item.str.replace(/\s+/gu, ' '),
+    page, x, y,
+    right: x + item.width * viewport.userUnit,
+    size: (item.height || 10) * viewport.userUnit,
+    font: item.fontName,
+    edge: y < viewport.height * 0.12 || y > viewport.height * 0.88,
+    pageHeight: viewport.height,
+    artifact: fragment.artifact,
+    direction: item.dir,
+    eol: item.hasEOL,
+    ...position,
+  };
+}
+
+function aligned(a: Line, b: Line): boolean {
+  const size = Math.max(a.size, b.size);
+  // Footnote markers can be raised by half an em relative to the main baseline.
+  const tolerance = Math.min(a.size, b.size) < size * 0.8 ? 0.6 : 0.35;
+  return Math.abs(a.y - b.y) < size * tolerance;
+}
+
+function joinable(a: Run, b: Run): boolean {
+  const gap = b.x - a.right;
+  return !a.eol && aligned(a, b) && a.block === b.block && Boolean(a.artifact) === Boolean(b.artifact)
+    && gap >= -a.size * 0.3 && gap < Math.max(a.size, b.size) * 0.85;
+}
+
+function collapse(runs: Run[]): Run[] {
+  const result: Run[] = [];
+  for (const run of runs) {
+    const last = result[result.length - 1];
+    if (!last || !joinable(last, run)) {
+      result.push({ ...run });
       continue;
     }
-    lines.push({
-      text,
-      x,
-      y,
-      size,
-      right: x + item.width,
-      page,
-      font: item.fontName,
-      edge: y < height * 0.12 || y > height * 0.88,
-    });
+    const space = run.x - last.right > run.size * 0.15 ? ' ' : '';
+    last.text += space + run.text;
+    last.right = run.right;
+    last.eol = run.eol;
   }
-  for (const line of lines) line.text = line.text.trim().replace(/ +/g, ' ');
+  for (const line of result) line.text = line.text.trim().replace(/ +/g, ' ');
+  return result;
+}
+
+function visualRows(runs: Run[]): Line[] {
+  runs.sort((a, b) => b.y - a.y);
+  const lines: Line[] = [];
+  for (let i = 0; i < runs.length;) {
+    const first = runs[i];
+    let end = i + 1;
+    while (end < runs.length && aligned(first, runs[end])) end++;
+    const row = runs.slice(i, end).sort((a, b) => a.x - b.x);
+    for (const part of collapse(row)) {
+      part.y = row[0].y;
+      lines.push(part);
+    }
+    i = end;
+  }
   return lines;
+}
+
+export function pageLines(fragments: Fragment[], page: number, viewport: PageViewport): Line[] {
+  const runs = fragments.map((fragment) => place(fragment, page, viewport));
+  if (runs.some((run) => run.order !== undefined)) {
+    runs.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
+    return collapse(runs);
+  }
+  // Geometric left-to-right sorting is not safe for vertical or bidi scripts.
+  if (runs.some((run) => run.direction !== 'ltr')) return collapse(runs);
+  return columnOrder(visualRows(runs), viewport.width);
 }
 
 export function mostCommon(numbers: number[], minimum = 1): number | undefined {
   const counts = new Map<number, number>();
   for (const number of numbers) counts.set(number, (counts.get(number) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1]).find(([, count]) => count >= minimum)?.[0];
-}
-
-function marginKey(line: Line): string {
-  return line.text.replace(/^\d+\s+|\s+\d+$/g, '').toLowerCase();
-}
-
-export function cleanMargins(pages: Line[][]): Line[][] {
-  const counts = new Map<string, number>();
-  for (const page of pages) {
-    const keys = new Set(page.filter((line) => line.edge).map(marginKey));
-    for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return pages.map((page) => page.filter((line) => {
-    if (!line.edge) return true;
-    if (/^(?:[-–—]?\s*\d{1,4}\s*[-–—]?|page \d+(?: of \d+)?)$/i.test(line.text)) return false;
-    return (counts.get(marginKey(line)) ?? 0) < 3;
-  }));
 }
 
 export function joinWrapped(left: string, right: string): string {
@@ -75,15 +115,20 @@ export function joinWrapped(left: string, right: string): string {
   return left + (compact ? '' : ' ') + right;
 }
 
+function startsVisualParagraph(previous: Line, current: Line, margin: number): boolean {
+  const gap = previous.y - current.y;
+  if (gap > current.size * 1.65 || gap < 0) return true;
+  if (current.x - margin > current.size * 0.7 && previous.x < current.x - current.size * 0.6) return true;
+  return Math.abs(previous.size - current.size) > current.size * 0.18;
+}
+
 function beginsParagraph(previous: Line, current: Line, margin: number): boolean {
   if (/^(?:[•▪●–—]|\d+[.)])\s/u.test(current.text)) return true;
   if (previous.page !== current.page) {
     return current.page !== previous.page + 1 || /[.!?。！？»”]$/.test(previous.text);
   }
-  const gap = previous.y - current.y;
-  if (gap > current.size * 1.65 || gap < 0) return true;
-  if (current.x - margin > current.size * 0.7 && previous.x < current.x - current.size * 0.6) return true;
-  return Math.abs(previous.size - current.size) > current.size * 0.18;
+  if (previous.block !== undefined && current.block !== undefined) return current.block !== previous.block;
+  return startsVisualParagraph(previous, current, margin);
 }
 
 export function paragraphs(lines: Line[], headings: Set<Line>): string[] {

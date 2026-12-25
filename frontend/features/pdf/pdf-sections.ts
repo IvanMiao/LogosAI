@@ -74,6 +74,25 @@ function isSubtitle(line: Line, previous: Line | undefined, body: number, font?:
   return spaced && (line.size >= body * 1.16 || (numbered && line.font !== font));
 }
 
+function fallbackOutline(pages: Line[][], raw: Line[][]): Bookmark[] {
+  const entries: Bookmark[] = [];
+  for (const page of pages) {
+    let lastBlock: number | undefined;
+    for (const line of page) {
+      if (!line.role || !/^H[1-6]?$/.test(line.role)) continue;
+      if (line.block !== undefined && line.block === lastBlock) {
+        const previous = entries[entries.length - 1];
+        previous.title = joinWrapped(previous.title, line.text);
+        continue;
+      }
+      lastBlock = line.block;
+      const level = Number(line.role[1] ?? 1) - 1;
+      entries.push({ title: line.text, page: line.page, y: line.y, level });
+    }
+  }
+  return entries.length ? entries : printContents(raw);
+}
+
 function inferHeadings(lines: Line[]): Bookmark[] {
   const body = mostCommon(lines.map((line) => Math.round(line.size))) ?? 12;
   const font = lines.find((line) => Math.round(line.size) === body)?.font;
@@ -128,7 +147,7 @@ function addSubheadings(lines: Line[], positions: Map<number, Section>): void {
 }
 
 export function buildSections(pages: Line[][], bookmarks: Bookmark[], raw: Line[][]) {
-  const known = bookmarks.length ? bookmarks : printContents(raw);
+  const known = bookmarks.length ? bookmarks : fallbackOutline(pages, raw);
   const running = known.length ? undefined : runningChapters(raw);
   const lines = (running?.pages ?? pages).flat();
   const entries = known.length ? known : (running?.entries ?? inferHeadings(lines));

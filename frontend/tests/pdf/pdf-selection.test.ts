@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanMargins, joinWrapped, type Line } from '@/features/pdf/pdf-layout';
+import { cleanMargins } from '@/features/pdf/pdf-margins';
+import { joinWrapped, type Line } from '@/features/pdf/pdf-layout';
 import { buildSections } from '@/features/pdf/pdf-sections';
 import {
   exceedsCloseLimit,
