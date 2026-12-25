@@ -122,7 +122,7 @@ it('clears chapter selections and reveals file details on demand', async () => {
 
   expect(screen.queryByRole('searchbox')).toBeNull();
   await user.click(screen.getByRole('checkbox', { name: /Transcendental Aesthetic/ }));
-  expect(screen.getByText('1 selected')).toBeVisible();
+  expect(screen.getByText('1 of 14 sections selected')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Clear' }));
   expect(screen.getByRole('button', { name: 'Import reading' })).toBeDisabled();
 });
@@ -170,4 +170,37 @@ it('does not warn for excluded pages and allows inspection when none are readabl
   expect(await screen.findByText(/Could not display this page/)).toBeVisible();
   await user.keyboard('{Escape}');
   expect(input).toHaveValue('2');
+});
+
+it('links parent and child scopes, retains folded selections and navigates only included originals', async () => {
+  const user = userEvent.setup();
+  const names = ['Valley', 'Bridge', 'Delta', 'Sea'];
+  const pages = names.map((text, i) => [
+    { text, page: i + 1, x: 10, y: 80, size: 12, right: 90, edge: false, font: 'body' },
+  ]);
+  const outline = names.map((title, i) => ({ title, page: i + 1, level: i === 1 || i === 2 ? 1 : 0 }));
+  vi.mocked(readPdf).mockResolvedValueOnce(buildSections(pages, outline, pages));
+  await user.upload(screen.getByLabelText('Open text file'), file);
+  await user.click(await screen.findByRole('button', { name: 'Chapters' }));
+  const parent = screen.getByRole('checkbox', { name: /Valley/ });
+  await user.click(parent);
+  expect(screen.getByPlaceholderText('Sample · Valley')).toBeVisible();
+  const child = screen.getByRole('checkbox', { name: /Bridge/ });
+  expect(child).toBeChecked();
+  await user.click(child);
+  expect(parent).toBePartiallyChecked();
+  expect(screen.getByPlaceholderText('Sample · pp. 1, 3')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Collapse Valley' }));
+  expect(screen.queryByRole('checkbox', { name: /Bridge/ })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Original PDF' }));
+  expect(await screen.findByLabelText('Original PDF page 1')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Next PDF page' }));
+  expect(await screen.findByLabelText('Original PDF page 3')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Text' }));
+  await user.click(screen.getByRole('button', { name: 'Expand Valley' }));
+  expect(screen.getByRole('checkbox', { name: /Delta/ })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Import 2 pages' }));
+  const surface = await screen.findByRole('region', { name: 'Reading surface' });
+  expect(surface).toHaveTextContent('Valley');
+  expect(surface).not.toHaveTextContent('Bridge');
 });

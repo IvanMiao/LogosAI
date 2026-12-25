@@ -9,7 +9,7 @@ interface PageList {
   pages: number[];
 }
 
-function OriginalPage({ file, page }: { file: File; page: number }): ReactElement {
+export function OriginalPage({ file, page }: { file: File; page: number }): ReactElement {
   const ref = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {

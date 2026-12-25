@@ -102,7 +102,7 @@ function previewParts(lines: Line[], headings: Set<Line>, missing: number[]): Pr
 
 export type PdfPreviewResult =
   | { error: string; missing?: number[]; suggestion?: string; text?: never; pages?: never }
-  | { error?: never; suggestion: string; text: string; pages: string; skipped: string; count: number; missing: number[]; pageCount: number; parts: PreviewPart[] };
+  | { error?: never; suggestion: string; text: string; pages: string; skipped: string; count: number; missing: number[]; pageCount: number; pageNumbers: number[]; parts: PreviewPart[] };
 
 export function selectPdf(book: PdfBook, scope: string | Set<number>): PdfPreviewResult {
   const requested = typeof scope === 'string' ? parsePages(scope, book.pageCount) : undefined;
@@ -147,7 +147,7 @@ function previewLines(book: PdfBook, lines: Line[], requested?: Set<number>): Pd
   const parts = missing.length ? previewParts(lines, headings, missing) : [];
   const suggestion = exceedsCloseLimit(text, blocks.length) ? suggestPages(book, lines, headings) : '';
   return {
-    suggestion, text, count: blocks.length, pages: pageLabel(pages), pageCount: pages.size,
+    suggestion, text, count: blocks.length, pages: pageLabel(pages), pageCount: pages.size, pageNumbers: [...pages],
     skipped: pageLabel(new Set(missing)), missing, parts,
   };
 }
