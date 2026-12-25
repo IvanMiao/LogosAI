@@ -1,6 +1,9 @@
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
-import { cleanMargins, pageLines, type Line } from './pdf-layout';
+import { applyStructure, fragments } from './pdf-structure';
+import { missingBody } from './pdf-sparse';
+import { cleanMargins } from './pdf-margins';
+import { pageLines, type Line } from './pdf-layout';
 import { buildSections, type Bookmark, type PdfBook } from './pdf-sections';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -59,17 +62,22 @@ async function bookmarks(doc: PDFDocumentProxy, signal: AbortSignal): Promise<Bo
 
 export class PdfError extends Error {}
 
-async function extractPageLines(doc: PDFDocumentProxy, pageNumber: number): Promise<Line[]> {
+async function extractPageLines(doc: PDFDocumentProxy, pageNumber: number, signal: AbortSignal): Promise<Line[]> {
   const page = await doc.getPage(pageNumber);
-  const { items } = await page.getTextContent();
-  if (items.length > 100_000) throw new PdfError('Page too complex to extract. Try a simpler PDF.');
-  const lines = pageLines(
-    items.filter((item) => 'str' in item),
-    pageNumber,
-    page.getViewport({ scale: 1 }).height,
-  );
-  page.cleanup();
-  return lines;
+  try {
+    const { items } = await page.getTextContent({ includeMarkedContent: true });
+    if (items.length > 100_000) throw new PdfError('Page too complex to extract. Try a simpler PDF.');
+    const runs = fragments(items);
+    if (runs.some((run) => run.id)) {
+      const tree = await page.getStructTree().catch(() => null);
+      if (tree) applyStructure(runs, tree);
+    }
+    const lines = pageLines(runs, pageNumber, page.getViewport({ scale: 1 }));
+    if (await missingBody(lines, page, doc.canvasFactory, signal)) return [];
+    return lines;
+  } finally {
+    page.cleanup();
+  }
 }
 
 async function extract(
@@ -84,7 +92,7 @@ async function extract(
   for (let n = 1; n <= doc.numPages; n++) {
     signal.throwIfAborted();
     progress({ label: 'Reading PDF…', current: n, total: doc.numPages });
-    const lines = await extractPageLines(doc, n);
+    const lines = await extractPageLines(doc, n, signal);
     lineCount += lines.length;
     raw.push(lines);
     for (const line of lines) characters += line.text.length;
