@@ -114,13 +114,21 @@ export async function readPdf(
   progress: (value: PdfReadProgress) => void,
 ): Promise<PdfBook> {
   if (file.size > 20_000_000) throw new PdfError('Choose a PDF up to 20 MB.');
+  return withLocalPdf(file, signal, (doc) => extract(doc, signal, progress));
+}
+
+async function withLocalPdf<T>(
+  file: File,
+  signal: AbortSignal,
+  run: (doc: PDFDocumentProxy) => Promise<T>,
+): Promise<T> {
   const data = await file.arrayBuffer();
   signal.throwIfAborted();
   const task = getDocument({ data, verbosity: 0 });
   const cancel = () => { task.destroy().catch(() => undefined); };
   signal.addEventListener('abort', cancel, { once: true });
   try {
-    return await extract(await task.promise, signal, progress);
+    return await run(await task.promise);
   } catch (error) {
     if (error instanceof Error && error.name === 'PasswordException') {
       throw new PdfError('Unlock this PDF before importing it.');
@@ -130,4 +138,29 @@ export async function readPdf(
     signal.removeEventListener('abort', cancel);
     if (!signal.aborted) await task.destroy();
   }
+}
+
+export async function renderPdfPage(
+  file: File,
+  pageNumber: number,
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+): Promise<void> {
+  return withLocalPdf(file, signal, async (doc) => {
+    const page = await doc.getPage(pageNumber);
+    signal.throwIfAborted();
+    const view = page.getViewport({ scale: 1 });
+    const scale = Math.min(1600 / view.width, 2400 / view.height);
+    const viewport = page.getViewport({ scale });
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const render = page.render({ canvas, viewport });
+    const stop = () => render.cancel();
+    signal.addEventListener('abort', stop, { once: true });
+    try {
+      await render.promise;
+    } finally {
+      signal.removeEventListener('abort', stop);
+    }
+  });
 }

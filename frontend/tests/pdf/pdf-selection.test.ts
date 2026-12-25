@@ -112,3 +112,15 @@ describe('chapter openings confirmed by running heads', () => {
     expect(selectPdf(book, '6').text).toContain('familiar passage');
   });
 });
+
+it('places gaps before, within and after the requested text without splitting continuous prose', () => {
+  const pages = [[], [line(2, 'A long')], [line(3, 'sentence.')], [], [], [line(6, 'End.')], []];
+  const book = buildSections(pages, [], pages);
+  expect(selectPdf(book, '6-7, 1-4')).toMatchObject({
+    missing: [1, 4, 7], pageCount: 3, text: 'A long sentence.\n\nEnd.',
+    parts: [
+      { pages: [1] }, { pages: [2, 3], text: 'A long sentence.' },
+      { pages: [4] }, { pages: [6], text: 'End.' }, { pages: [7] },
+    ],
+  });
+});

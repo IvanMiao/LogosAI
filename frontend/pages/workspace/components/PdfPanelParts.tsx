@@ -1,3 +1,4 @@
+import { PdfPreviewParts } from './PdfSkippedPages';
 import { useMemo, type ReactElement } from 'react';
 import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -88,7 +89,6 @@ export function PdfFileDetails({ book, file }: { book: PdfBook; file: File }): R
     <details className="mt-1 font-sans text-xs text-muted-foreground sm:text-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
         <span>{book.pageCount} pages</span>
-        {missing.size > 0 ? <span>· {missing.size} skipped</span> : null}
         <span className="inline-flex items-center gap-1 text-foreground underline underline-offset-2">
           <Info className="h-3.5 w-3.5" aria-hidden="true" />
           File details
@@ -214,9 +214,11 @@ function PdfPreviewNotice({ result, onSuggest }: PdfPreviewNoticeProps): ReactEl
 }
 
 export function PdfPreviewPane({
+  file,
   result,
   onSuggest,
 }: {
+  file: File;
   result: PdfPreviewResult | null;
   onSuggest: (pages: string) => void;
 }): ReactElement {
@@ -229,25 +231,22 @@ export function PdfPreviewPane({
         <h2 className="text-xs font-black uppercase tracking-[0.08em]">Preview</h2>
         {result && result.error === undefined ? (
           <p role="status" className="text-xs tabular-nums text-muted-foreground">
-            pp. {result.pages} · {result.text.length.toLocaleString()} chars · {result.count} paragraphs
+            {result.skipped ? `${result.pageCount} of ${result.pageCount + result.missing.length} pages` : `pp. ${result.pages}`} · {result.text.length.toLocaleString()} chars · {result.count} paragraphs
           </p>
         ) : null}
       </header>
       {result ? (
         <>
           <PdfPreviewNotice result={result} onSuggest={onSuggest} />
-          {result.error === undefined && result.skipped ? (
-            <p className="mx-4 mt-2 font-sans text-xs text-muted-foreground">
-              Skipped pages without reliable text: {result.skipped}
-            </p>
-          ) : null}
           {result.text ? (
             <div
               key={result.pages}
               className="custom-scrollbar min-h-32 flex-1 overflow-y-auto px-5 py-4 font-serif text-base leading-relaxed whitespace-pre-wrap break-words"
               tabIndex={0}
             >
-              <div className="max-w-[68ch]">{result.text}</div>
+              <div className="max-w-[68ch]">
+                {result.parts.length ? <PdfPreviewParts file={file} parts={result.parts} /> : result.text}
+              </div>
             </div>
           ) : null}
         </>
