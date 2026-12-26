@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-import { inspect, verifyReadiness } from './check-health.mjs';
+import { inspect as inspectResponse, verifyReadiness } from './check-health.mjs';
 
-const site = new URL('https://logosai.ymiao.dev/');
+const site = new URL('https://app.example.com/');
+const inspect = (url, response, release) => inspectResponse(url, response, release, site.origin);
 const worker = new URL('/api/health', site);
 const other = new URL('https://other.invalid/health');
 
@@ -40,7 +40,7 @@ test('readiness must verify the requested release even when public probes are ch
   await assert.rejects(inspect(site, html, 'new'), /Stale HTML/);
 });
 
-const credentials = { PROBE_TOKEN: 'test-token', GITHUB_SHA: 'new' };
+const credentials = { PRODUCTION_ORIGIN: site.origin, PROBE_TOKEN: 'test-token', GITHUB_SHA: 'new' };
 
 test('readiness reaches the deployed service even when both public checks are challenged', async t => {
   const challenge = () => new Response(null, { status: 403, headers: { 'cf-mitigated': 'challenge' } });
@@ -51,11 +51,10 @@ test('readiness reaches the deployed service even when both public checks are ch
 
   const dispose = t.mock.fn();
   const connect = async ({ configPath }) => {
-    const config = JSON.parse(readFileSync(configPath, 'utf8'));
-    assert.deepEqual(config.services, [{ binding: 'PRODUCTION', service: 'logosai-cloud', remote: true }]);
+    assert.ok(configPath.endsWith('readiness.production.json'));
     const production = {
       async fetch(address, options) {
-        assert.equal(address, 'https://logosai.ymiao.dev/api/ready');
+        assert.equal(address, 'https://app.example.com/api/ready');
         assert.equal(options.headers.Authorization, 'Bearer test-token');
         assert.equal(options.redirect, 'manual');
         return Response.json({ status: 'ok', release: 'new' });

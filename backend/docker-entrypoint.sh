@@ -2,7 +2,7 @@
 
 set -eu
 
-npx wrangler d1 migrations apply logosai-users \
+npx wrangler d1 migrations apply LOGOSAI_DB \
   --local \
   --persist-to /data
 

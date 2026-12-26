@@ -9,7 +9,7 @@ describe('local test account seeding guard', () => {
   it('allows only loopback application origins', () => {
     expect(assertLoopbackBaseUrl('http://localhost:5173')).toBe('http://localhost:5173');
     expect(assertLoopbackBaseUrl('http://127.0.0.1:8787')).toBe('http://127.0.0.1:8787');
-    expect(() => assertLoopbackBaseUrl('https://logosai-cloud.ymiao.workers.dev'))
+    expect(() => assertLoopbackBaseUrl('https://example.test'))
       .toThrow(/Refusing to seed a non-local origin/);
   });
 
@@ -19,7 +19,7 @@ describe('local test account seeding guard', () => {
       'Content-Type': 'application/json',
       Origin: 'http://localhost:5173',
     });
-    expect(() => createAuthRequestHeaders('https://logosai-cloud.ymiao.workers.dev'))
+    expect(() => createAuthRequestHeaders('https://example.test'))
       .toThrow(/Refusing to seed a non-local origin/);
   });
 

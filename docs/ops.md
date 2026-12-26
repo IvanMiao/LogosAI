@@ -1,8 +1,7 @@
 # LogosAI Operations
 
-The Cloudflare Worker (`backend/`) is the canonical origin (`https://logosai.ymiao.dev`),
-serving the React SPA via Worker Assets, owning Better Auth + D1, and streaming
-Gemini responses directly. Use Node 22.13+ (22.x) or 24+ for local development.
+The Worker serves the SPA and API from one origin. Use Node 22.13+ (22.x)
+or 24+ for local development.
 
 ## Local Worker Setup
 
@@ -29,147 +28,83 @@ Save a Gemini key in Settings. The app ignores root `.env` keys.
 Leave Google/GitHub OAuth vars empty locally; `/api/public/auth-config` hides
 unconfigured providers automatically.
 
-## Public contact
+### Existing local data
 
-The public terms and privacy pages link to the feedback form by default.
-Confirm it accepts privacy requests and a return address before launch.
-To publish an email instead, verify that the alias receives mail, set the GitHub
-Actions variable `VITE_CONTACT_EMAIL` to the public alias (for example
-`contact@logosai.ymiao.dev`), then rebuild and deploy the frontend.
-Keep the private forwarding destination out of all Vite variables.
-
-## Production Resources
-
-- Worker: `logosai-cloud` (`workers_dev: false` in `backend/wrangler.jsonc`)
-- Canonical URL: `https://logosai.ymiao.dev`
-- D1 database: `logosai-users` (`b5d33fc3-5c6c-4646-a27f-5fe826eab5fd`, jurisdiction EU / EEUR)
-
-## Deploy
-
-Open PRs against `main`. Prefer `gh pr merge <number> --rebase` and use
-`--squash` for fragmented commits. PRs and pushes to `main` run CI only;
-both `frontend` and `backend` checks must pass.
-
-### Production releases
-
-After main CI passes, verify any D1 migrations as described below. An admin
-pushes a fresh stable version tag at the tested main tip. Replace the example
-version with the next release number.
+Wrangler keys local D1 storage by database ID. If you have data from before
+the switch to a local ID, stop local processes, back up `backend/.env` and
+`backend/.wrangler` together, and export **before** switching checkouts.
+Run these commands from `backend/` with the old configuration.
 
 ```bash
-git fetch origin main --tags
-version=v0.3.3
-git tag -a "$version" origin/main -m "Release $version"
-git push origin "refs/tags/$version"
+umask 077
+npx wrangler d1 export LOGOSAI_DB --local --output=.wrangler/transfer.sql
 ```
 
-Creating the remote `vX.Y.Z` tag starts full CI and deploys Worker and assets
-together once checks and migration approval pass. After verification, publish
-notes with `gh release create "$version" --verify-tag --generate-notes`.
-
-If public probes are challenged by Cloudflare, confirm externally. If the
-post-deploy readiness probe (`.github/scripts/check-health.mjs`) fails on
-binding connection, 404, or 503, inspect Wrangler auth/service binding, release
-token, assets, or D1 health, fix the cause, and re-run the deploy job (deploy
-does not auto-rollback).
-
-Allow only tags matching `v*.*.*` in the production environment. Restrict
-creation of these tags to repository admins and block updates and deletion.
-Keep production credentials in this environment. Store `CLOUDFLARE_ACCOUNT_ID`
-and `CLOUDFLARE_API_TOKEN` (omit D1 Write) there.
-
-CI never applies remote migrations. A changed migration tree blocks
-deployment across subsequent versions. Review the SQL and recovery plan,
-verify local migration tests, and use a clean checkout of the exact latest
-main SHA. Apply backward-compatible migrations manually with local admin
-credentials. Verify the schema and pending list before recording approval.
+With the new checkout, restore the same encryption key and import into a
+**fresh** local database before running setup. Never import over an existing
+database. Keep the export private and verify your sessions before discarding it.
 
 ```bash
-(cd backend && npm run db:migrate:remote)
-(cd backend && npx wrangler d1 migrations list logosai-users --remote)
-# Only after verification
-gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:backend/migrations)"
+npx wrangler d1 execute LOGOSAI_DB --local --file=.wrangler/transfer.sql
 ```
 
-Retry a failed tag run only while its SHA is still the main tip. Otherwise,
-release a new version. To roll back, revert the faulty code via a PR to
-`main` and push a new version tag. Preserve applied migrations and repair
-schema issues with a reviewed forward migration.
+Docker uses a separate volume. Back it up separately before upgrading.
+Keep its original keys and use the same local export/import process inside
+the respective containers with the volume mounted at the Wrangler state path.
 
-### Worker AI release checks
+## Deployment configuration
 
-- Run `npm run check:backend` from the root. The workerd test uses disposable D1,
-  a fake user key and an intercepted provider. It does not evaluate model quality.
-- Before release, test the candidate with a valid test-account key and synthetic
-  text. Verify selection Explain, Translate and Vocabulary, plus a two-paragraph
-  Close Reading. Check thought separation, chunks before completion, matching
-  IDs, aligned blocks, cancellation, quota errors and retry. Exercise a long
-  thinking run on the intended Workers plan. Compare first-token time, CPU,
-  stream completion and reading quality with the previous release.
-- Verify model access for both new and existing Google projects. Google documents
-  [redirected model IDs and access limits on Flash Lite](https://ai.google.dev/gemini-api/docs/deprecations).
-  Check the detector as well as the model selected in Settings.
-- If streams regress, revert the failing change via a PR to `main` to restore the last
-  verified Worker implementation that calls Gemini directly. Push a new
-  version tag and repeat the stream checks. Preserve applied
-  D1 migrations, stored model IDs and the existing encryption key.
+`backend/wrangler.jsonc` contains local defaults. Keep it valid JSON for the
+configuration generator. In the GitHub `production` environment, set these
+individual secrets for the deploy job.
 
-## Secrets
+| Secret | Value |
+| --- | --- |
+| `PRODUCTION_ORIGIN` | HTTPS origin such as `https://app.example.com` without a trailing slash |
+| `WORKER_NAME` | Worker service name |
+| `D1_DATABASE_NAME` | Existing database name |
+| `D1_DATABASE_ID` | Matching database UUID |
+| `CLOUDFLARE_ACCOUNT_ID` | Deployment account |
+| `CLOUDFLARE_API_TOKEN` | Deployment token without D1 write access |
 
-Set Worker secrets through Wrangler (never commit values to `wrangler.jsonc`):
+For manual administration, supply the first four values in a trusted shell
+and run `npm run config:production -w backend` from the root. This generates
+two ignored files under `backend/`. Regenerate after changing targets.
+Use `--config wrangler.production.json` for production Wrangler commands
+run from `backend/`. Verify the account and target before making changes.
+Do not place deployment settings in Vite variables or publish generated files.
 
-```bash
-openssl rand -base64 48 | npx wrangler secret put BETTER_AUTH_SECRET
-openssl rand -base64 32 | npx wrangler secret put CREDENTIALS_ENCRYPTION_KEY
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put GOOGLE_CLIENT_SECRET
-npx wrangler secret put GITHUB_CLIENT_ID
-npx wrangler secret put GITHUB_CLIENT_SECRET
-```
+## Worker secrets and OAuth
 
-Optional Sentry monitoring secrets: `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (default
-`production`), `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (`0`–`1`, default `0.1`
-prod / `1.0` dev). PII, bodies, cookies, query strings, and breadcrumbs stay scrubbed.
+Use Wrangler secret storage for `BETTER_AUTH_SECRET` and
+`CREDENTIALS_ENCRYPTION_KEY`. Generate keys only when provisioning a new
+installation. Preserve the existing encryption key for stored credentials.
 
-## OAuth Callbacks
+For each enabled OAuth provider, set the corresponding `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` secrets.
+Register the configured origin plus `/api/auth/callback/google` or
+`/api/auth/callback/github` with that provider.
 
-Use `https://logosai.ymiao.dev` as homepage URL and these exact callback URLs:
-- Google: `https://logosai.ymiao.dev/api/auth/callback/google`
-- GitHub: `https://logosai.ymiao.dev/api/auth/callback/github`
+Optional monitoring settings include `SENTRY_DSN`, `SENTRY_ENVIRONMENT`,
+`SENTRY_RELEASE` and `SENTRY_TRACES_SAMPLE_RATE`. The client bundle exposes
+its `VITE_*` values. Use only a verified public alias for `VITE_CONTACT_EMAIL`
+or leave it unset to use the feedback form.
 
-## D1 Migration Verification
+## Migrations and releases
 
-Run `npm run check:db` from the root (see `backend/scripts/check-d1-migrations.mjs`).
-Local checks do not replace a staging/remote check before production.
+Run `npm run check` and `npm run check:db` from the root. CI only tests
+disposable databases. For a changed migration tree, review the SQL, backup
+and recovery plan at the tested main tip. An administrator applies compatible
+migrations manually with `npm run db:migrate:remote -w backend` using the
+target settings above. Verify the resulting schema and pending list before
+setting the production variable `D1_MIGRATIONS_TREE` to the output of
+`git rev-parse HEAD:backend/migrations`.
 
-### One-time baseline reset (`0001_better_auth.sql` + `0002_app_schema.sql`)
-
-When upgrading an existing pre-launch database from the legacy `0001_auth_and_reading.sql`
-through `0007_model_registry.sql` history to the clean baseline, clear the old tables and
-`d1_migrations` history before applying the new baseline:
-
-```bash
-# Local development: wipe local Miniflare state and reapply migrations
-rm -rf backend/.wrangler/state/v3/d1
-(cd backend && npm run db:migrate:local)
-
-# Remote production (pre-launch reset only — drops all existing rows)
-(cd backend && npx wrangler d1 execute logosai-users --remote --command "
-  PRAGMA foreign_keys = OFF;
-  DROP TABLE IF EXISTS reading_artifact;
-  DROP TABLE IF EXISTS reading_anchor;
-  DROP TABLE IF EXISTS reading_session;
-  DROP TABLE IF EXISTS workspace_preferences;
-  DROP TABLE IF EXISTS user_provider_credential;
-  DROP TABLE IF EXISTS user_settings;
-  DROP TABLE IF EXISTS verification;
-  DROP TABLE IF EXISTS account;
-  DROP TABLE IF EXISTS \"session\";
-  DROP TABLE IF EXISTS \"user\";
-  DROP TABLE IF EXISTS d1_migrations;
-  PRAGMA foreign_keys = ON;
-")
-(cd backend && npm run db:migrate:remote)
-(cd backend && npx wrangler d1 migrations list logosai-users --remote)
-gh variable set D1_MIGRATIONS_TREE -e production -b "$(git rev-parse HEAD:backend/migrations)"
-```
+Restrict production deployments to protected release tags. Push a fresh
+`vX.Y.Z` tag at the tested `main` tip after checks and migration approval.
+CI verifies the tag, builds and deploys Worker and assets together, then
+checks the public endpoints and the deployed release via a service binding.
+A challenged public endpoint requires external verification. Readiness is
+mandatory. A failed post-deploy check does not roll back automatically.
+For rollback, revert through a PR and release a new version. Preserve applied
+migrations and repair schema issues with forward migrations.

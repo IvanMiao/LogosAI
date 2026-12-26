@@ -2,46 +2,48 @@ import { appendFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getPlatformProxy } from 'wrangler';
+import { productionOrigin } from './production-config.mjs';
 
-const origin = 'https://logosai.ymiao.dev';
-const ready = new URL('/api/ready', origin);
+class ProbeError extends Error {}
 
-export async function inspect(url, response, release) {
+export async function inspect(url, response, release, origin) {
   const { status, headers } = response;
-  if (status === 403 && url.hostname === 'logosai.ymiao.dev'
+  if (status === 403 && url.origin === origin
       && headers.get('cf-mitigated')?.toLowerCase() === 'challenge') {
-    if (url.pathname === '/api/ready') throw new Error('Readiness blocked by Cloudflare challenge');
+    if (url.pathname === '/api/ready') throw new ProbeError('Readiness blocked by Cloudflare challenge');
     return 'unverified';
   }
-  if (status !== 200) throw new Error(`HTTP ${status}`);
+  if (status !== 200) throw new ProbeError(`HTTP ${status}`);
 
   const type = headers.get('content-type')?.split(';')[0];
   if (url.pathname === '/') {
     const html = await response.text();
     if (type !== 'text/html' || !html.includes('id="root"')) {
-      throw new Error('Missing application HTML');
+      throw new ProbeError('Missing application HTML');
     }
-    if (release && !html.includes(`name="release" content="${release}"`)) throw new Error('Stale HTML');
+    if (release && !html.includes(`name="release" content="${release}"`)) throw new ProbeError('Stale HTML');
   } else {
     const body = type === 'application/json' && await response.json();
-    if (body?.status !== 'ok') throw new Error('Invalid health response');
+    if (body?.status !== 'ok') throw new ProbeError('Invalid health response');
     if (url.pathname === '/api/ready' && (!release || body.release !== release)) {
-      throw new Error('Unexpected Worker release');
+      throw new ProbeError('Unexpected Worker release');
     }
   }
   return 'healthy';
 }
 
-async function publicProbe(url) {
+async function publicProbe(url, origin) {
   const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
-  return inspect(url, response, process.env.GITHUB_SHA);
+  return inspect(url, response, process.env.GITHUB_SHA, origin);
 }
 
 // Keep the mandatory probe independent of browser challenges on the public hostname.
-export async function verifyReadiness({ PROBE_TOKEN, GITHUB_SHA }, connect = getPlatformProxy) {
-  if (!PROBE_TOKEN || !GITHUB_SHA) throw new Error('Missing probe token or release SHA');
+export async function verifyReadiness({ PROBE_TOKEN, GITHUB_SHA, PRODUCTION_ORIGIN }, connect = getPlatformProxy) {
+  if (!PROBE_TOKEN || !GITHUB_SHA) throw new ProbeError('Missing probe token or release SHA');
+  const origin = productionOrigin(PRODUCTION_ORIGIN);
+  const ready = new URL('/api/ready', origin);
   const proxy = await connect({
-    configPath: fileURLToPath(new URL('./readiness.json', import.meta.url)),
+    configPath: fileURLToPath(new URL('../../backend/readiness.production.json', import.meta.url)),
     envFiles: [],
     persist: false,
   });
@@ -51,7 +53,7 @@ export async function verifyReadiness({ PROBE_TOKEN, GITHUB_SHA }, connect = get
       redirect: 'manual',
       signal: AbortSignal.timeout(30000),
     });
-    return await inspect(ready, response, GITHUB_SHA);
+    return await inspect(ready, response, GITHUB_SHA, origin);
   } finally {
     await proxy.dispose();
   }
@@ -77,7 +79,7 @@ async function check(address, probe) {
     }
   } catch (error) {
     result = 'failed';
-    console.error(`::error::${address} failed (${error instanceof SyntaxError ? "invalid JSON" : error.message})`);
+    console.error(`::error::${address} failed (${error instanceof ProbeError ? error.message : 'probe error'})`);
     process.exitCode = 1;
   }
   const line = `- ${address} — ${result}\n`;
@@ -86,9 +88,10 @@ async function check(address, probe) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const publicUrls = [new URL('/', origin), new URL('/api/health', origin)];
+  const origin = productionOrigin(process.env.PRODUCTION_ORIGIN);
   await Promise.all([
-    ...publicUrls.map(url => check(url.href, () => publicProbe(url))),
+    check('Homepage', () => publicProbe(new URL('/', origin), origin)),
+    check('Public health', () => publicProbe(new URL('/api/health', origin), origin)),
     check('Worker service binding /api/ready', () => verifyReadiness(process.env)),
   ]);
 }
