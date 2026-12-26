@@ -1,5 +1,6 @@
-import { useMemo, type ReactElement } from 'react';
-import { Info } from 'lucide-react';
+import { OriginalPage, PdfPreviewParts } from './PdfSkippedPages';
+import { useMemo, useState, type ReactElement } from 'react';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/class-name';
 import type { PdfReadProgress } from '@/features/pdf/pdf-reader';
@@ -88,7 +89,6 @@ export function PdfFileDetails({ book, file }: { book: PdfBook; file: File }): R
     <details className="mt-1 font-sans text-xs text-muted-foreground sm:text-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
         <span>{book.pageCount} pages</span>
-        {missing.size > 0 ? <span>· {missing.size} skipped</span> : null}
         <span className="inline-flex items-center gap-1 text-foreground underline underline-offset-2">
           <Info className="h-3.5 w-3.5" aria-hidden="true" />
           File details
@@ -105,78 +105,6 @@ export function PdfFileDetails({ book, file }: { book: PdfBook; file: File }): R
         ) : null}
       </div>
     </details>
-  );
-}
-
-interface PdfChapterListProps {
-  book: PdfBook;
-  selected: Set<number>;
-  onChange: (selection: Set<number>) => void;
-}
-
-export function PdfChapterList({
-  book,
-  selected,
-  onChange,
-}: PdfChapterListProps): ReactElement {
-  const toggle = (start: number) => {
-    const next = new Set(selected);
-    if (next.has(start)) next.delete(start);
-    else next.add(start);
-    onChange(next);
-  };
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between border-b border-border/25 px-3 py-1.5 font-mono text-[11px] font-bold text-muted-foreground tabular-nums">
-        <span>
-          {selected.size > 0
-            ? `${selected.size} selected`
-            : `${book.sections.length} ${book.inferred ? 'detected sections' : 'sections'}`}
-        </span>
-        {selected.size > 0 ? (
-          <button
-            type="button"
-            className="cursor-pointer text-foreground underline underline-offset-2"
-            onClick={() => onChange(new Set())}
-          >
-            Clear
-          </button>
-        ) : null}
-      </div>
-      <fieldset className="custom-scrollbar min-w-0 max-h-[34vh] overflow-y-auto md:max-h-[min(46vh,26rem)]">
-        <legend className="sr-only">Select chapters</legend>
-        {book.sections.map((section) => {
-          const isChecked = selected.has(section.start);
-          return (
-            <label
-              key={section.start}
-              className={cn(
-                'flex cursor-pointer items-baseline gap-2.5 border-b border-border/15 py-2.5 pe-3 font-sans text-sm last:border-0',
-                isChecked ? 'bg-info-subtle font-semibold text-foreground' : 'hover:bg-muted/50',
-              )}
-              style={{ paddingInlineStart: 12 + Math.min(section.level, 4) * 14 }}
-            >
-              <input
-                type="checkbox"
-                className="size-4 shrink-0 self-center accent-foreground"
-                checked={isChecked}
-                onChange={() => toggle(section.start)}
-              />
-              <span className="min-w-0 flex-1 break-words">
-                {section.title}
-                {section.inferred && !book.inferred ? (
-                  <small className="ms-1.5 text-muted-foreground">Detected</small>
-                ) : null}
-              </span>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                {section.page === section.lastPage ? section.page : `${section.page}–${section.lastPage}`}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-    </div>
   );
 }
 
@@ -213,41 +141,92 @@ function PdfPreviewNotice({ result, onSuggest }: PdfPreviewNoticeProps): ReactEl
   );
 }
 
+function PreviewToggle({ original, onChange }: { original: boolean; onChange: (value: boolean) => void }): ReactElement {
+  return (
+    <div role="group" aria-label="Preview mode" className="flex border-2 border-border bg-input text-xs font-bold">
+      {['Text', 'Original PDF'].map((label) => (
+        <button key={label} type="button" aria-pressed={original === (label === 'Original PDF')}
+          onClick={() => onChange((label === 'Original PDF'))}
+          className={cn('h-9 cursor-pointer border-e-2 border-border px-3 last:border-e-0',
+            original === (label === 'Original PDF') ? 'bg-secondary text-secondary-foreground' : 'hover:bg-accent hover:text-accent-foreground')}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PageNavigation({ pages, index, change }: {
+  pages: number[];
+  index: number;
+  change: (page: number) => void;
+}): ReactElement {
+  return (
+    <div className="flex items-center gap-1 text-xs tabular-nums">
+      <Button type="button" variant="ghost" size="sm" aria-label="Previous PDF page" disabled={index === 0}
+        onClick={() => change(pages[index - 1])}><ChevronLeft size={17} /></Button>
+      <span role="status">PDF p. {pages[index]}</span>
+      <Button type="button" variant="ghost" size="sm" aria-label="Next PDF page" disabled={index === pages.length - 1}
+        onClick={() => change(pages[index + 1])}><ChevronRight size={17} /></Button>
+    </div>
+  );
+}
+
+function PreviewHeader({ result, original, onChange, children }: {
+  result: PdfPreviewResult | null;
+  original: boolean;
+  onChange: (value: boolean) => void;
+  children: ReactElement;
+}): ReactElement {
+  return (
+    <header className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-surface-chrome px-4 py-3 font-mono text-surface-chrome-foreground">
+      {result?.text ? <PreviewToggle original={original} onChange={onChange} /> :
+        <h2 className="text-xs font-black uppercase tracking-[0.08em]">Preview</h2>}
+      {original && children}
+      {!original && result?.text && (
+        <p role="status" className="text-xs tabular-nums text-muted-foreground">
+          {result.skipped ? `${result.pageCount} of ${result.pageCount + result.missing.length} pages` : `pp. ${result.pages}`} · {result.text.length.toLocaleString()} chars · {result.count} paragraphs
+        </p>
+      )}
+    </header>
+  );
+}
+
 export function PdfPreviewPane({
+  file,
   result,
   onSuggest,
 }: {
+  file: File;
   result: PdfPreviewResult | null;
   onSuggest: (pages: string) => void;
 }): ReactElement {
+  const [original, setOriginal] = useState(false);
+  const [page, setPage] = useState(1);
+  const pages = result?.text ? result.pageNumbers : [];
+  const index = Math.max(0, pages.indexOf(page));
+  const showOriginal = original && pages.length > 0;
   return (
     <section
       aria-label="Text preview"
       className="flex min-w-0 flex-col bg-paper text-paper-foreground md:h-[clamp(24rem,48vh+5rem,34rem)] max-md:max-h-[max(60vh,22rem)]"
     >
-      <header className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-border bg-surface-chrome px-4 py-1.5 font-mono text-surface-chrome-foreground">
-        <h2 className="text-xs font-black uppercase tracking-[0.08em]">Preview</h2>
-        {result && result.error === undefined ? (
-          <p role="status" className="text-xs tabular-nums text-muted-foreground">
-            pp. {result.pages} · {result.text.length.toLocaleString()} chars · {result.count} paragraphs
-          </p>
-        ) : null}
-      </header>
+      <PreviewHeader result={result} original={showOriginal} onChange={setOriginal}>
+        <PageNavigation pages={pages} index={index} change={setPage} />
+      </PreviewHeader>
+      {showOriginal && <OriginalPage file={file} page={pages[index]} key={pages[index]} />}
       {result ? (
         <>
           <PdfPreviewNotice result={result} onSuggest={onSuggest} />
-          {result.error === undefined && result.skipped ? (
-            <p className="mx-4 mt-2 font-sans text-xs text-muted-foreground">
-              Skipped pages without reliable text: {result.skipped}
-            </p>
-          ) : null}
           {result.text ? (
-            <div
+            <div hidden={showOriginal}
               key={result.pages}
               className="custom-scrollbar min-h-32 flex-1 overflow-y-auto px-5 py-4 font-serif text-base leading-relaxed whitespace-pre-wrap break-words"
               tabIndex={0}
             >
-              <div className="max-w-[68ch]">{result.text}</div>
+              <div className="max-w-[68ch]">
+                {result.parts.length ? <PdfPreviewParts file={file} parts={result.parts} /> : result.text}
+              </div>
             </div>
           ) : null}
         </>

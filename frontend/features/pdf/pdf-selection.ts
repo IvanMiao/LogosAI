@@ -72,9 +72,37 @@ function suggestPages(book: PdfBook, lines: Line[], headings: Set<Line>): string
   return suggestion;
 }
 
+export interface PreviewPart {
+  pages: number[];
+  text?: string;
+}
+
+// Split at gaps only. Paragraphs can still wrap across consecutive pages.
+function previewParts(lines: Line[], headings: Set<Line>, missing: number[]): PreviewPart[] {
+  const parts: PreviewPart[] = [];
+  let start = 0;
+  function flush(end: number) {
+    if (end === start) return;
+    const group = lines.slice(start, end);
+    const pages = [...new Set(group.map((line) => line.page))];
+    parts.push({ pages, text: paragraphs(group, headings).join('\n\n') });
+    start = end;
+  }
+  let index = 0;
+  for (const page of missing) {
+    while (index < lines.length && lines[index].page < page) index++;
+    flush(index);
+    const previous = parts[parts.length - 1];
+    if (previous && !previous.text) previous.pages.push(page);
+    else parts.push({ pages: [page] });
+  }
+  flush(lines.length);
+  return parts;
+}
+
 export type PdfPreviewResult =
-  | { error: string; suggestion?: string; text?: never; pages?: never }
-  | { error?: never; suggestion: string; text: string; pages: string; skipped: string; count: number };
+  | { error: string; missing?: number[]; suggestion?: string; text?: never; pages?: never }
+  | { error?: never; suggestion: string; text: string; pages: string; skipped: string; count: number; missing: number[]; pageCount: number; pageNumbers: number[]; parts: PreviewPart[] };
 
 export function selectPdf(book: PdfBook, scope: string | Set<number>): PdfPreviewResult {
   const requested = typeof scope === 'string' ? parsePages(scope, book.pageCount) : undefined;
@@ -102,10 +130,11 @@ function selectedPages(book: PdfBook, scope: Set<number>): Set<number> {
 
 function previewLines(book: PdfBook, lines: Line[], requested?: Set<number>): PdfPreviewResult {
   const pages = new Set(lines.map((line) => line.page));
-  if (!pages.size) return { error: 'No reliable text on these pages. OCR is not supported yet.' };
+  const missing = [...(requested ?? [])].filter((page) => !pages.has(page)).sort((a, b) => a - b);
+  if (!pages.size) return { missing, error: 'No reliable text on these pages. OCR is not supported yet.' };
   const headings = new Set(book.sections.map((section) => book.lines[section.start]));
   const tooLarge = (): PdfPreviewResult => ({
-    error: 'Over 50,000 characters. Select fewer pages or chapters.',
+    missing, error: 'Over 50,000 characters. Select fewer pages or chapters.',
     suggestion: suggestPages(book, lines, headings),
   });
   // Each line break can remove at most one discretionary hyphen.
@@ -115,8 +144,10 @@ function previewLines(book: PdfBook, lines: Line[], requested?: Set<number>): Pd
   const blocks = paragraphs(lines, headings);
   const text = blocks.join('\n\n');
   if (text.length > 50_000) return tooLarge();
-  const missing = new Set(requested ?? []);
-  for (const page of pages) missing.delete(page);
+  const parts = missing.length ? previewParts(lines, headings, missing) : [];
   const suggestion = exceedsCloseLimit(text, blocks.length) ? suggestPages(book, lines, headings) : '';
-  return { suggestion, text, count: blocks.length, pages: pageLabel(pages), skipped: pageLabel(missing) };
+  return {
+    suggestion, text, count: blocks.length, pages: pageLabel(pages), pageCount: pages.size, pageNumbers: [...pages],
+    skipped: pageLabel(new Set(missing)), missing, parts,
+  };
 }

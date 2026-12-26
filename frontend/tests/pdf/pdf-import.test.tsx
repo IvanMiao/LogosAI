@@ -5,9 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkspacePage } from '@/pages/workspace';
 import { buildSections } from '@/features/pdf/pdf-sections';
-import { readPdf, PdfError } from '@/features/pdf/pdf-reader';
+import { readPdf, renderPdfPage, PdfError } from '@/features/pdf/pdf-reader';
 
-vi.mock('@/features/pdf/pdf-reader', () => ({ readPdf: vi.fn(), PdfError: class extends Error {} }));
+vi.mock('@/features/pdf/pdf-reader', () => ({ readPdf: vi.fn(), renderPdfPage: vi.fn(), PdfError: class extends Error {} }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -41,13 +41,13 @@ it('auto-selects a short PDF for immediate preview and lets the reader narrow by
   mockBook('Selected passage.');
   await user.upload(screen.getByLabelText('Open text file'), file);
   expect(await screen.findByText(/Private first page/)).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Import reading' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Import 2 pages' })).toBeEnabled();
 
   await user.click(screen.getByRole('button', { name: 'Chapters' }));
   await user.click(await screen.findByRole('checkbox', { name: /Second/ }));
   expect(screen.getByRole('region', { name: 'Text preview' })).toHaveTextContent('Selected passage.');
   expect(screen.queryByRole('region', { name: 'Reading surface' })).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Import reading' }));
+  await user.click(screen.getByRole('button', { name: 'Import 1 page' }));
   expect(await screen.findByRole('region', { name: 'Reading surface' })).toHaveTextContent('Selected passage.');
   expect(JSON.stringify(localStorage)).not.toContain('Private first page');
 });
@@ -67,7 +67,7 @@ it('surfaces the Close Reading limit upfront before and after importing an overs
   await user.click(await screen.findByRole('button', { name: 'Page range' }));
   await user.type(screen.getByLabelText(/PDF pages/), '2');
   expect(screen.getByText(/15,000 chars \/ 60 paragraphs/)).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Import reading' }));
+  await user.click(screen.getByRole('button', { name: 'Import 1 page' }));
   expect(await screen.findByText(/15,000 characters/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Start Close Reading' })).toBeNull();
 });
@@ -106,7 +106,7 @@ it('trims an oversized selection via the suggested range before committing', asy
   await user.click(screen.getByRole('button', { name: /Trim to pp\. 1/ }));
   expect(screen.getByLabelText(/PDF pages/)).toHaveValue('1');
   expect(screen.getByText('Private first page')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Import reading' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Import 1 page' })).toBeEnabled();
   expect(screen.queryByRole('region', { name: 'Reading surface' })).toBeNull();
 });
 
@@ -122,7 +122,85 @@ it('clears chapter selections and reveals file details on demand', async () => {
 
   expect(screen.queryByRole('searchbox')).toBeNull();
   await user.click(screen.getByRole('checkbox', { name: /Transcendental Aesthetic/ }));
-  expect(screen.getByText('1 selected')).toBeVisible();
+  expect(screen.getByText('1 of 14 sections selected')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Clear' }));
   expect(screen.getByRole('button', { name: 'Import reading' })).toBeDisabled();
+});
+
+function mockGaps() {
+  const pages = ['Opening.', '', '', 'Ending.'].map((text, i) => text ? [
+    { text, page: i + 1, x: 10, y: 80, size: 12, right: 90, edge: false, font: 'body' },
+  ] : []);
+  vi.mocked(readPdf).mockResolvedValueOnce(buildSections(pages, [], pages));
+}
+
+it('reviews skipped pages locally, keeps the range and imports only the readable text', async () => {
+  const user = userEvent.setup();
+  mockGaps();
+  await user.upload(screen.getByLabelText('Open text file'), file);
+  expect(await screen.findByText('Pages 2-3 will be skipped')).toBeVisible();
+  expect(screen.getByText(/2 of 4 pages/)).toBeVisible();
+  const gap = screen.getByRole('button', { name: 'Pages 2-3 skipped' });
+  await user.click(gap);
+  expect(await screen.findByLabelText('Original PDF page 2')).toBeVisible();
+  expect(vi.mocked(renderPdfPage).mock.lastCall?.slice(0, 2)).toEqual([file, 2]);
+  const signal = vi.mocked(renderPdfPage).mock.lastCall?.[3];
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(await screen.findByLabelText('Original PDF page 3')).toBeVisible();
+  expect(signal?.aborted).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Back to preview' }));
+  expect(screen.getByLabelText(/PDF pages/)).toHaveValue('1-4');
+  await user.click(screen.getByRole('button', { name: 'Import 2 pages' }));
+  const surface = await screen.findByRole('region', { name: 'Reading surface' });
+  expect(surface).toHaveTextContent('Ending.');
+  expect(surface).not.toHaveTextContent('skipped');
+});
+
+it('does not warn for excluded pages and allows inspection when none are readable', async () => {
+  const user = userEvent.setup();
+  mockGaps();
+  await user.upload(screen.getByLabelText('Open text file'), file);
+  const input = await screen.findByLabelText(/PDF pages/);
+  fireEvent.change(input, { target: { value: '1,4' } });
+  expect(screen.queryByText(/skipped/)).toBeNull();
+  fireEvent.change(input, { target: { value: '2' } });
+  expect(screen.getByRole('button', { name: 'Import reading' })).toBeDisabled();
+  vi.mocked(renderPdfPage).mockRejectedValueOnce(new Error('Cannot render'));
+  await user.click(screen.getByRole('button', { name: 'View PDF page 2' }));
+  expect(await screen.findByText(/Could not display this page/)).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(input).toHaveValue('2');
+});
+
+it('links parent and child scopes, retains folded selections and navigates only included originals', async () => {
+  const user = userEvent.setup();
+  const names = ['Valley', 'Bridge', 'Delta', 'Sea'];
+  const pages = names.map((text, i) => [
+    { text, page: i + 1, x: 10, y: 80, size: 12, right: 90, edge: false, font: 'body' },
+  ]);
+  const outline = names.map((title, i) => ({ title, page: i + 1, level: i === 1 || i === 2 ? 1 : 0 }));
+  vi.mocked(readPdf).mockResolvedValueOnce(buildSections(pages, outline, pages));
+  await user.upload(screen.getByLabelText('Open text file'), file);
+  await user.click(await screen.findByRole('button', { name: 'Chapters' }));
+  const parent = screen.getByRole('checkbox', { name: /Valley/ });
+  await user.click(parent);
+  expect(screen.getByPlaceholderText('Sample · Valley')).toBeVisible();
+  const child = screen.getByRole('checkbox', { name: /Bridge/ });
+  expect(child).toBeChecked();
+  await user.click(child);
+  expect(parent).toBePartiallyChecked();
+  expect(screen.getByPlaceholderText('Sample · pp. 1, 3')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Collapse Valley' }));
+  expect(screen.queryByRole('checkbox', { name: /Bridge/ })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Original PDF' }));
+  expect(await screen.findByLabelText('Original PDF page 1')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Next PDF page' }));
+  expect(await screen.findByLabelText('Original PDF page 3')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Text' }));
+  await user.click(screen.getByRole('button', { name: 'Expand Valley' }));
+  expect(screen.getByRole('checkbox', { name: /Delta/ })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: 'Import 2 pages' }));
+  const surface = await screen.findByRole('region', { name: 'Reading surface' });
+  expect(surface).toHaveTextContent('Valley');
+  expect(surface).not.toHaveTextContent('Bridge');
 });
