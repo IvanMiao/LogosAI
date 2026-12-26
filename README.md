@@ -10,6 +10,8 @@ outputs attached to the source context.
 
 ## Run locally
 
+If you already use local D1, review [existing local data](./docs/ops.md#existing-local-data) before upgrading.
+
 For daily development with hot reload, use Node 22.13+ (22.x) or 24+
 from the repository root.
 
@@ -28,12 +30,12 @@ during development and `npm run check` before delivery.
 
 For a Docker preview of the built SPA, run `make up` instead. Use `make logs`
 and `make down`. The [test account](./backend/fixtures/local-test-account.json)
-is seeded only in Docker. See [Operations](./docs/ops.md) for secrets and deployment.
+is seeded only in Docker. See [Operations](./docs/ops.md) for local data upgrades and deployment.
 
 ## Docs
 
 - [AGENTS.md](./AGENTS.md): engineering workflow and verification commands.
 - [Operations](./docs/ops.md): local Worker setup, secrets, OAuth callbacks, D1 migrations, and deployment.
-- [Roadmap](./docs/roadmap.md): current priorities, planned slices, and deferred scope.
+- [Roadmap](./docs/roadmap.md): product direction.
 - [ADRs](./docs/adr/): lasting architecture decisions.
 - UI: [theme tokens](./frontend/index.css) define paired surface/foreground colors (use `surface-chrome` for toolbars and sidebars, `paper` for reading, `card` for panels; `*-subtle` for status washes). See [Badge variants](./frontend/components/ui/badge-variants.ts) for status styles.
