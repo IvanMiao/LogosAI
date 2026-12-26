@@ -91,7 +91,7 @@ test('validateCiWorkflows blocks remote D1 migrations while allowing local check
     { path: '.github/workflows/ci.yml', content: 'run: npm run db:migrate:remote -w backend\n' },
   ]).length, 1);
   assert.equal(validateCiWorkflows([
-    { path: '.github/workflows/deploy.yml', content: 'run: npx wrangler d1 migrations apply example-database --remote\n' },
+    { path: '.github/workflows/deploy.yml', content: 'run: npx wrangler d1 migrations apply LOGOSAI_DB --remote\n' },
   ]).length, 1);
 });
 

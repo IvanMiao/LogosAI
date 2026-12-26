@@ -11,7 +11,7 @@ function resolveImport(file, specifier) {
 }
 
 const boundaries = [
-  [/^frontend\//, /^(backend|example-worker)(\/|$)/, 'Frontend and backend share contracts through @logosai/shared.'],
+  [/^frontend\//, /^backend(\/|$)/, 'Frontend and backend share contracts through @logosai/shared.'],
   [/^backend\//, /^frontend(\/|$)/, 'Backend modules cannot import frontend code.'],
   [/^frontend\/client-api\//, /^frontend\/(app|components|pages)(\/|$)/, 'Transport modules cannot import UI layers.'],
   [/^frontend\/features\//, /^frontend\/(app|pages)(\/|$)/, 'Features cannot depend on the app or pages.'],
