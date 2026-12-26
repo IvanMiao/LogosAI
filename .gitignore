@@ -19,3 +19,6 @@ skills-lock.json
 # Local working notes, QA logs, and historical documentation
 docs/local/
 docs/archive/
+
+backend/wrangler.production.json
+backend/readiness.production.json

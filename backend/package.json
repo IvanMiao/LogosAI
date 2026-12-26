@@ -1,19 +1,19 @@
 {
-  "name": "example-worker",
+  "name": "backend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "build:frontend": "npm --prefix ../frontend run build",
-    "deploy": "npm run build:frontend && wrangler deploy",
+    "config:production": "node ../.github/scripts/production-config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db:migrations": "node scripts/check-d1-migrations.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
     "seed:local-test-account": "node scripts/seed-local-test-account.mjs --base-url http://127.0.0.1:8787 --origin http://localhost:5173",
-    "db:migrate:local": "wrangler d1 migrations apply example-database --local",
-    "db:migrate:remote": "wrangler d1 migrations apply example-database --remote",
+    "db:migrate:local": "wrangler d1 migrations apply LOGOSAI_DB --local",
+    "db:migrate:remote": "npm run config:production && wrangler d1 migrations apply LOGOSAI_DB --remote --config wrangler.production.json",
     "cf:whoami": "wrangler whoami",
     "lint": "eslint ."
   },

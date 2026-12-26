@@ -10,3 +10,6 @@
 **/dist
 **/node_modules
 docs
+
+backend/wrangler.production.json
+backend/readiness.production.json

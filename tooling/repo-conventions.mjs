@@ -19,7 +19,6 @@ const ECOSYSTEM_NAMES = new Set([
   'components.json',
   'ci.yml',
   'action.yml',
-  'readiness.json',
 ]);
 
 const PASCAL_COMPONENT = /^[A-Z][A-Za-z0-9]*\.tsx$/;

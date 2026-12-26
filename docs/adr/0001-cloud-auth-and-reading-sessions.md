@@ -82,8 +82,7 @@ Positive:
 
 Costs and limits:
 
-- The configured browser origin is `https://app.example.com`; `workers.dev`
-  is disabled.
+- The Worker uses a configured custom origin with `workers.dev` disabled.
 - The initial aggregate sync used last-writer-wins writes without revision
   checks, allowing stale clients to overwrite work. PRs #49/#50 subsequently
   added conditional writes and conflict copies. The browser now merges independent

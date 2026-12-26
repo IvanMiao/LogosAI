@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "example-worker",
+  "name": "logosai-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat"],
@@ -15,8 +15,8 @@
     }
   },
   "vars": {
-    "BETTER_AUTH_URL": "https://app.example.com",
-    "TRUSTED_ORIGINS": "https://app.example.com"
+    "BETTER_AUTH_URL": "http://localhost:5173",
+    "TRUSTED_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173"
   },
   "assets": {
     "directory": "../frontend/dist",
@@ -27,7 +27,7 @@
   "d1_databases": [
     {
       "binding": "LOGOSAI_DB",
-      "database_name": "example-database",
+      "database_name": "logosai-local",
       "database_id": "00000000-0000-0000-0000-000000000001",
       "migrations_dir": "migrations"
     }
