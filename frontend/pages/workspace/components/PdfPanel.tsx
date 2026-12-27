@@ -1,3 +1,6 @@
+import { selectChapters, selectedChapterTitle } from '@/features/pdf/pdf-chapters';
+import { PdfChapterList } from './PdfChapterList';
+import { PdfSkipNotice } from './PdfSkippedPages';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +14,6 @@ import {
   type PdfImport,
 } from '@/features/pdf/pdf-selection';
 import {
-  PdfChapterList,
   PdfErrorBody,
   PdfFileDetails,
   PdfLoadingBody,
@@ -123,6 +125,16 @@ function PdfPageRangeInput({
   );
 }
 
+function importLabel(count?: number): string {
+  if (!count) return 'Import reading';
+  return `Import ${count} ${count === 1 ? 'page' : 'pages'}`;
+}
+
+function defaultTitle(name: string, pages?: string, chapter?: string): string {
+  if (chapter) return `${name} · ${chapter}`.slice(0, 80);
+  return pages ? `${name} · pp. ${pages}` : name;
+}
+
 function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & { book: PdfBook }): ReactElement {
   const autoWhole = useMemo(() => fitsWholeBookInCloseReading(book), [book]);
   const wholeFitsMax = useMemo(() => Boolean(selectPdf(book, fullPageRange(book.pageCount)).text), [book]);
@@ -134,12 +146,13 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
   const [pages, setPages] = useState(() => (autoWhole ? fullPageRange(book.pageCount) : ''));
 
   const result = useMemo(() => {
-    if (mode === 'Chapters') return selected.size ? selectPdf(book, selected) : null;
+    if (mode === 'Chapters') return selected.size ? selectChapters(book, selected) : null;
     return pages.trim() ? selectPdf(book, pages) : null;
   }, [book, mode, pages, selected]);
 
   const name = bookName(file).slice(0, 60);
-  const fallback = result?.pages ? `${name} · pp. ${result.pages}` : name;
+  const chapter = mode === 'Chapters' ? selectedChapterTitle(book.sections, selected) : undefined;
+  const fallback = defaultTitle(name, result?.pages, chapter);
 
   return (
     <>
@@ -160,8 +173,10 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
               onChange={setPages}
             />
           )}
+          <PdfSkipNotice file={file} result={result} />
         </div>
         <PdfPreviewPane
+          file={file}
           result={result}
           onSuggest={(range) => {
             setMode('Page range');
@@ -191,7 +206,7 @@ function PdfScope({ book, file, title, onTitleChange, onImport }: PanelProps & {
             if (result?.text) onImport({ title: fallback, pages: result.pages, text: result.text });
           }}
         >
-          Import reading
+          {importLabel(result?.text ? result.pageCount : undefined)}
         </Button>
       </footer>
     </>
