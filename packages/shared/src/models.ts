@@ -12,7 +12,7 @@ export const defaultModel: AnalysisModel = 'gemini-2.5-flash';
 export const detectionModel = 'gemini-2.5-flash-lite';
 
 export function readingDetectionModel(model: AnalysisModel) {
-  return model === 'gemini-4-neon' || model === 'gemini-4-hydrogen'
+  return model === 'gemini-4-carbon' || model === 'gemini-4-neon' || model === 'gemini-4-hydrogen'
     ? 'gemini-4-hydrogen' : detectionModel;
 }
 

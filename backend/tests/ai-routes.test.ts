@@ -291,7 +291,7 @@ it('routes stale Argon requests directly to Carbon', async () => {
 it.each([
   ['gemini-4-neon', 'gemini-4-hydrogen'],
   ['gemini-4-hydrogen', 'gemini-4-hydrogen'],
-  ['gemini-4-carbon', 'gemini-2.5-flash-lite'],
+  ['gemini-4-carbon', 'gemini-4-hydrogen'],
   ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
   ['gemini-2.5-pro', 'gemini-2.5-flash-lite'],
 ])('routes text and PDF detection separately from %s commentary', async (model, detector) => {
