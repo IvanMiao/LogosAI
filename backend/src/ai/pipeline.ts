@@ -7,14 +7,16 @@ import { markerProblem, normalizeMarkers, numberParagraphs, retryInstruction } f
 import { GenerationError, type GeminiClient, type Generation } from './gemini-client';
 import { CORRECTION_SYS_PROMPT, EXAM_SYS_PROMPT, interpretationPrompt } from './prompts';
 import { pdfExam, pdfProperties, preparePdf, sourceBlocks } from './pdf-preparation';
+import { pdfReading } from './pdf-repair';
 import type { Analysis } from './requests';
 
 type Emit = (event: AiEvent) => Promise<void>;
 const directives = z.object({ language: z.string(), genre: z.string(), correction_needed: z.boolean() });
 
-async function detect(client: GeminiClient, text: string, pdf: boolean) {
+async function detect(client: GeminiClient, text: string, pdf: boolean, selected: Analysis['model']) {
   const result = await client.generate({
-    model: detectionModel, system: pdf ? pdfExam : EXAM_SYS_PROMPT, text,
+    model: pdf && selected === 'gemini-4-neon' ? selected : detectionModel,
+    system: pdf ? pdfExam : EXAM_SYS_PROMPT, text,
     config: {
       temperature: 0,
       responseMimeType: 'application/json',
@@ -24,7 +26,7 @@ async function detect(client: GeminiClient, text: string, pdf: boolean) {
           ...(pdf ? pdfProperties : {}),
           language: { type: Type.STRING }, genre: { type: Type.STRING }, correction_needed: { type: Type.BOOLEAN },
         },
-        required: ['language', 'genre', 'correction_needed', ...(pdf ? ['merge', 'discard'] : [])],
+        required: ['language', 'genre', 'correction_needed', ...(pdf ? Object.keys(pdfProperties) : [])],
       },
     },
   });
@@ -41,7 +43,7 @@ async function prepare(client: GeminiClient, input: Analysis, emit: Emit): Promi
   await emit({ event: 'stage', stage: 'detect' });
   const pdf = pdfSource(input);
   const info = await Sentry.startSpan({ name: 'detect', op: 'ai' }, () =>
-    detect(client, pdf ? numberParagraphs(pdf) : input.text, Boolean(pdf)));
+    detect(client, pdf ? numberParagraphs(pdf) : input.text, Boolean(pdf), model));
   const blocks = pdf ? preparePdf(pdf, info.raw, input.pdfPages) : sourceBlocks(paragraphs ?? []);
   let text = input.text;
   if (paragraphs?.length) {
@@ -83,7 +85,16 @@ export async function analyze(client: GeminiClient, input: Analysis, emit: Emit)
   const { tags } = request;
   await emit({ event: 'stage', stage: 'interpret' });
   let result = await Sentry.startSpan({ name: 'interpret', op: 'ai' }, () => interpret(client, request, emit));
-  if (tags.length) {
+  if (tags.length && input.pdfPages) {
+    const reading = pdfReading(normalizeMarkers(result), tags, input.user_language);
+    if (reading.missing.length) {
+      await emit({ event: 'stage', stage: 'retry' });
+      result = await Sentry.startSpan({ name: 'repair', op: 'ai' }, () => reading.repair(client, request));
+      await emit({ event: 'chunk', delta: result });
+    } else {
+      result = reading.render();
+    }
+  } else if (tags.length) {
     result = normalizeMarkers(result);
     const problem = markerProblem(result, tags);
     if (problem) {
@@ -91,9 +102,6 @@ export async function analyze(client: GeminiClient, input: Analysis, emit: Emit)
       const retry = { ...request, retry: retryInstruction(problem) };
       result = normalizeMarkers(await Sentry.startSpan({ name: 'retry', op: 'ai' },
         () => interpret(client, retry, emit)));
-      if (input.pdfPages && markerProblem(result, tags)) {
-        throw new GenerationError('Could not align the reading with the PDF paragraphs. Try again.');
-      }
     }
   }
   await emit({ event: 'done', result });

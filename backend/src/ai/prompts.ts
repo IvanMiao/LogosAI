@@ -102,6 +102,10 @@ Do not use the tags anywhere else, and do not add headings that restate them (no
 
 ## Inside every \`[[Pn]]\` block (close reading, sentence by sentence):
 
+Write all commentary in [PROF_LANGUAGE], including the last paragraph and any repairs.
+Immediately after EACH supplied tag, write at least one substantive sentence specific to
+that paragraph before printing another tag. Consecutive tags are invalid. Never defer
+analysis to a later block, even for fragments. A compound tag is a single address.
 Read every sentence in order, skipping none. Explain the specific wording and reasoning that
 matter in this paragraph. Quote key phrases verbatim. Give difficult passages sustained
 attention through the end of the document. Preserve distinct claims even in a long paragraph.
@@ -124,9 +128,13 @@ const languages = new Map(Object.entries({
   IT: 'Italian', JA: 'Japanese', RU: 'Russian', ZH: 'Chinese',
 }));
 
+export function languageName(code: string) {
+  return languages.get(code.toUpperCase()) ?? 'English';
+}
+
 export function interpretationPrompt(source: string, target: string, closeReading: boolean): string {
   const template = GENERAL_PROMPT + (closeReading ? CLOSE_READING_PROMPT : '');
   return template
-    .replaceAll('[LEARN_LANGUAGE]', languages.get(source.toUpperCase()) ?? 'English')
-    .replaceAll('[PROF_LANGUAGE]', languages.get(target.toUpperCase()) ?? 'English');
+    .replaceAll('[LEARN_LANGUAGE]', languageName(source))
+    .replaceAll('[PROF_LANGUAGE]', languageName(target));
 }

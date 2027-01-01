@@ -246,7 +246,7 @@ describe('Worker AI boundary', () => {
 it('prepares PDF fragments during detection and validates the exact supplied tags', async () => {
   const paragraphs = ['Freedom is', '27', 'not ease.', 'Why?'];
   provider.mockResolvedValueOnce(result(JSON.stringify({
-    language: 'EN', genre: 'General', correction_needed: true, merge: [[1, 3]], discard: [2],
+    language: 'EN', genre: 'General', correction_needed: true, joinAfter: [1], dehyphenateAfter: [], discard: [2],
   })));
   const reading = '[[OVERVIEW]]\nIntro\n[[P1,P3]]\nOne\n[[P4]]\nTwo\n[[SYNTHESIS]]\nEnd';
   stream(frame(reading, 'STOP'));
@@ -263,4 +263,19 @@ it('rejects a PDF retry with missing paragraphs', async () => {
   stream(frame('second', 'STOP'));
   const output = await events({ text: 'One', paragraphs: ['One'], pdfPages: '26-28' });
   expect(output.at(-1)?.event).toBe('error');
+});
+
+it('repairs only empty or wrong-language PDF blocks and keeps accepted commentary', async () => {
+  detect();
+  stream(frame('[[OVERVIEW]]\n概述\n[[P1]]\n原讲解\n[[P2]]\n[[P3]]\nFrench only\n[[SYNTHESIS]]\n结语', 'STOP'));
+  stream(frame('[[P1]]\n改动\n[[P2]]\n第二\n[[P3]]\n第三', 'STOP'));
+  const output = await events({
+    text: 'A B C', paragraphs: ['A', 'B', 'C'], pdfPages: '1', user_language: 'zh', model: 'gemini-4-neon',
+  });
+  expect(provider.mock.calls[0][0]).toContain('gemini-4-neon');
+  const retry = payload(2).contents[0].parts[1].text;
+  expect(retry).toContain('[[P2]] [[P3]]');
+  expect(retry).not.toContain('[[P1]]');
+  expect(retry).toContain('Chinese');
+  expect(output.at(-1)?.data.result).toContain('原讲解\n\n[[P2]]\n第二\n\n[[P3]]\n第三');
 });
