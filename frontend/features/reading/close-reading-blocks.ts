@@ -6,16 +6,21 @@ export interface CloseReadingBlock {
   kind: CloseReadingBlockKind;
   /** 1-based position of the source paragraph; only set for `paragraph` blocks. */
   paragraphNumber?: number;
+  sourceNumbers?: number[];
   content: string;
 }
 
 // A tag still arriving at the end of a stream, such as `[[P5` before its closing brackets.
-const PARTIAL_MARKER_AT_END = /(^|\n)[ \t]*[`*]{0,2}\[\[?[A-Z]*\d*\]?$/;
+const PARTIAL_MARKER_AT_END = /(^|\n)[ \t]*[`*]{0,2}\[\[?[A-Z]*\d*(?:,P?\d*){0,7}\]?$/;
 
 function createBlock(tag: string, content: string): CloseReadingBlock {
   if (tag === 'OVERVIEW') return { kind: 'overview', content };
   if (tag === 'SYNTHESIS') return { kind: 'synthesis', content };
-  return { kind: 'paragraph', paragraphNumber: Number(tag.slice(1)), content };
+  const numbers = tag.split(',').map(part => Number(part.slice(1)));
+  return {
+    kind: 'paragraph', paragraphNumber: numbers[0], content,
+    ...(numbers.length > 1 ? { sourceNumbers: numbers } : {}),
+  };
 }
 
 /**

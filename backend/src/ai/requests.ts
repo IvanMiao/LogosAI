@@ -10,6 +10,7 @@ const id = z.string().min(1).max(240);
 export const analysisSchema = z.object({
   ...options,
   text: source,
+  pdfPages: z.string().min(1).max(3200).optional(),
   paragraphs: z.array(source).nullish(),
 });
 

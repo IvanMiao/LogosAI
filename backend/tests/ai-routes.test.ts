@@ -242,3 +242,25 @@ describe('Worker AI boundary', () => {
     expect(signal?.aborted).toBe(true);
   });
 });
+
+it('prepares PDF fragments during detection and validates the exact supplied tags', async () => {
+  const paragraphs = ['Freedom is', '27', 'not ease.', 'Why?'];
+  provider.mockResolvedValueOnce(result(JSON.stringify({
+    language: 'EN', genre: 'General', correction_needed: true, merge: [[1, 3]], discard: [2],
+  })));
+  const reading = '[[OVERVIEW]]\nIntro\n[[P1,P3]]\nOne\n[[P4]]\nTwo\n[[SYNTHESIS]]\nEnd';
+  stream(frame(reading, 'STOP'));
+  const output = await events({ text: paragraphs.join('\n\n'), paragraphs, pdfPages: '26-28' });
+  expect(payload(0).contents[0].parts[0].text).toContain('[[P2]]\n27');
+  expect(payload(1).contents[0].parts[0].text).toBe('[[P1,P3]]\nFreedom is not ease.\n\n[[P4]]\nWhy?');
+  expect(output.at(-1)?.data.result).toBe(reading);
+  expect(provider).toHaveBeenCalledTimes(2);
+});
+
+it('rejects a PDF retry with missing paragraphs', async () => {
+  detect();
+  stream(frame('first', 'STOP'));
+  stream(frame('second', 'STOP'));
+  const output = await events({ text: 'One', paragraphs: ['One'], pdfPages: '26-28' });
+  expect(output.at(-1)?.event).toBe('error');
+});

@@ -227,3 +227,16 @@ describe('paragraph-aligned Close Reading', () => {
     });
   });
 });
+
+it('reopens a saved merged reading from its second original fragment', async () => {
+  const merged = { ...closeReading, content: '[[P1,P2]]\nCombined notes.' };
+  writeStoredAnchors({ anchorsById: { [documentAnchor.id]: documentAnchor }, activeAnchorId: null }, userId);
+  writeStoredArtifacts({ artifactsByAnchorId: { [documentAnchor.id]: [merged] }, tasksByRequestId: {} }, userId);
+  vi.stubGlobal('fetch', vi.fn());
+  const user = userEvent.setup();
+  mount();
+  const source = await screen.findByRole('region', { name: 'Reading surface' });
+  await user.click(within(source).getByRole('button', { name: 'Show Close Reading of paragraph 2' }));
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  expect(scrollIntoView.mock.contexts[scrollIntoView.mock.contexts.length - 1]).toHaveTextContent('Combined notes.');
+});

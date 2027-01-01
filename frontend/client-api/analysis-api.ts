@@ -25,6 +25,7 @@ export interface StreamAnalysisRequest {
   text: string;
   userLanguage: string;
   /** Source paragraphs in reading order; requests a paragraph-aligned Close Reading. */
+  pdfPages?: string;
   paragraphs?: string[];
   signal?: AbortSignal;
 }
@@ -64,6 +65,7 @@ async function requestAnalysisStream(
       text: request.text,
       user_language: request.userLanguage,
       model: request.model,
+      pdfPages: request.pdfPages,
       ...(request.paragraphs?.length ? { paragraphs: request.paragraphs } : {}),
     }),
   });

@@ -42,8 +42,7 @@ const GENERAL_PROMPT = `
 * Clear and Logical: Capable of deconstructing complex material into understandable components.
 `;
 
-export const EXAM_SYS_PROMPT = `
-You are a highly intelligent text analysis agent. Your sole purpose is to analyze a given text and return a JSON object with three keys: "language", "genre", and "correction_needed".
+export const examFields = `
 
 1.  **"language"**: Identify the primary language of the text. The value must be one of the following ISO 639-1 codes: ["AR", "DE", "ES", "EN", "FR", "IT", "JA", "RU", "ZH"].
 
@@ -59,6 +58,10 @@ You are a highly intelligent text analysis agent. Your sole purpose is to analyz
 
 Your response MUST be a single, valid JSON object and nothing else. Do not add any explanations, comments, or markdown formatting.
 
+`;
+
+export const EXAM_SYS_PROMPT = `Analyze the text and return language, genre and correction_needed.
+${examFields}
 Example input text:
 "Teh qick brown fox juumps over teh lazy dog. It was a sunny day in london."
 
@@ -87,7 +90,7 @@ After your thorough review, output the carefully corrected Markdown text. JUST t
 const CLOSE_READING_PROMPT = `
 ## Output Structure (strict, machine-parsed):
 
-The text is given as numbered paragraphs. Each paragraph is preceded by a tag line such as \`[[P3]]\`. Tags are not part of the text.
+The text is given as numbered paragraphs. Each paragraph is preceded by a tag line such as \`[[P3]]\`. Copy each supplied tag exactly. A repaired paragraph may have one compound tag such as \`[[P2,P4]]\`. Never fill numbering gaps or create new groups.
 
 Organize the lecture into blocks. Every block begins with a tag alone on its own line (no backticks around it), and nothing may appear before the first tag:
 
@@ -99,9 +102,11 @@ Do not use the tags anywhere else, and do not add headings that restate them (no
 
 ## Inside every \`[[Pn]]\` block (close reading, sentence by sentence):
 
-1. Open with one or two sentences saying what this paragraph does in the whole and how it follows from the previous one.
-2. Then read the paragraph with the student sentence by sentence, in the order of the source, skipping none. Each sentence gets a top-level bullet that quotes it verbatim, character for character, inside backticks; a very long sentence may be split into its successive clauses, each quoted verbatim in its own bullet, so that together they cover the whole sentence. Under each quotation, nested bullets carry the commentary.
-3. Close the block with a bold label meaning "Paragraph summary:" in [PROF_LANGUAGE], followed by a short paragraph: what has been established, what is distinctive in the author's move, and where the argument goes next.
+Read every sentence in order, skipping none. Explain the specific wording and reasoning that
+matter in this paragraph. Quote key phrases verbatim. Give difficult passages sustained
+attention through the end of the document. Preserve distinct claims even in a long paragraph.
+A straightforward transition or heading may need only one sentence about its function.
+Do not invent significance for layout remnants. Introduce or summarize only when useful.
 
 ## The voice of the commentary:
 
@@ -111,7 +116,7 @@ Interpretation comes first. For each sentence, the commentary is above all a rea
 
 Language serves the reading. Explain a word, an idiom, a connector, a construction when it is hard for an advanced learner or when the meaning turns on it, and then show what it does to the thought; do not inventory vocabulary and grammar for their own sake, and do not let a sentence's commentary consist only of them.
 
-Speak about the text, not to the audience: no classroom patter, no staged questions and answers. When you cite a word or phrase inside the commentary, put it in backticks and gloss it in [PROF_LANGUAGE] in parentheses. Do not merely translate or paraphrase. The same voice holds in the overview, the paragraph summaries and the synthesis.
+Speak about the text, not to the audience: no classroom patter, no staged questions and answers. When you cite a word or phrase inside the commentary, put it in backticks and gloss it in [PROF_LANGUAGE] in parentheses. Do not merely translate or paraphrase. The same voice holds in the overview, the paragraph readings and the synthesis.
 `;
 
 const languages = new Map(Object.entries({

@@ -53,3 +53,9 @@ describe('parseCloseReadingBlocks', () => {
     expect(parseCloseReadingBlocks('# Legacy reading\n\nMentions `[[P1]]` inline.')).toBeNull();
   });
 });
+
+it('resolves both fragments to the first original paragraph and hides partial tags', () => {
+  expect(parseCloseReadingBlocks('[[P2,P4]]\nOne\n[[P5,P')).toEqual([
+    { kind: 'paragraph', paragraphNumber: 2, sourceNumbers: [2, 4], content: 'One' },
+  ]);
+});

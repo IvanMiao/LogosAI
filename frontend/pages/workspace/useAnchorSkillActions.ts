@@ -72,7 +72,8 @@ export function useAnchorSkillActions({
     const paragraphs = anchor.scope === 'document'
       ? splitDocumentParagraphsWithOffsets(text).map((paragraph) => paragraph.text)
       : undefined;
-    if (activeDocument && getPdfPages(activeDocument) && paragraphs && exceedsCloseLimit(text, paragraphs.length)) {
+    const pdfPages = activeDocument && paragraphs ? getPdfPages(activeDocument) : undefined;
+    if (pdfPages && paragraphs && exceedsCloseLimit(text, paragraphs.length)) {
       return setActionError(CLOSE_LIMIT);
     }
     activateAnchor(anchor);
@@ -84,7 +85,7 @@ export function useAnchorSkillActions({
       title,
       execute: async ({ signal, onChunk, onThinking, onStage, onRestart }) => {
         const content = await streamAnalysis(
-          { model, text, userLanguage: analysisLanguage, paragraphs, signal },
+          { model, text, userLanguage: analysisLanguage, paragraphs, pdfPages, signal },
           { onChunk, onThinking, onStage, onRestart },
         );
         return { content };
