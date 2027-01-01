@@ -2,7 +2,7 @@ import { Type } from '@google/genai/web';
 import * as Sentry from '@sentry/cloudflare';
 import { z } from 'zod';
 import type { AiEvent } from '@logosai/shared/ai-events';
-import { detectionModel, models } from '@logosai/shared/models';
+import { detectionModel, models, readingDetectionModel } from '@logosai/shared/models';
 import { markerProblem, normalizeMarkers, numberParagraphs, retryInstruction } from './close-reading';
 import { GenerationError, type GeminiClient, type Generation } from './gemini-client';
 import { CORRECTION_SYS_PROMPT, EXAM_SYS_PROMPT, interpretationPrompt } from './prompts';
@@ -13,9 +13,9 @@ import type { Analysis } from './requests';
 type Emit = (event: AiEvent) => Promise<void>;
 const directives = z.object({ language: z.string(), genre: z.string(), correction_needed: z.boolean() });
 
-async function detect(client: GeminiClient, text: string, pdf: boolean, selected: Analysis['model']) {
+async function detect(client: GeminiClient, text: string, pdf: boolean, model: Generation['model']) {
   const result = await client.generate({
-    model: pdf && selected === 'gemini-4-neon' ? selected : detectionModel,
+    model,
     system: pdf ? pdfExam : EXAM_SYS_PROMPT, text,
     config: {
       temperature: 0,
@@ -42,8 +42,9 @@ async function prepare(client: GeminiClient, input: Analysis, emit: Emit): Promi
   const { model, paragraphs, user_language } = input;
   await emit({ event: 'stage', stage: 'detect' });
   const pdf = pdfSource(input);
+  const detector = paragraphs?.length ? readingDetectionModel(model) : detectionModel;
   const info = await Sentry.startSpan({ name: 'detect', op: 'ai' }, () =>
-    detect(client, pdf ? numberParagraphs(pdf) : input.text, Boolean(pdf), model));
+    detect(client, pdf ? numberParagraphs(pdf) : input.text, Boolean(pdf), detector));
   const blocks = pdf ? preparePdf(pdf, info.raw, input.pdfPages) : sourceBlocks(paragraphs ?? []);
   let text = input.text;
   if (paragraphs?.length) {

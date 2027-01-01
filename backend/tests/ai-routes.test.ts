@@ -272,7 +272,8 @@ it('repairs only empty or wrong-language PDF blocks and keeps accepted commentar
   const output = await events({
     text: 'A B C', paragraphs: ['A', 'B', 'C'], pdfPages: '1', user_language: 'zh', model: 'gemini-4-neon',
   });
-  expect(provider.mock.calls[0][0]).toContain('gemini-4-neon');
+  expect(provider.mock.calls[0][0]).toContain('gemini-4-hydrogen:generateContent');
+  expect(provider.mock.calls[2][0]).toContain('gemini-4-neon:streamGenerateContent');
   const retry = payload(2).contents[0].parts[1].text;
   expect(retry).toContain('[[P2]] [[P3]]');
   expect(retry).not.toContain('[[P1]]');
@@ -285,4 +286,22 @@ it('routes stale Argon requests directly to Carbon', async () => {
   stream(frame('answer', 'STOP'));
   await events({ ...analysis, model: 'gemini-4-argon' });
   expect(provider.mock.calls[1][0]).toContain('gemini-4-carbon:streamGenerateContent?alt=sse');
+});
+
+it.each([
+  ['gemini-4-neon', 'gemini-4-hydrogen'],
+  ['gemini-4-hydrogen', 'gemini-4-hydrogen'],
+  ['gemini-4-carbon', 'gemini-2.5-flash-lite'],
+  ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+  ['gemini-2.5-pro', 'gemini-2.5-flash-lite'],
+])('routes text and PDF detection separately from %s commentary', async (model, detector) => {
+  for (const pdfPages of [undefined, '1']) {
+    provider.mockClear();
+    detect();
+    stream(frame('[[OVERVIEW]]\nIntro\n[[P1]]\nBody\n[[SYNTHESIS]]\nEnd', 'STOP'));
+    const output = await events({ text: 'Source', model, paragraphs: ['Source'], pdfPages });
+    expect(output.at(-1)?.event).toBe('done');
+    expect(provider.mock.calls[0][0]).toContain(detector + ':generateContent');
+    expect(provider.mock.calls[1][0]).toContain(model + ':streamGenerateContent');
+  }
 });

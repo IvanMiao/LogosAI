@@ -11,6 +11,11 @@ export const modelIds = Object.keys(models) as AnalysisModel[];
 export const defaultModel: AnalysisModel = 'gemini-2.5-flash';
 export const detectionModel = 'gemini-2.5-flash-lite';
 
+export function readingDetectionModel(model: AnalysisModel) {
+  return model === 'gemini-4-neon' || model === 'gemini-4-hydrogen'
+    ? 'gemini-4-hydrogen' : detectionModel;
+}
+
 export function isAnalysisModel(value: string): value is AnalysisModel {
   return modelIds.some((id) => id === value);
 }
