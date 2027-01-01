@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe('model settings', () => {
   it.each([
-    ['gemini-4-argon', 'Gemini 4 Argon'],
+    ['gemini-4-carbon', 'Gemini 4 Carbon'],
     ['gemini-4-neon', 'Gemini 4 Neon'],
   ])('selects, saves, and reloads %s using its API model ID', async (modelId, displayName) => {
     // JSDOM does not implement the browser scrolling API used by Radix Select.

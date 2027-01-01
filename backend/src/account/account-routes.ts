@@ -1,4 +1,4 @@
-import { defaultModel, modelIds } from '@logosai/shared/models';
+import { defaultModel, modelIds, normalizeModelId } from '@logosai/shared/models';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { CloudflareApp, CloudflareBindings } from '../env';
@@ -17,7 +17,7 @@ import type { StoredUserCredential, UserSettings } from './account-types';
 
 const SettingsInputSchema = z
   .object({
-    model: z.enum(modelIds),
+    model: z.preprocess(normalizeModelId, z.enum(modelIds)),
     apiKey: z.string().trim().min(10).max(512).optional(),
   })
   .strict();

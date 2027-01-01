@@ -135,7 +135,7 @@ describe('Worker AI boundary', () => {
     },
   );
 
-  it.each([['gemini-4-argon', 32768], ['gemini-4-hydrogen', 65536], ['gemini-4-neon', 65536]])(
+  it.each([['gemini-4-carbon', 32768], ['gemini-4-hydrogen', 65536], ['gemini-4-neon', 65536]])(
     'uses provider sampling defaults and the output limit for %s', async (model, maxOutputTokens) => {
       detect(true);
       provider.mockResolvedValueOnce(result('fixed'));
@@ -278,4 +278,11 @@ it('repairs only empty or wrong-language PDF blocks and keeps accepted commentar
   expect(retry).not.toContain('[[P1]]');
   expect(retry).toContain('Chinese');
   expect(output.at(-1)?.data.result).toContain('原讲解\n\n[[P2]]\n第二\n\n[[P3]]\n第三');
+});
+
+it('routes stale Argon requests directly to Carbon', async () => {
+  detect();
+  stream(frame('answer', 'STOP'));
+  await events({ ...analysis, model: 'gemini-4-argon' });
+  expect(provider.mock.calls[1][0]).toContain('gemini-4-carbon:streamGenerateContent?alt=sse');
 });

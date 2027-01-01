@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { defaultModel, modelIds } from '@logosai/shared/models';
+import { defaultModel, modelIds, normalizeModelId } from '@logosai/shared/models';
 
 const options = {
   user_language: z.string().default('EN'),
-  model: z.enum(modelIds).default(defaultModel),
+  model: z.preprocess(normalizeModelId, z.enum(modelIds)).default(defaultModel),
 };
 const source = z.string().min(1).max(2_000_000);
 const id = z.string().min(1).max(240);

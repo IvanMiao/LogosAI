@@ -1,4 +1,4 @@
-import { defaultModel, isAnalysisModel } from '@logosai/shared/models';
+import { defaultModel, isAnalysisModel, normalizeModelId } from '@logosai/shared/models';
 import type {
   AnalysisModel,
   CredentialProvider,
@@ -23,9 +23,10 @@ function mapSettingsRow(
   row: UserSettingsRow,
   provider: CredentialProvider,
 ): StoredUserSettings {
+  const model = normalizeModelId(row.model);
   return {
     userId: row.user_id,
-    model: isAnalysisModel(row.model) ? row.model : defaultModel,
+    model: typeof model === 'string' && isAnalysisModel(model) ? model : defaultModel,
     provider,
     encryptedApiKey: row.encrypted_api_key,
     apiKeyIv: row.api_key_iv,
