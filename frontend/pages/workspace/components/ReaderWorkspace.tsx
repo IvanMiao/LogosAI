@@ -20,10 +20,16 @@ import { ReaderAnalysisPanel } from './ReaderAnalysisPanel';
 import { UnavailableResultNotice } from './UnavailableResultNotice';
 
 /** Source paragraphs that the shown whole-document Close Reading has a block for. */
-function getCloseReadingParagraphNumbers(entry: WorkspaceSessionArtifact | null): number[] {
-  if (!entry || entry.anchor.scope !== 'document') return [];
-  return (parseCloseReadingBlocks(entry.artifact.content) ?? [])
-    .flatMap((block) => (block.paragraphNumber ? [block.paragraphNumber] : []));
+function getReadingTargets(entry: WorkspaceSessionArtifact | null) {
+  const targets = new Map<number, number>();
+  if (entry?.anchor.scope !== 'document') return targets;
+  for (const block of parseCloseReadingBlocks(entry.artifact.content) ?? []) {
+    if (!block.paragraphNumber) continue;
+    for (const number of block.sourceNumbers ?? [block.paragraphNumber]) {
+      targets.set(number, block.paragraphNumber);
+    }
+  }
+  return targets;
 }
 
 function selectCloseReadings(entries: WorkspaceSessionArtifact[], selectedId: string | null) {
@@ -104,7 +110,7 @@ export function ReaderWorkspace({
     reading.sessionArtifacts, view.selectedCloseReadingId,
   );
   const closeReadings = closeReadingEntries.map(({ artifact }) => artifact);
-  const closeReadingParagraphNumbers = getCloseReadingParagraphNumbers(activeCloseReadingEntry);
+  const targets = getReadingTargets(activeCloseReadingEntry);
 
   const selectCloseReading = (artifactId?: string) => {
     const entry = artifactId
@@ -126,12 +132,12 @@ export function ReaderWorkspace({
       sourceRevealRequest={view.sourceRevealRequest}
       paragraphReveal={view.paragraphReveal}
       onParagraphRevealHandled={view.clearParagraphReveal}
-      closeReadingParagraphNumbers={closeReadingParagraphNumbers}
+      closeReadingParagraphNumbers={[...targets.keys()]}
       onShowParagraphReading={(paragraphNumber) => {
         actions.dismissSelectionToolbar();
         navigation.closeExplain();
         navigation.openLayout(analysisLayout);
-        view.revealReadingBlock(paragraphNumber);
+        view.revealReadingBlock(targets.get(paragraphNumber) ?? paragraphNumber);
       }}
       activeAnchor={locatedAnchor}
       anchors={reading.anchors}

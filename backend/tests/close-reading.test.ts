@@ -9,12 +9,16 @@ describe('close reading alignment', () => {
     ['OVERVIEW P1 P2 P3 SYNTHESIS', 'unexpected P3'],
     ['OVERVIEW P2 P1 SYNTHESIS', 'tags out of order'],
   ])('checks %s', (tags, problem) => {
-    const text = tags.split(' ').map((tag) => `[[${tag}]]`).join('\n');
-    expect(markerProblem(text, 2)).toBe(problem);
+    const text = tags.split(' ').map((tag) => `[[${tag}]]`).join('\nBody\n');
+    expect(markerProblem(text, ['P1', 'P2'])).toBe(problem);
   });
 
   it('repairs common malformed tags and leaves inline citations alone', () => {
     expect(normalizeMarkers('`[[P1]]` One\n**[[P2]**\nSee `[[P1]]`.'))
       .toBe('[[P1]]\nOne\n[[P2]]\nSee `[[P1]]`.');
   });
+});
+
+it('rejects empty commentary even if all the markers are present', () => {
+  expect(markerProblem('[[OVERVIEW]]\n[[P1,P3]]\n\n[[SYNTHESIS]]', ['P1,P3'])).toBe('empty P1,P3');
 });

@@ -9,9 +9,10 @@ export function normalizeMarkers(text: string): string {
     rest.trim() ? `[[${tag}]]\n${rest.trim()}` : `[[${tag}]]`);
 }
 
-export function markerProblem(text: string, count: number): string | undefined {
-  const found = Array.from(text.matchAll(MARKER_LINE), (match) => match[1]);
-  const expected = ['OVERVIEW', ...Array.from({ length: count }, (_, i) => `P${i + 1}`), 'SYNTHESIS'];
+export function markerProblem(text: string, tags: string[]): string | undefined {
+  const markers = Array.from(text.matchAll(MARKER_LINE));
+  const found = markers.map(match => match[1]);
+  const expected = ['OVERVIEW', ...tags, 'SYNTHESIS'];
   const seen = new Set<string>();
   const repeated = new Set<string>();
   for (const tag of found) {
@@ -25,6 +26,10 @@ export function markerProblem(text: string, count: number): string | undefined {
   const extra = found.filter((tag) => !valid.has(tag));
   if (extra.length) return 'unexpected ' + extra.slice(0, 5).join(', ');
   if (found.some((tag, i) => tag !== expected[i])) return 'tags out of order';
+  for (let i = 1; i < markers.length - 1; i++) {
+    const marker = markers[i];
+    if (!text.slice(marker.index + marker[0].length, markers[i + 1].index).trim()) return 'empty ' + marker[1];
+  }
 }
 
 export function retryInstruction(problem: string): string {

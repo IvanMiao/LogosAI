@@ -69,6 +69,13 @@ describe('account model and credential persistence', () => {
     },
   );
 
+  it('loads legacy Argon settings as Carbon and saves the current ID', async () => {
+    await database.prepare('UPDATE user_settings SET model = ?').bind('gemini-4-argon').run();
+    expect(await (await request()).json()).toMatchObject({ settings: { model: 'gemini-4-carbon' } });
+    expect((await request('PUT', { model: 'gemini-4-argon' })).status).toBe(200);
+    expect(await database.prepare('SELECT model FROM user_settings').first('model')).toBe('gemini-4-carbon');
+  });
+
   it('validates models at the API boundary and falls back for retired IDs', async () => {
     const response = await request('PUT', { model: 'gemini-4' });
     expect(response.status).toBe(422);

@@ -135,7 +135,7 @@ describe('Worker AI boundary', () => {
     },
   );
 
-  it.each([['gemini-4-argon', 32768], ['gemini-4-hydrogen', 65536], ['gemini-4-neon', 65536]])(
+  it.each([['gemini-4-carbon', 32768], ['gemini-4-hydrogen', 65536], ['gemini-4-neon', 65536]])(
     'uses provider sampling defaults and the output limit for %s', async (model, maxOutputTokens) => {
       detect(true);
       provider.mockResolvedValueOnce(result('fixed'));
@@ -241,4 +241,67 @@ describe('Worker AI boundary', () => {
     await reader.cancel();
     expect(signal?.aborted).toBe(true);
   });
+});
+
+it('prepares PDF fragments during detection and validates the exact supplied tags', async () => {
+  const paragraphs = ['Freedom is', '27', 'not ease.', 'Why?'];
+  provider.mockResolvedValueOnce(result(JSON.stringify({
+    language: 'EN', genre: 'General', correction_needed: true, joinAfter: [1], dehyphenateAfter: [], discard: [2],
+  })));
+  const reading = '[[OVERVIEW]]\nIntro\n[[P1,P3]]\nOne\n[[P4]]\nTwo\n[[SYNTHESIS]]\nEnd';
+  stream(frame(reading, 'STOP'));
+  const output = await events({ text: paragraphs.join('\n\n'), paragraphs, pdfPages: '26-28' });
+  expect(payload(0).contents[0].parts[0].text).toContain('[[P2]]\n27');
+  expect(payload(1).contents[0].parts[0].text).toBe('[[P1,P3]]\nFreedom is not ease.\n\n[[P4]]\nWhy?');
+  expect(output.at(-1)?.data.result).toBe(reading);
+  expect(provider).toHaveBeenCalledTimes(2);
+});
+
+it('rejects a PDF retry with missing paragraphs', async () => {
+  detect();
+  stream(frame('first', 'STOP'));
+  stream(frame('second', 'STOP'));
+  const output = await events({ text: 'One', paragraphs: ['One'], pdfPages: '26-28' });
+  expect(output.at(-1)?.event).toBe('error');
+});
+
+it('repairs only empty or wrong-language PDF blocks and keeps accepted commentary', async () => {
+  detect();
+  stream(frame('[[OVERVIEW]]\n概述\n[[P1]]\n原讲解\n[[P2]]\n[[P3]]\nFrench only\n[[SYNTHESIS]]\n结语', 'STOP'));
+  stream(frame('[[P1]]\n改动\n[[P2]]\n第二\n[[P3]]\n第三', 'STOP'));
+  const output = await events({
+    text: 'A B C', paragraphs: ['A', 'B', 'C'], pdfPages: '1', user_language: 'zh', model: 'gemini-4-neon',
+  });
+  expect(provider.mock.calls[0][0]).toContain('gemini-4-hydrogen:generateContent');
+  expect(provider.mock.calls[2][0]).toContain('gemini-4-neon:streamGenerateContent');
+  const retry = payload(2).contents[0].parts[1].text;
+  expect(retry).toContain('[[P2]] [[P3]]');
+  expect(retry).not.toContain('[[P1]]');
+  expect(retry).toContain('Chinese');
+  expect(output.at(-1)?.data.result).toContain('原讲解\n\n[[P2]]\n第二\n\n[[P3]]\n第三');
+});
+
+it('routes stale Argon requests directly to Carbon', async () => {
+  detect();
+  stream(frame('answer', 'STOP'));
+  await events({ ...analysis, model: 'gemini-4-argon' });
+  expect(provider.mock.calls[1][0]).toContain('gemini-4-carbon:streamGenerateContent?alt=sse');
+});
+
+it.each([
+  ['gemini-4-neon', 'gemini-4-hydrogen'],
+  ['gemini-4-hydrogen', 'gemini-4-hydrogen'],
+  ['gemini-4-carbon', 'gemini-4-hydrogen'],
+  ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+  ['gemini-2.5-pro', 'gemini-2.5-flash-lite'],
+])('routes text and PDF detection separately from %s commentary', async (model, detector) => {
+  for (const pdfPages of [undefined, '1']) {
+    provider.mockClear();
+    detect();
+    stream(frame('[[OVERVIEW]]\nIntro\n[[P1]]\nBody\n[[SYNTHESIS]]\nEnd', 'STOP'));
+    const output = await events({ text: 'Source', model, paragraphs: ['Source'], pdfPages });
+    expect(output.at(-1)?.event).toBe('done');
+    expect(provider.mock.calls[0][0]).toContain(detector + ':generateContent');
+    expect(provider.mock.calls[1][0]).toContain(model + ':streamGenerateContent');
+  }
 });
