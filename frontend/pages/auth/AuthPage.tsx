@@ -1,4 +1,5 @@
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
+import { useAuthAttempt } from './useAuthAttempt';
 import { BookOpen, Brain, Cloud, ShieldCheck } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
@@ -13,14 +14,18 @@ interface AuthPageProps {
 export function AuthPage({ mode }: AuthPageProps): ReactElement {
   const auth = useAuth();
   const location = useLocation();
-  const [formError, setFormError] = useState('');
   const nextPath = getSafeNextPath(location.search);
-  const isSignUp = mode === 'sign-up';
 
   if (auth.status === 'authenticated') {
     return <Navigate to={nextPath} replace />;
   }
 
+  return <AuthScreen key={mode} mode={mode} nextPath={nextPath} />;
+}
+
+function AuthScreen({ mode, nextPath }: AuthPageProps & { nextPath: string }) {
+  const attempt = useAuthAttempt();
+  const isSignUp = mode === 'sign-up';
   return (
     <div className="flex min-h-dvh flex-col bg-background px-4 py-8 text-foreground sm:px-6 lg:py-12">
       <main
@@ -59,12 +64,11 @@ export function AuthPage({ mode }: AuthPageProps): ReactElement {
           </p>
 
           <div className="mt-7 space-y-5">
-            <SocialAuthButtons callbackURL={nextPath} onError={setFormError} />
+            <SocialAuthButtons callbackURL={nextPath} attempt={attempt} />
             <EmailAuthForm
               mode={mode}
               nextPath={nextPath}
-              formError={formError}
-              onFormErrorChange={setFormError}
+              attempt={attempt}
             />
           </div>
 
