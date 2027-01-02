@@ -25,23 +25,24 @@ export function writeLocalWorkspace(
   next: LocalWorkspaceState,
   userId: string,
 ): boolean {
-  if (
-    previous.documentLibrary !== next.documentLibrary
-    && !writeStoredDocumentLibrary(next.documentLibrary, userId)
-  ) {
-    return false;
+  const undo: Array<() => boolean> = [];
+  function save<K extends keyof LocalWorkspaceState>(
+    key: K, write: (value: LocalWorkspaceState[K], scope: string) => boolean,
+  ): boolean {
+    if (previous[key] === next[key]) return true;
+    if (!write(next[key], userId)) return false;
+    undo.push(() => write(previous[key], userId));
+    return true;
   }
-  if (previous.anchorStorage !== next.anchorStorage) {
-    writeStoredAnchors(next.anchorStorage, userId);
+
+  const saved = save('documentLibrary', writeStoredDocumentLibrary)
+    && save('anchorStorage', writeStoredAnchors)
+    && save('artifactStorage', writeStoredArtifacts)
+    && save('readerPreferences', writeStoredReaderPreferences)
+    && save('analysisLanguage', writeStoredAnalysisLanguage);
+  // localStorage has no transactions. Restore earlier writes where possible.
+  if (!saved) {
+    for (const restore of undo.reverse()) restore();
   }
-  if (previous.artifactStorage !== next.artifactStorage) {
-    writeStoredArtifacts(next.artifactStorage, userId);
-  }
-  if (previous.readerPreferences !== next.readerPreferences) {
-    writeStoredReaderPreferences(next.readerPreferences, userId);
-  }
-  if (previous.analysisLanguage !== next.analysisLanguage) {
-    writeStoredAnalysisLanguage(next.analysisLanguage, userId);
-  }
-  return true;
+  return saved;
 }

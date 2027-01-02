@@ -214,15 +214,16 @@ export function readStoredReaderPreferences(storageScope?: string): ReaderPrefer
 export function writeStoredReaderPreferences(
   preferences: ReaderPreferences,
   storageScope?: string,
-): void {
+): boolean {
   try {
     writeScopedStorage(
       READER_PREFERENCES_STORAGE_KEY,
       JSON.stringify(preferences),
       storageScope,
     );
+    return true;
   } catch {
-    // Storage can fail in private browsing or when quota is exhausted.
+    return false;
   }
 }
 
@@ -238,11 +239,12 @@ export function readStoredAnalysisLanguage(storageScope?: string): AnalysisLangu
 export function writeStoredAnalysisLanguage(
   language: AnalysisLanguage,
   storageScope?: string,
-): void {
+): boolean {
   try {
     writeScopedStorage(ANALYSIS_LANGUAGE_STORAGE_KEY, language, storageScope);
+    return true;
   } catch {
-    // Storage can fail in private browsing or when quota is exhausted.
+    return false;
   }
 }
 

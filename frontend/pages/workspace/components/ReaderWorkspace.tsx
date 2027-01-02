@@ -63,10 +63,13 @@ function useReaderDeletion(
   };
 
   const confirmDeletion = () => {
-    if (deletionTarget) navigation.clearDeletedArtifactAddress(deletionTarget.kind, deletionTarget.id);
-    if (deletionTarget?.kind === 'anchor') actions.deleteAnchor(deletionTarget.id);
-    if (deletionTarget?.kind === 'artifact') actions.deleteArtifact(deletionTarget.id);
-    view.selectCloseReading(null);
+    if (!deletionTarget) return;
+    navigation.clearDeletedArtifactAddress(deletionTarget.kind, deletionTarget.id);
+    if (deletionTarget.kind === 'anchor') actions.deleteAnchor(deletionTarget.id);
+    if (deletionTarget.kind === 'artifact') actions.deleteArtifact(deletionTarget.id);
+    const selected = reading.sessionArtifacts.find(({ artifact }) => artifact.id === view.selectedCloseReadingId);
+    const removedId = deletionTarget.kind === 'anchor' ? selected?.anchor.id : selected?.artifact.id;
+    if (removedId === deletionTarget.id) view.selectCloseReading(null);
     setDeletionTarget(null);
   };
 

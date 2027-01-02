@@ -251,3 +251,42 @@ describe('reading addresses and scene restoration', () => {
     expect(within(screen.getByRole('region', { name: 'History' })).getByText(oldResult.content)).toBeInTheDocument();
   });
 });
+
+it('follows the remaining reading after deleting the current one', async () => {
+  const user = userEvent.setup();
+  mount('/app/readings/reading-a');
+  await user.click(await screen.findByRole('button', { name: 'Open reading sessions' }));
+  await user.click(screen.getByRole('button', { name: 'More options for Reading A' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog', { name: 'Delete reading session?' });
+  await user.click(within(dialog).getByRole('button', { name: /Delete/ }));
+  expect(screen.getByLabelText('Address')).toHaveTextContent('/app/readings/reading-b');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Reading B');
+});
+
+it('retains the chosen Close Reading when an unrelated explanation is deleted', async () => {
+  const user = userEvent.setup();
+  const documentAnchor = createAnchorFromRange({
+    documentId: documentA.id, documentText: documentA.text,
+    startOffset: 0, endOffset: documentA.text.length, scope: 'document',
+  })!;
+  const chosen = { ...oldResult, id: 'chosen', type: 'close_read' as const, anchorId: documentAnchor.id };
+  writeStoredAnchors({
+    anchorsById: { [anchor.id]: anchor, [documentAnchor.id]: documentAnchor }, activeAnchorId: anchor.id,
+  }, userId);
+  writeStoredArtifacts({ artifactsByAnchorId: {
+    [anchor.id]: [newResult, oldResult],
+    [documentAnchor.id]: [{ ...chosen, id: 'latest', updatedAt: newResult.updatedAt }, chosen],
+  }, tasksByRequestId: {} }, userId);
+  const key = readingViewKey(userId, documentA.id);
+  localStorage.setItem(key, JSON.stringify({ version: 1, values: { view: { selectedCloseReadingId: chosen.id } } }));
+  mount('/app/readings/reading-a?artifact=old-result');
+  await screen.findByText(oldResult.content);
+  await user.click(screen.getByRole('button', { name: 'Delete Explanation output' }));
+  await user.click(within(screen.getByRole('dialog', { name: 'Delete output?' }))
+    .getByRole('button', { name: 'Delete output' }));
+  expect(screen.getByText(newResult.content)).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({
+    values: { selectedArtifactId: null, view: { selectedCloseReadingId: chosen.id } },
+  });
+});

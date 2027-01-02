@@ -71,8 +71,8 @@ export function useWorkspaceActions({
   const importPastedText = () => {
     if (library.importPastedText()) resetTransientDocumentState();
   };
-  const importTextFile = async (file: File | null) => {
-    if (await library.importTextFile(file)) resetTransientDocumentState();
+  const importTextFile = async (file: File | null, signal?: AbortSignal) => {
+    if (await library.importTextFile(file, signal)) resetTransientDocumentState();
   };
   const openDocument = (documentId: string) => {
     if (library.openDocument(documentId)) resetTransientDocumentState();

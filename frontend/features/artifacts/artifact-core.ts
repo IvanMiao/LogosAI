@@ -25,12 +25,9 @@ export function getArtifactsForAnchor(
   return storage.artifactsByAnchorId[anchorId] ?? [];
 }
 
-export function getActiveArtifact(artifacts: Artifact[]): Artifact | null {
-  if (artifacts.length === 0) {
-    return null;
-  }
-
-  return artifacts[0];
+export function getActiveArtifact(artifacts: Artifact[], selectedId?: string | null): Artifact | null {
+  const selected = selectedId ? artifacts.find(artifact => artifact.id === selectedId) : undefined;
+  return selected ?? artifacts[0] ?? null;
 }
 
 export function getPastArtifacts(artifacts: Artifact[]): Artifact[] {

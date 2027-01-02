@@ -1,3 +1,4 @@
+import type { AuthAttempt } from './useAuthAttempt';
 import { useEffect, useState, type ReactElement } from 'react';
 import { Github, LoaderCircle } from 'lucide-react';
 import { getAuthProviderConfig, type AuthProviderConfig } from '@/client-api/auth-config-api';
@@ -6,7 +7,7 @@ import { authClient } from '@/features/auth';
 
 interface SocialAuthButtonsProps {
   callbackURL: string;
-  onError: (message: string) => void;
+  attempt: AuthAttempt;
 }
 
 function GoogleIcon(): ReactElement {
@@ -48,24 +49,13 @@ function useAuthProviderConfig() {
 
 export function SocialAuthButtons({
   callbackURL,
-  onError,
+  attempt,
 }: SocialAuthButtonsProps): ReactElement | null {
   const config = useAuthProviderConfig();
-  const [pendingProvider, setPendingProvider] = useState<Provider['id'] | null>(null);
-
-  const signInWith = async ({ id: provider, name }: Provider) => {
-    onError('');
-    setPendingProvider(provider);
-    try {
-      const result = await authClient.signIn.social({ provider, callbackURL });
-      if (!result.error) return;
-      onError(`Unable to sign in with ${name}. Try again.`);
-    } catch {
-      onError('Unable to reach LogosAI. Check your connection and try again.');
-    } finally {
-      setPendingProvider(null);
-    }
-  };
+  const signInWith = ({ id: provider, name }: Provider) => attempt.run(provider, async (signal) => {
+    const result = await authClient.signIn.social({ provider, callbackURL }, { signal });
+    if (result.error) return `Unable to sign in with ${name}. Try again.`;
+  });
 
   const available = providers.filter(({ id }) => config?.[id]);
   if (!available.length) return null;
@@ -73,14 +63,14 @@ export function SocialAuthButtons({
   return (
     <div className="space-y-3">
       {available.map((provider) => {
-        const pending = pendingProvider === provider.id;
+        const pending = attempt.pending === provider.id;
         return (
           <Button
             key={provider.id}
             type="button"
             variant="outline"
             className="min-h-11 w-full bg-card"
-            disabled={pendingProvider !== null}
+            disabled={attempt.pending !== null}
             onClick={() => { signInWith(provider).catch(() => undefined); }}
           >
             {pending ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : provider.icon}

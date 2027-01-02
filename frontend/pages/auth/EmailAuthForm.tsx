@@ -1,3 +1,4 @@
+import type { AuthAttempt } from './useAuthAttempt';
 import { Input } from '@/components/ui/input';
 import {
   useRef,
@@ -22,31 +23,29 @@ import {
 interface EmailAuthFormProps {
   mode: AuthMode;
   nextPath: string;
-  formError: string;
-  onFormErrorChange: (message: string) => void;
+  attempt: AuthAttempt;
 }
 
 const EMPTY_FIELDS: AuthFields = { name: '', email: '', password: '' };
 
-function submitCredentials(mode: AuthMode, fields: AuthFields, callbackURL: string) {
+function submitCredentials(mode: AuthMode, fields: AuthFields, callbackURL: string, signal: AbortSignal) {
   const credentials = { email: fields.email.trim(), password: fields.password, callbackURL };
   if (mode === 'sign-up') {
-    return authClient.signUp.email({ ...credentials, name: fields.name.trim() });
+    return authClient.signUp.email({ ...credentials, name: fields.name.trim() }, { signal });
   }
-  return authClient.signIn.email(credentials);
+  return authClient.signIn.email(credentials, { signal });
 }
 
 export function EmailAuthForm({
   mode,
   nextPath,
-  formError,
-  onFormErrorChange,
+  attempt,
 }: EmailAuthFormProps): ReactElement {
   const navigate = useNavigate();
   const auth = useAuth();
   const [fields, setFields] = useState<AuthFields>(EMPTY_FIELDS);
   const [errors, setErrors] = useState<AuthFieldErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = attempt.pending === 'email';
   const nameRef = useRef<HTMLInputElement | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
   const passwordRef = useRef<HTMLInputElement | null>(null);
@@ -54,7 +53,7 @@ export function EmailAuthForm({
   const setField = (field: keyof AuthFields, value: string) => {
     setFields((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-    onFormErrorChange('');
+    attempt.clearError();
   };
 
   const validateField = (field: keyof AuthFields) => {
@@ -70,6 +69,7 @@ export function EmailAuthForm({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (attempt.pending) return;
     const nextErrors = validateAuthFields(fields, mode);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
@@ -77,21 +77,13 @@ export function EmailAuthForm({
       return;
     }
 
-    setIsSubmitting(true);
-    onFormErrorChange('');
-    try {
-      const result = await submitCredentials(mode, fields, nextPath);
-      if (result.error) {
-        onFormErrorChange(getAuthErrorMessage(result.error));
-        return;
-      }
+    await attempt.run('email', async (signal) => {
+      const result = await submitCredentials(mode, fields, nextPath, signal);
+      if (signal.aborted) return;
+      if (result.error) return getAuthErrorMessage(result.error);
       await auth.refreshSession();
-      navigate(nextPath, { replace: true });
-    } catch {
-      onFormErrorChange('Unable to reach LogosAI. Check your connection and try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
+      if (!signal.aborted) navigate(nextPath, { replace: true });
+    });
   };
 
   return (
@@ -128,9 +120,9 @@ export function EmailAuthForm({
         onChange={(value) => setField('password', value)}
       />
       <p role="alert" className="min-h-5 text-sm font-bold text-error-foreground">
-        {formError}
+        {attempt.error}
       </p>
-      <Button type="submit" className="h-12 w-full" disabled={isSubmitting}>
+      <Button type="submit" className="h-12 w-full" disabled={attempt.pending !== null}>
         {isSubmitting ? <LoaderCircle className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
         {mode === 'sign-up' ? 'Create account' : 'Sign in'}
       </Button>

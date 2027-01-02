@@ -57,7 +57,8 @@ function reconcileWorkspaceRoute(state: RouteSyncState, input: RouteSyncInput): 
     state.pending = true;
     return;
   }
-  if (state.pathname !== input.pathname || state.known !== input.known) {
+  if (followDeletedReading(state, input)) return;
+  if (routeChanged(state, input)) {
     state.known = input.known;
     state.pathname = input.pathname;
     state.pending = true;
@@ -91,5 +92,18 @@ function applyRequestedDocument(
     workspace.startNewDocument();
     return false;
   }
+  return true;
+}
+
+function routeChanged(state: RouteSyncState, input: RouteSyncInput): boolean {
+  return state.pathname !== input.pathname || state.known !== input.known;
+}
+
+function followDeletedReading(state: RouteSyncState, input: RouteSyncInput): boolean {
+  if (state.pathname !== input.pathname || !state.known || input.known
+    || state.activeId !== input.targetId || state.activeId === input.activeId) return false;
+  state.known = false;
+  state.activeId = input.activeId;
+  input.navigate(input.activeId ? readingPath(input.activeId) : '/app/new', { replace: true });
   return true;
 }

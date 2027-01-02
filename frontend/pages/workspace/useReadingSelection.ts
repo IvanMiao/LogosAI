@@ -46,9 +46,14 @@ export function useReadingSelection({
 }: UseReadingSelectionInput): ReadingSelection {
   const { commit, state } = store;
   const anchorStorage = state.anchorStorage;
-  const [selectionToolbarPlacement, setSelectionToolbarPlacement] =
-    useState<SelectionToolbarPlacement | null>(null);
-  const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null);
+  const [pending, setPending] = useState<{
+    selection: PendingSelection;
+    placement: SelectionToolbarPlacement;
+    documentId: string;
+  } | null>(null);
+  const documentId = activeDocument?.id;
+  const currentSelection = pending?.documentId === documentId ? pending : null;
+  const pendingSelection = currentSelection?.selection;
   const activeAnchorId = getActiveAnchorIdForDocument(anchorStorage, activeDocument?.id);
   const activeAnchor = getActiveAnchor(anchorStorage.anchorsById, activeAnchorId, activeDocument?.id);
   const anchors = getAnchorsForDocument(anchorStorage.anchorsById, activeDocument?.id);
@@ -57,13 +62,11 @@ export function useReadingSelection({
     selection: PendingSelection,
     placement: SelectionToolbarPlacement,
   ) => {
-    setPendingSelection(selection);
-    setSelectionToolbarPlacement(placement);
-  }, []);
+    if (documentId) setPending({ selection, placement, documentId });
+  }, [documentId]);
 
   const dismissSelectionToolbar = useCallback(() => {
-    setPendingSelection(null);
-    setSelectionToolbarPlacement(null);
+    setPending(null);
   }, []);
 
   const confirmPendingSelection = useCallback((onError: (message: string) => void): TextAnchor | null => {
@@ -95,7 +98,7 @@ export function useReadingSelection({
       return setWorkspaceActiveAnchor(current, activeDocument.id, anchorId);
     });
     if (!validAnchor || !saved) return false;
-    setSelectionToolbarPlacement(null);
+    setPending(null);
     return true;
   }, [activeDocument, commit]);
 
@@ -103,12 +106,12 @@ export function useReadingSelection({
     if (activeDocument) {
       commit((current) => setWorkspaceActiveAnchor(current, activeDocument.id, null));
     }
-    setSelectionToolbarPlacement(null);
+    setPending(null);
   }, [activeDocument, commit]);
 
   const activateAnchor = useCallback((anchor: TextAnchor) => {
     commit((current) => activateWorkspaceAnchor(current, anchor));
-    setSelectionToolbarPlacement(null);
+    setPending(null);
   }, [commit]);
 
   return {
@@ -116,7 +119,7 @@ export function useReadingSelection({
     activeAnchor,
     activeAnchorId,
     anchors,
-    selectionToolbarPlacement,
+    selectionToolbarPlacement: currentSelection?.placement ?? null,
     showSelectionActions,
     dismissSelectionToolbar,
     resetSelectionState: dismissSelectionToolbar,

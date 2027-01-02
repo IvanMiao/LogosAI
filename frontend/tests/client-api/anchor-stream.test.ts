@@ -141,3 +141,22 @@ describe('legacy stream transport', () => {
       .rejects.toThrow('Sign in to analyze this text.');
   });
 });
+
+describe.each(['analysis', 'anchor'])('%s event validation', (kind) => {
+  it.each([
+    [event('done', { result: ' ' }), /without a result/],
+    [event('done', { result: 'A' }) + event('chunk', { delta: 'late' }), /after completion/],
+    [event('done', { result: 'A' }) + event('done', { result: 'B' }), /after completion/],
+    [event('chunk', { delta: 1 }) + event('done', { result: 'A' }), /Invalid/],
+    [event('stage', { stage: 'unknown' }) + event('done', { result: 'A' }), /Invalid/],
+  ] as const)('rejects invalid input %s', async (stream, message) => {
+    respondWith(stream);
+    const handlers = callbacks();
+    const run = kind === 'anchor'
+      ? runAnchorSkill(request, handlers)
+      : streamAnalysis({ model: request.model, text: 'Source', userLanguage: 'en' }, handlers);
+    await expect(run).rejects.toThrow(message);
+    expect(handlers.onChunk).not.toHaveBeenCalled();
+    expect(handlers.onStage).not.toHaveBeenCalled();
+  });
+});

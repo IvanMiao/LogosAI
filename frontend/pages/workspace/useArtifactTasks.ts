@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   appendArtifactContent,
   createStreamingArtifact,
@@ -92,6 +92,7 @@ function createTaskContext(
     onThinking: (delta) => patch((item) => ({ thinking: (item.thinking ?? '') + delta })),
     onChunk: (chunk) => update((current) => appendArtifactContent(current, artifactId, chunk)),
     onMetadata: ({ requestId, traceId }) => {
+      if (controller.signal.aborted) return;
       tasks[requestId] = controller;
       patch(() => ({ requestId, traceId }));
     },
@@ -110,10 +111,22 @@ async function executeTask(
   const controller = new AbortController();
   tasks[requestId] = controller;
 
+  const isCurrent = () => tasks[requestId] === controller;
+  const deliver: ArtifactStorageUpdater = (change) => {
+    if (isCurrent() && !controller.signal.aborted) update(change);
+  };
+  const stop = () => {
+    if (!isCurrent()) return;
+    clearRunningController(tasks, controller);
+    update(current => updateArtifact(current, artifact.id, item => ({
+      ...item, status: 'stopped', stage: undefined, updatedAt: new Date().toISOString(),
+    })));
+  };
+  controller.signal.addEventListener('abort', stop, { once: true });
   try {
     update((current) => prependArtifact(current, artifact));
-    const result = await execute(createTaskContext(artifact.id, controller, tasks, update));
-    update((current) => updateArtifact(current, artifact.id, (item) => ({
+    const result = await execute(createTaskContext(artifact.id, controller, tasks, deliver));
+    deliver((current) => updateArtifact(current, artifact.id, (item) => ({
       ...item,
       content: result.content,
       requestId: result.requestId ?? item.requestId,
@@ -125,7 +138,7 @@ async function executeTask(
   } catch (error) {
     const aborted = isAbortError(error);
     const message = error instanceof Error ? error.message : String(error);
-    update((current) => updateArtifact(current, artifact.id, (item) => ({
+    deliver((current) => updateArtifact(current, artifact.id, (item) => ({
       ...item,
       status: aborted ? 'stopped' : 'failed',
       stage: undefined,
@@ -133,6 +146,7 @@ async function executeTask(
       updatedAt: new Date().toISOString(),
     })));
   } finally {
+    controller.signal.removeEventListener('abort', stop);
     clearRunningController(tasks, controller);
   }
 }
@@ -142,6 +156,14 @@ export function useArtifactTasks({
   updateArtifacts,
 }: UseArtifactTasksInput): ArtifactTasks {
   const runningTasksRef = useRef<RunningTasks>({});
+  useEffect(() => {
+    const tasks = runningTasksRef.current;
+    return () => {
+      const controllers = new Set(Object.values(tasks));
+      for (const key of Object.keys(tasks)) delete tasks[key];
+      for (const controller of controllers) controller.abort();
+    };
+  }, []);
   const runArtifactTask = useCallback((input: RunArtifactTaskInput) => (
     executeTask(input, runningTasksRef.current, updateArtifacts)
   ), [updateArtifacts]);
