@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UserSettingsProvider } from '@/features/user-settings';
 import { SettingsPage, useSettingsPage } from '@/pages/settings';
@@ -50,4 +50,32 @@ describe('model settings', () => {
     await screen.findByRole('button', { name: 'Save settings' });
     expect(screen.getByRole('combobox', { name: 'Model' })).toHaveTextContent(displayName);
   });
+});
+
+const settingsResponse = () => Response.json({
+  settings: { model: 'gemini-2.5-flash', hasApiKey: true, apiKeyHint: 'test', updatedAt: null },
+});
+
+it('clears the success message if the next operation fails', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(settingsResponse())
+    .mockResolvedValueOnce(settingsResponse()).mockRejectedValueOnce(new Error('Cannot remove')));
+  const { result } = renderHook(useSettingsPage, { wrapper: UserSettingsProvider });
+  await waitFor(() => expect(result.current.hasApiKey).toBe(true));
+  await act(() => result.current.saveSettings());
+  expect(result.current.saveSuccess).toBe(true);
+  await act(() => result.current.clearApiKey());
+  expect(result.current.error).toBe('Cannot remove');
+  expect(result.current.saveSuccess).toBe(false);
+});
+
+it('serializes competing settings actions even in the same event', async () => {
+  const fetchMock = vi.fn().mockResolvedValueOnce(settingsResponse()).mockResolvedValueOnce(settingsResponse());
+  vi.stubGlobal('fetch', fetchMock);
+  const { result } = renderHook(useSettingsPage, { wrapper: UserSettingsProvider });
+  await waitFor(() => expect(result.current.hasApiKey).toBe(true));
+  await act(async () => {
+    await Promise.all([result.current.saveSettings(), result.current.clearApiKey()]);
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(result.current.saveSuccess).toBe(true);
 });
