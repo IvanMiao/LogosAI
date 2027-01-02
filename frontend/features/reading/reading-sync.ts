@@ -119,6 +119,7 @@ class ReadingSyncController implements ReadingSync {
   private conflicts: ReadingConflict[] = [];
   private isHydrated = false;
   private started = false;
+  private inFlight: LocalWorkspaceState | null = null;
   private generation = 0;
   private autoRetryCount = 0;
   private retryJournal: WorkspaceSyncJournal | null = null;
@@ -134,6 +135,7 @@ class ReadingSyncController implements ReadingSync {
     this.generation += 1;
     this.clearTimer();
     this.isHydrated = false;
+    this.inFlight = null;
     const generation = this.generation;
     const before = this.latestState;
     const journal = this.retryJournal ?? this.options.journal.read();
@@ -151,7 +153,7 @@ class ReadingSyncController implements ReadingSync {
     if (!this.started || !engine) return;
     this.clearTimer();
     this.persistJournal(engine, state);
-    if (!this.isHydrated) {
+    if (!this.isHydrated || this.inFlight) {
       this.emit();
       return;
     }
@@ -198,7 +200,13 @@ class ReadingSyncController implements ReadingSync {
   }
 
   private persistJournal(engine: WorkspaceSyncState, state: LocalWorkspaceState): void {
-    this.storageFailed = !this.options.journal.write(engine.journal(state));
+    this.storageFailed = !this.options.journal.write(this.recoveryJournal(engine, state));
+  }
+
+  private recoveryJournal(engine: WorkspaceSyncState, state: LocalWorkspaceState): WorkspaceSyncJournal {
+    const journal = engine.journal(state);
+    // A reverted edit may match the old baseline while the server is accepting a newer one.
+    return this.inFlight ? includeNewEdits(journal, this.inFlight, state) : journal;
   }
 
   private clearTimer(): void {
@@ -252,14 +260,16 @@ class ReadingSyncController implements ReadingSync {
     const active = () => this.isCurrent(generation);
     if (!active()) return;
     try {
+      this.inFlight = this.latestState;
       await savePending(this.options.cloud, engine, this.latestState, active);
       if (!active()) return;
       this.autoRetryCount = 0;
       this.error = '';
-      this.status = engine.conflicts.length ? 'conflict' : 'saved';
-      this.emit();
+      this.inFlight = null;
+      this.update(this.latestState);
     } catch (error) {
       if (!active()) return;
+      this.inFlight = null;
       if (isRevisionConflict(error) && this.autoRetryCount < 1) {
         this.autoRetryCount += 1;
         this.restartFromJournal();
@@ -268,10 +278,6 @@ class ReadingSyncController implements ReadingSync {
           ? error.message
           : 'Unable to sync. Your changes remain on this device.';
         this.status = 'error';
-        this.emit();
-      }
-    } finally {
-      if (active()) {
         this.persistJournal(engine, this.latestState);
         this.emit();
       }
@@ -279,7 +285,7 @@ class ReadingSyncController implements ReadingSync {
   }
 
   private restartFromJournal(): void {
-    if (this.engine) this.retryJournal = this.engine.journal(this.latestState);
+    if (this.engine) this.retryJournal = this.recoveryJournal(this.engine, this.latestState);
     this.start();
   }
 

@@ -378,3 +378,48 @@ describe('reading sync', () => {
     harness.stop();
   });
 });
+
+it('resends reverted preferences after an older write completes', async () => {
+  const h = createHarness();
+  const save = h.cloud.savePreferences;
+  let release!: () => void;
+  h.cloud.savePreferences = async (value) => {
+    await new Promise<void>((resolve) => { release = resolve; });
+    h.cloud.savePreferences = save;
+    return save(value);
+  };
+  await waitForStatus(h.sync, () => h.snapshot, 'saved');
+  h.update(state => ({ ...state, analysisLanguage: 'zh' }));
+  await vi.waitFor(() => expect(release).toBeDefined());
+  h.update(state => ({ ...state, analysisLanguage: 'en' }));
+  expect(h.journal.value.preferencesDirty).toBe(true);
+  const during = h.snapshot.status;
+  release();
+  await vi.waitFor(() => expect(h.snapshot.status).toBe('saved'));
+  expect(during).toBe('saving');
+  expect(h.cloud.state.preferences.analysisLanguage).toBe('en');
+  expect(h.journal.value.preferencesDirty).toBe(false);
+  h.stop();
+});
+
+it('deletes a newly created reading removed while its first write is pending', async () => {
+  const h = createHarness();
+  let release!: () => void;
+  h.cloud.saveNext = async (session, revision) => {
+    await new Promise<void>((resolve) => { release = resolve; });
+    return h.cloud.persistSession(session, revision);
+  };
+  await waitForStatus(h.sync, () => h.snapshot, 'saved');
+  const before = h.state;
+  h.update(() => createLocalWorkspaceState([original, {
+    ...original, document: { ...original.document, id: 'temporary' },
+  }], preferences));
+  await vi.waitFor(() => expect(release).toBeDefined());
+  h.update(() => before);
+  expect(h.journal.value.deletedSessionIds).toEqual(['temporary']);
+  release();
+  await vi.waitFor(() => expect(h.snapshot.status).toBe('saved'));
+  expect(h.cloud.state.sessions.map(s => s.document.id)).toEqual(['original']);
+  expect(h.journal.value.deletedSessionIds).toEqual([]);
+  h.stop();
+});
