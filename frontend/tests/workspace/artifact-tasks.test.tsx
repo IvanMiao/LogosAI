@@ -1,6 +1,6 @@
 import { act, useCallback, useState } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createEmptyArtifactStorage,
   type ArtifactStorageState,
@@ -177,4 +177,51 @@ describe('artifact task lifecycle', () => {
     });
   });
 
+});
+
+it('cancels the request on unmount and ignores late writes', async () => {
+  const updateArtifacts = vi.fn();
+  const { result, unmount } = renderHook(() => useArtifactTasks({
+    artifactStorage: createEmptyArtifactStorage(), updateArtifacts,
+  }));
+  let finish!: () => void;
+  let signal!: AbortSignal;
+  const task = result.current.runArtifactTask({
+    ...TASK_SOURCE,
+    execute: context => new Promise(resolve => {
+      signal = context.signal;
+      context.onMetadata({ requestId: 'server' });
+      finish = () => {
+        context.onChunk('late');
+        resolve({ content: 'late' });
+      };
+    }),
+  });
+  unmount();
+  updateArtifacts.mockClear();
+  finish();
+  await task;
+  expect(signal.aborted).toBe(true);
+  expect(updateArtifacts).not.toHaveBeenCalled();
+});
+
+it('keeps stopped output when a transport ignores cancellation', async () => {
+  const { result } = renderHook(useArtifactTaskHarness);
+  let finish!: () => void;
+  let task!: Promise<void>;
+  act(() => {
+    task = result.current.runArtifactTask({
+      ...TASK_SOURCE,
+      execute: context => new Promise(resolve => {
+        context.onChunk('partial');
+        finish = () => {
+          context.onRestart();
+          resolve({ content: 'late' });
+        };
+      }),
+    });
+  });
+  act(() => result.current.stopArtifact(getOnlyArtifact(result.current.artifactStorage)));
+  await act(async () => { finish(); await task; });
+  expect(getOnlyArtifact(result.current.artifactStorage)).toMatchObject({ status: 'stopped', content: 'partial' });
 });
