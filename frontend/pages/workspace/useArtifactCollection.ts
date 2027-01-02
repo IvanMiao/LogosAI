@@ -61,8 +61,7 @@ export function useArtifactCollection({
     viewStore?.write(documentId, 'selectedArtifactId', id);
   }, [documentId, viewStore]);
   const activeArtifacts = getArtifactsForAnchor(artifactStorage, activeAnchor?.id ?? null);
-  const selectedArtifact = activeArtifacts.find((artifact) => artifact.id === selectedArtifactId);
-  const activeArtifact = selectedArtifact ?? getActiveArtifact(activeArtifacts);
+  const activeArtifact = getActiveArtifact(activeArtifacts, selectedArtifactId);
   const noteDraftContent = getNoteDraft(activeArtifacts)?.content ?? '';
   const artifactCountByAnchorId = Object.fromEntries(anchors.map((anchor) => [
     anchor.id,
@@ -78,9 +77,9 @@ export function useArtifactCollection({
 
   const selectArtifact = useCallback((artifactId: string) => {
     const artifactExists = Object.values(artifactStorage.artifactsByAnchorId)
-      .some((artifacts) => artifacts.some((artifact) => artifact.id === artifactId));
+      .some((artifacts) => artifacts.some(artifact => artifact.documentId === documentId && artifact.id === artifactId));
     if (artifactExists) setSelectedArtifactId(artifactId);
-  }, [artifactStorage.artifactsByAnchorId, setSelectedArtifactId]);
+  }, [artifactStorage.artifactsByAnchorId, documentId, setSelectedArtifactId]);
 
   const resetSelectedArtifact = useCallback(() => {
     setSelectedArtifactId(null);
@@ -116,8 +115,9 @@ export function useArtifactCollection({
   };
 }
 
-function getSelectedId(ids: Record<string, string | null>, documentId: string, store?: ReadingViewStore): unknown {
-  return Object.prototype.hasOwnProperty.call(ids, documentId)
+function getSelectedId(ids: Record<string, string | null>, documentId: string, store?: ReadingViewStore): string | null {
+  const value = Object.prototype.hasOwnProperty.call(ids, documentId)
     ? ids[documentId]
     : store?.read(documentId).selectedArtifactId;
+  return typeof value === 'string' ? value : null;
 }
