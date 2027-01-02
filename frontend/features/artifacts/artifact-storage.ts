@@ -67,10 +67,11 @@ export function readStoredArtifacts(storageScope?: string): ArtifactStorageState
 export function writeStoredArtifacts(
   state: ArtifactStorageState,
   storageScope?: string,
-): void {
+): boolean {
   try {
     writeScopedStorage(ARTIFACT_STORAGE_KEY, JSON.stringify(state), storageScope);
+    return true;
   } catch {
-    // Storage can fail in private browsing or when quota is exhausted.
+    return false;
   }
 }

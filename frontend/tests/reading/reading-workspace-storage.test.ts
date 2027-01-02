@@ -75,6 +75,17 @@ describe('reading workspace storage', () => {
     vi.restoreAllMocks();
   });
 
+  it.each(['anchorStorage', 'artifactStorage', 'readerPreferences', 'analysisLanguage'] as const)(
+    'reports a failed %s write', (key) => {
+      const previous = createWorkspace();
+      const value = key === 'analysisLanguage' ? 'fr' : { ...previous[key] };
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      });
+      expect(writeLocalWorkspace(previous, { ...previous, [key]: value }, userId)).toBe(false);
+    },
+  );
+
   it('does not persist annotation deletions when the document library write fails', () => {
     const previous = createWorkspace();
     writeStoredDocumentLibrary(previous.documentLibrary, userId);
@@ -98,4 +109,22 @@ describe('reading workspace storage', () => {
     expect(localStorage.getItem(anchorsKey)).toBe(storedAnchors);
     expect(localStorage.getItem(artifactsKey)).toBe(storedArtifacts);
   });
+});
+
+it('restores earlier writes when a later part of a deletion fails', () => {
+  const previous = createWorkspace();
+  writeStoredDocumentLibrary(previous.documentLibrary, userId);
+  writeStoredAnchors(previous.anchorStorage, userId);
+  const stored = [localStorage.getItem(libraryKey), localStorage.getItem(anchorsKey)];
+  const set = Storage.prototype.setItem;
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (key === artifactsKey) throw new DOMException('Full', 'QuotaExceededError');
+    set.call(this, key, value);
+  });
+  try {
+    expect(writeLocalWorkspace(previous, deleteDocument(previous, document.id), userId)).toBe(false);
+    expect([localStorage.getItem(libraryKey), localStorage.getItem(anchorsKey)]).toEqual(stored);
+  } finally {
+    spy.mockRestore();
+  }
 });

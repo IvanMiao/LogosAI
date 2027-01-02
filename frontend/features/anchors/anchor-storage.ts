@@ -46,10 +46,11 @@ export function readStoredAnchors(storageScope?: string): AnchorStorageState {
 export function writeStoredAnchors(
   state: AnchorStorageState,
   storageScope?: string,
-): void {
+): boolean {
   try {
     writeScopedStorage(ANCHOR_STORAGE_KEY, JSON.stringify(state), storageScope);
+    return true;
   } catch {
-    // Storage can fail in private browsing or when quota is exhausted.
+    return false;
   }
 }
