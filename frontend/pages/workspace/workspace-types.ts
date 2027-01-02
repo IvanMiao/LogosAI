@@ -76,7 +76,7 @@ export interface WorkspaceController {
   setSessionTitle: (title: string) => void;
   importPastedText: () => void;
   importPdf: (selection: PdfImport) => void;
-  importTextFile: (file: File | null) => Promise<void>;
+  importTextFile: (file: File | null, signal?: AbortSignal) => Promise<void>;
   showSelectionActions: (
     selection: PendingSelection,
     placement: SelectionToolbarPlacement,

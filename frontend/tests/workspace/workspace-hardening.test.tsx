@@ -1,7 +1,7 @@
 import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readStoredAnchors, writeStoredAnchors } from '@/features/anchors';
 import { writeStoredArtifacts } from '@/features/artifacts';
@@ -131,6 +131,21 @@ describe('workspace hardening', () => {
     expect(screen.queryByRole('region', { name: 'Reading surface' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start reading' }));
     expect(await screen.findByRole('region', { name: 'Reading surface' })).toHaveTextContent('Keep this passage.');
+  });
+
+  it('ignores a slow file after the reader selects another file', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    let finish!: (value: string) => void;
+    const slow = new File([], 'slow.txt');
+    const fast = new File([], 'fast.md');
+    Object.defineProperty(slow, 'text', { value: () => new Promise<string>(resolve => { finish = resolve; }) });
+    Object.defineProperty(fast, 'text', { value: async () => 'Second file' });
+    const input = screen.getByLabelText('Open text file');
+    await user.upload(input, slow);
+    await user.upload(input, fast);
+    await act(async () => finish('First file'));
+    expect(screen.getByRole('region', { name: 'Reading surface' })).toHaveTextContent('Second file');
   });
 
   it('opens a supported file directly from the visible paste form', async () => {

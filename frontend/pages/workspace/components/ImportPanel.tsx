@@ -1,7 +1,7 @@
 import type { PdfImport } from '@/features/pdf/pdf-selection';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { useRef, useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
 import { FileUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/class-name';
@@ -14,7 +14,7 @@ interface ImportPanelProps {
   onSessionTitleChange: (title: string) => void;
   onImportPastedText: () => void;
   onImportPdf: (selection: PdfImport) => void;
-  onImportTextFile: (file: File | null) => Promise<void>;
+  onImportTextFile: (file: File | null, signal?: AbortSignal) => Promise<void>;
 }
 
 function isPdfFile(file: File): boolean {
@@ -67,14 +67,21 @@ export function ImportPanel(props: ImportPanelProps): ReactElement {
   const dragDepthRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const pendingText = useRef<AbortController | null>(null);
+  useEffect(() => () => pendingText.current?.abort(), []);
+
   const openSelectedFile = (file: File | undefined) => {
     if (!file) return;
+    pendingText.current?.abort();
     setFileError('');
     if (isPdfFile(file)) {
       setPdf(file);
       return;
     }
-    onImportTextFile(file).catch(() => {
+    const controller = new AbortController();
+    pendingText.current = controller;
+    onImportTextFile(file, controller.signal).catch(() => {
+      if (controller.signal.aborted) return;
       setFileError('Could not open this file. Try opening it again.');
     });
   };
@@ -132,6 +139,7 @@ export function ImportPanel(props: ImportPanelProps): ReactElement {
         onDrop={handleDrop}
         onSubmit={(event) => {
           event.preventDefault();
+          pendingText.current?.abort();
           onImportPastedText();
         }}
       >

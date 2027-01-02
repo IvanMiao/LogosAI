@@ -28,7 +28,7 @@ interface ReadingLibrary {
   setSessionTitle: (title: string) => void;
   importPdf: (selection: PdfImport) => boolean;
   importPastedText: () => boolean;
-  importTextFile: (file: File | null) => Promise<boolean>;
+  importTextFile: (file: File | null, signal?: AbortSignal) => Promise<boolean>;
   openDocument: (documentId: string) => boolean;
   renameDocument: (documentId: string, title: string) => void;
   startNewDocument: () => boolean;
@@ -84,34 +84,16 @@ export function useReadingLibrary(store: ReadingWorkspaceStore): ReadingLibrary 
     return added;
   }, [addDocument, importState.pasteText, importState.sessionTitle]);
 
-  const importTextFile = useCallback(async (file: File | null): Promise<boolean> => {
-    if (!file) return false;
-    if (!isSupportedTextFile(file.name)) {
-      setImportState((current) => ({
-        ...current,
-        importError: `Could not import ${file.name}. Only .txt, .md, and .pdf files are supported. Choose another file, or paste the text above.`,
-      }));
-      return false;
-    }
-    let text: string;
-    try {
-      text = (await file.text()).trim();
-    } catch {
-      setImportState((current) => ({
-        ...current,
-        importError: `Could not read ${file.name}. Try opening it again, or paste the text above.`,
-      }));
-      return false;
-    }
-    if (!text) {
-      setImportState((current) => ({
-        ...current,
-        importError: 'The selected file is empty. Choose another file, or paste the text above.',
-      }));
+  const importTextFile = useCallback(async (file: File | null, signal?: AbortSignal): Promise<boolean> => {
+    if (!file || signal?.aborted) return false;
+    const result = await readTextFile(file);
+    if (signal?.aborted) return false;
+    if ('error' in result) {
+      setImportState(current => ({ ...current, importError: result.error }));
       return false;
     }
     const added = addDocument(createWorkspaceDocument(
-      text,
+      result.text,
       'file',
       file.name,
       importState.sessionTitle,
@@ -145,4 +127,18 @@ export function useReadingLibrary(store: ReadingWorkspaceStore): ReadingLibrary 
     renameDocument,
     startNewDocument,
   };
+}
+
+async function readTextFile(file: File): Promise<{ text: string } | { error: string }> {
+  if (!isSupportedTextFile(file.name)) {
+    return {
+      error: `Could not import ${file.name}. Only .txt, .md, and .pdf files are supported. Choose another file, or paste the text above.`,
+    };
+  }
+  try {
+    const text = (await file.text()).trim();
+    return text ? { text } : { error: 'The selected file is empty. Choose another file, or paste the text above.' };
+  } catch {
+    return { error: `Could not read ${file.name}. Try opening it again, or paste the text above.` };
+  }
 }
