@@ -1,4 +1,3 @@
-import type { AiPayloads, AnchorIdentity } from '@logosai/shared/ai-events';
 import type { AnalysisStreamStage, AnalysisModel } from '@/types';
 import type { AnchorSkill, TextAnchor } from '@/features/anchors';
 import type { WorkspaceDocument } from '@/features/reading';
@@ -7,8 +6,7 @@ import {
   RemoteApiError,
   reportUnexpectedApiError,
 } from '@/client-api/api-error';
-import type { ParsedSseEvent } from '@/utils/parse-sse';
-import { readSseStream } from './sse-stream';
+import { readAiStream } from './ai-stream';
 
 export interface AnchorStreamMetadata {
   requestId: string;
@@ -33,20 +31,8 @@ export interface AnchorExplainCallbacks {
   onMetadata: (metadata: AnchorStreamMetadata) => void;
 }
 
-type AnchorSsePayload = AnchorIdentity & Partial<
-  AiPayloads['stage'] & AiPayloads['chunk'] & AiPayloads['done'] & AiPayloads['error']
->;
-
 export interface AnchorExplainResult extends AnchorStreamMetadata {
   result: string;
-}
-
-function toMetadata(payload: AnchorSsePayload): AnchorStreamMetadata {
-  return {
-    requestId: payload.request_id,
-    traceId: payload.trace_id,
-    anchorId: payload.anchor_id,
-  };
 }
 
 export async function runAnchorSkill(
@@ -103,82 +89,20 @@ async function requestAnchorSkill(
   return readAnchorStream(response.body, request.anchor.id, callbacks);
 }
 
-interface AnchorStreamState {
-  metadata: AnchorStreamMetadata | null;
-  result: string | null;
-}
-
 function requireMetadata(
-  payload: AnchorSsePayload,
+  payload: Record<string, unknown>,
   expectedAnchorId: string,
   previous: AnchorStreamMetadata | null,
 ): AnchorStreamMetadata {
-  const metadata = toMetadata(payload);
-  if (typeof metadata.requestId !== 'string' || !metadata.requestId
-    || typeof metadata.traceId !== 'string' || !metadata.traceId
-    || metadata.anchorId !== expectedAnchorId) {
+  const { request_id: requestId, trace_id: traceId, anchor_id: anchorId } = payload;
+  if (typeof requestId !== 'string' || !requestId
+    || typeof traceId !== 'string' || !traceId || anchorId !== expectedAnchorId) {
     throw new Error('Invalid anchored stream identity');
   }
-  if (previous && (previous.requestId !== metadata.requestId
-    || previous.traceId !== metadata.traceId)) {
+  if (previous && (previous.requestId !== requestId || previous.traceId !== traceId)) {
     throw new Error('Anchored stream identity changed before completion');
   }
-  return metadata;
-}
-
-function handleAnchorEvent(
-  event: ParsedSseEvent,
-  state: AnchorStreamState,
-  anchorId: string,
-  callbacks: AnchorExplainCallbacks,
-): void {
-  if (!['stage', 'chunk', 'thinking', 'done', 'error'].includes(event.event)) return;
-  const payload = JSON.parse(event.data) as AnchorSsePayload;
-  const metadata = requireMetadata(payload, anchorId, state.metadata);
-  if (event.event === 'error') {
-    throw new RemoteApiError(payload.message || 'Anchored explain failed');
-  }
-  if (state.result !== null) {
-    throw new Error('Anchored stream received an event after completion');
-  }
-  if (!state.metadata) callbacks.onMetadata(metadata);
-  state.metadata = metadata;
-
-  state.result = dispatchAnchorPayload(event.event, payload, metadata, callbacks);
-}
-
-function dispatchAnchorStage(
-  stage: AnalysisStreamStage | undefined,
-  metadata: AnchorStreamMetadata,
-  callbacks: AnchorExplainCallbacks,
-): void {
-  if (stage === 'retry') callbacks.onRestart?.();
-  if (stage) callbacks.onStage(stage, metadata);
-}
-
-function dispatchAnchorPayload(
-  eventName: string,
-  payload: AnchorSsePayload,
-  metadata: AnchorStreamMetadata,
-  callbacks: AnchorExplainCallbacks,
-): string | null {
-  switch (eventName) {
-    case 'stage':
-      dispatchAnchorStage(payload.stage, metadata, callbacks);
-      break;
-    case 'thinking':
-      if (payload.delta) callbacks.onThinking?.(payload.delta, metadata);
-      break;
-    case 'chunk':
-      if (payload.delta) callbacks.onChunk(payload.delta, metadata);
-      break;
-    case 'done':
-      if (typeof payload.result !== 'string' || !payload.result.trim()) {
-        throw new Error('Anchored stream completed without a result');
-      }
-      return payload.result;
-  }
-  return null;
+  return { requestId, traceId, anchorId };
 }
 
 async function readAnchorStream(
@@ -186,10 +110,19 @@ async function readAnchorStream(
   anchorId: string,
   callbacks: AnchorExplainCallbacks,
 ): Promise<AnchorExplainResult> {
-  const state: AnchorStreamState = { metadata: null, result: null };
-  await readSseStream(body, (event) => handleAnchorEvent(event, state, anchorId, callbacks));
-  if (!state.metadata || state.result === null) {
-    throw new Error('Stream ended unexpectedly before completion');
-  }
-  return { ...state.metadata, result: state.result };
+  const state: { metadata: AnchorStreamMetadata | null } = { metadata: null };
+  const result = await readAiStream(body, (event, payload) => {
+    const metadata = requireMetadata(payload, anchorId, state.metadata);
+    if (event.event === 'error') return;
+    if (!state.metadata) callbacks.onMetadata(metadata);
+    state.metadata = metadata;
+    if (event.event === 'stage') {
+      if (event.stage === 'retry') callbacks.onRestart?.();
+      callbacks.onStage(event.stage, metadata);
+    }
+    if (event.event === 'thinking') callbacks.onThinking?.(event.delta, metadata);
+    if (event.event === 'chunk') callbacks.onChunk(event.delta, metadata);
+  });
+  if (!state.metadata) throw new Error('Invalid anchored stream identity');
+  return { ...state.metadata, result };
 }

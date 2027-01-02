@@ -4,21 +4,9 @@ import {
   RemoteApiError,
   reportUnexpectedApiError,
 } from '@/client-api/api-error';
-import {
-  type ParsedSseEvent,
-  type StreamChunkPayload,
-  type StreamDonePayload,
-  type StreamErrorPayload,
-  type StreamStagePayload,
-} from '@/utils/parse-sse';
-import { readSseStream } from './sse-stream';
+import { readAiStream } from './ai-stream';
 
 const STREAM_FLUSH_INTERVAL_MS = 40;
-
-function deliverThinking(event: ParsedSseEvent, callbacks: StreamAnalysisCallbacks): void {
-  const payload = JSON.parse(event.data) as StreamChunkPayload;
-  callbacks.onThinking?.(payload.delta);
-}
 
 export interface StreamAnalysisRequest {
   model: string;
@@ -86,8 +74,6 @@ async function readAnalysisStream(
   callbacks: StreamAnalysisCallbacks,
 ): Promise<string> {
   let pendingChunk = '';
-  let finalResult = '';
-  let hasDoneEvent = false;
   let lastFlushAt = performance.now();
 
   const flushPendingChunk = () => {
@@ -100,51 +86,23 @@ async function readAnalysisStream(
     callbacks.onChunk(nextChunk);
   };
 
-  const handleSseEvent = (event: ParsedSseEvent) => {
-    if (event.event === 'thinking') {
-      deliverThinking(event, callbacks);
-      return;
-    }
+  const result = await readAiStream(body, (event) => {
+    if (event.event === 'thinking') callbacks.onThinking?.(event.delta);
     if (event.event === 'stage') {
-      const payload = JSON.parse(event.data) as StreamStagePayload;
-      if (payload.stage === 'retry') {
+      if (event.stage === 'retry') {
         pendingChunk = '';
         callbacks.onRestart?.();
       }
-      callbacks.onStage(payload.stage);
-      return;
+      callbacks.onStage(event.stage);
     }
-
     if (event.event === 'chunk') {
-      const payload = JSON.parse(event.data) as StreamChunkPayload;
-      pendingChunk += payload.delta;
-
+      pendingChunk += event.delta;
       if (performance.now() - lastFlushAt >= STREAM_FLUSH_INTERVAL_MS) {
         flushPendingChunk();
         lastFlushAt = performance.now();
       }
-      return;
     }
-
-    if (event.event === 'done') {
-      const payload = JSON.parse(event.data) as StreamDonePayload;
-      hasDoneEvent = true;
-      finalResult = payload.result;
-      return;
-    }
-
-    if (event.event === 'error') {
-      const payload = JSON.parse(event.data) as StreamErrorPayload;
-      throw new RemoteApiError(payload.message || 'Streaming analysis failed');
-    }
-  };
-
-  await readSseStream(body, handleSseEvent);
+  });
   flushPendingChunk();
-
-  if (!hasDoneEvent) {
-    throw new Error('Stream ended unexpectedly before completion');
-  }
-
-  return finalResult;
+  return result;
 }
