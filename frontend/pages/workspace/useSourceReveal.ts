@@ -1,19 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import type { TextAnchor } from '@/features/anchors';
 import type { ParagraphReveal } from './useWorkspaceViewState';
-
-function scrollSourceIntoView(
-  source: HTMLElement | null | undefined,
-  block: ScrollLogicalPosition,
-): void {
-  const prefersReducedMotion = window.matchMedia?.(
-    '(prefers-reduced-motion: reduce)',
-  ).matches ?? false;
-  source?.scrollIntoView?.({
-    behavior: prefersReducedMotion ? 'auto' : 'smooth',
-    block,
-  });
-}
+import { HIGHLIGHT_DURATION_MS, scrollReadingTarget, useParagraphReveal } from './useParagraphReveal';
 
 export function useSourceAnchorReveal(
   paneRef: RefObject<HTMLElement | null>,
@@ -26,19 +14,21 @@ export function useSourceAnchorReveal(
   if (sourceRevealRequest !== prevRequest) {
     setPrevRequest(sourceRevealRequest);
     setRevealedAnchorId(sourceRevealRequest > 0 && activeAnchor ? activeAnchor.id : null);
+  } else if (revealedAnchorId && revealedAnchorId !== activeAnchor?.id) {
+    setRevealedAnchorId(null);
   }
 
   useEffect(() => {
     if (!revealedAnchorId) return undefined;
     paneRef.current?.dispatchEvent(new Event('reading-reveal'));
     const scrollTimer = window.setTimeout(() => {
-      scrollSourceIntoView(articleRef.current?.querySelector<HTMLElement>(
+      scrollReadingTarget(articleRef.current?.querySelector<HTMLElement>(
         '[data-active-range="true"], [data-active-source="true"]',
       ), 'center');
     }, 0);
     const highlightTimer = window.setTimeout(() => {
       setRevealedAnchorId((current) => (current === revealedAnchorId ? null : current));
-    }, 1800);
+    }, HIGHLIGHT_DURATION_MS);
     return () => {
       window.clearTimeout(scrollTimer);
       window.clearTimeout(highlightTimer);
@@ -54,31 +44,11 @@ export function useSourceParagraphReveal(
   paragraphReveal: ParagraphReveal | null,
   onParagraphRevealHandled?: () => void,
 ): ParagraphReveal | null {
-  const [prevReveal, setPrevReveal] = useState<ParagraphReveal | null>(null);
-  const [revealedParagraph, setRevealedParagraph] = useState<ParagraphReveal | null>(null);
-  if (paragraphReveal !== prevReveal) {
-    setPrevReveal(paragraphReveal);
-    if (paragraphReveal) setRevealedParagraph(paragraphReveal);
-  }
-
-  useEffect(() => {
-    if (!revealedParagraph) return undefined;
-    onParagraphRevealHandled?.();
-    paneRef.current?.dispatchEvent(new Event('reading-reveal'));
-    const { paragraphNumber } = revealedParagraph;
-    const scrollTimer = window.setTimeout(() => {
-      scrollSourceIntoView(articleRef.current?.querySelector<HTMLElement>(
-        `[data-paragraph-number="${paragraphNumber}"]`,
-      ), 'start');
-    }, 0);
-    const highlightTimer = window.setTimeout(() => {
-      setRevealedParagraph((current) => (current === revealedParagraph ? null : current));
-    }, 1800);
-    return () => {
-      window.clearTimeout(scrollTimer);
-      window.clearTimeout(highlightTimer);
-    };
-  }, [articleRef, onParagraphRevealHandled, paneRef, revealedParagraph]);
-
-  return revealedParagraph;
+  return useParagraphReveal({
+    paneRef, request: paragraphReveal, onHandled: onParagraphRevealHandled,
+    scroll: (number) => {
+      const target = articleRef.current?.querySelector<HTMLElement>(`[data-paragraph-number="${number}"]`);
+      scrollReadingTarget(target, 'start');
+    },
+  });
 }
